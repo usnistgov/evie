@@ -1,0 +1,171 @@
+name: CI
+
+# Public-repo CI. Three jobs: the core suite without optional extras, the
+# suite with every extra, and the security gates.
+#
+# `pull_request` and NOT `pull_request_target`. This matters more here than in
+# a private repo: `pull_request_target` runs the workflow with the base
+# repository's secrets and a write-capable token in the context of a fork's
+# pull request, which hands a stranger's code your credentials. Plain
+# `pull_request` gives a fork run no secrets and a read-only token, which is
+# what an untrusted contribution should get.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+
+# Least privilege at the workflow level. No job here needs to write anything;
+# a job that later does should declare its own `permissions:` block rather
+# than widening this one.
+permissions:
+  contents: read
+
+jobs:
+  # Core only. This job is what proves the package imports and tests clean
+  # WITHOUT the optional scientific extras -- orix, gudhi and geopandas are
+  # lazy-imported everywhere, and that invariant is only really checked if some
+  # job installs none of them. Tests needing them skip here; test-extras runs
+  # them. Do not merge this job with test-extras.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      # Actions are pinned to full commit SHAs, with the tag they resolved to
+      # kept as a trailing comment so a human can still read the version.
+      #
+      # WHY, and why it is worth the friction: a tag is a MUTABLE pointer. A
+      # compromised or transferred action can repoint `v7` at new code, and
+      # every workflow using the tag runs it on the next build with whatever
+      # token that job holds. A 40-character SHA cannot be repointed. GitHub's
+      # own actions are no exception -- the risk is the account, not the code.
+      #
+      # Resolved 2026-09-01, and VERIFIED against the upstream repositories
+      # rather than transcribed -- a plausible-looking wrong hash is worse than
+      # an honest tag, because it reads as verified:
+      #     gh api repos/actions/checkout/git/ref/tags/v7      # -> commit, "prep v7.0.1 release"
+      #     gh api repos/actions/setup-python/git/ref/tags/v7  # -> commit, v7.1.0 (re-resolved 2026-10-27)
+      # Both `v7` tags are lightweight and point straight at a commit, so no
+      # second dereference through a tag object was needed.
+      #
+      # ⚠ THE TRAILING `# vX.Y.Z` COMMENT IS LOAD-BEARING, not decoration.
+      # Dependabot (see ../dependabot.yml) parses it to find the current
+      # version, then opens a PR bumping the SHA and the comment together.
+      # Strip it and the pin silently stops being tracked -- which is the
+      # failure mode pinning is supposed to prevent, since a SHA cannot pick up
+      # an upstream security fix on its own.
+      #
+      # To bump by hand: re-run the commands above, confirm the returned commit
+      # really carries the tag (`gh api repos/<owner>/<repo>/tags`), then edit
+      # the SHA and its comment together.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        # pyproject.toml is the single source of dependency truth; there is no
+        # requirements.txt to install first.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "python/[gui,test]"
+
+      - name: Test
+        run: pytest python/tests -q
+
+  # Every optional extra. Without this job the EBSD, TDA and GIS tests skip in
+  # all configurations and those modalities land with no automated coverage.
+  test-extras:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1 -- see the pinning note in the `test` job
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "python/[gui,test,ebsd,tda,gis]"
+
+      - name: Verify the optional backends import
+        # Without this, a silently-failed extra puts us straight back in the
+        # hole: the tests would skip and the job would still report green.
+        run: python -c "import orix, gudhi, ripser, persim, kmapper, networkx, geopandas, shapely; print('extras present')"
+
+      - name: Test
+        run: pytest python/tests -q
+
+  # The version floors in pyproject.toml are claims ("works with numpy 1.23.2").
+  # Every other job installs the newest versions, so this one holds the claims
+  # to account: every direct dependency at its floor, wheels only, on the
+  # oldest supported Python.  If it fails, raise the floor that broke and say
+  # why beside it -- do not skip the job.
+  #
+  # Two legs, because the extras' own requirements lift some core packages
+  # above their floors: only `core` installs the core floors, only `all` the
+  # extras' floors.
+  test-floors:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: core
+            extras: "--extra gui --extra test"
+          - leg: all
+            extras: "--extra gui --extra ebsd --extra tda --extra gis --extra notebooks --extra test"
+    name: test-floors (${{ matrix.leg }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1 -- see the pinning note in the `test` job
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install every direct dependency at its floor
+        run: |
+          python -m pip install --upgrade pip uv
+          uv pip compile python/pyproject.toml ${{ matrix.extras }} \
+            --resolution lowest-direct --only-binary ":all:" -o floors.txt
+          uv pip install --system -r floors.txt
+          uv pip install --system --no-deps -e python/
+          uv pip list --system
+
+      - name: Test
+        run: pytest python/tests -q
+
+      # The security job audits the newest resolution, which a fresh install
+      # gets today.  This audits what the declared floors still PERMIT.  uvx
+      # keeps pip-audit's own dependencies out of the floor environment.
+      - name: Audit the floors for known advisories
+        run: uvx pip-audit -r floors.txt --no-deps --disable-pip --progress-spinner off
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1 -- see the pinning note in the `test` job
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install every extra so the audit can see them
+        # An extra that is not installed is an extra that is not audited. This
+        # list must track [project.optional-dependencies] rather than a chosen
+        # subset -- three advisories were once found sitting under the floors
+        # of extras the audit had never installed.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "python/[gui,ebsd,tda,gis,notebooks,test]"
+          pip install pip-audit bandit
+
+      - name: pip-audit
+        # No --ignore-vuln suppressions, so a new finding fails the gate rather
+        # than being masked by a stale exception.
+        run: pip-audit
+
+      - name: bandit
+        # Matches the .pre-commit-config.yaml hook exactly, so local and CI
+        # enforce one policy.
+        run: bandit -ll -r python/evie/

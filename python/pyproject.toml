@@ -1,0 +1,389 @@
+[build-system]
+requires = ["setuptools>=82.0.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evie"
+dynamic = ["version"]
+description = "Ensemble Visualization and Imaging Environment for TDA-SST"
+requires-python = ">=3.11"
+authors = [{name = "Zach Grey", email = "zachary.grey@nist.gov"}]
+keywords = ["shape-analysis", "topology", "manifold-learning", "EBSD", "tda"]
+readme = "evie/README.md"
+# The NIST Software Licensing Statement, confirmed by the owner 2026-11-02 as
+# NIST's accepted language for open-source code.  `NIST-Software` is its SPDX
+# identifier; the SPDX text ends with the same sentence as LICENSE ("The
+# software developed by NIST employees is not subject to copyright protection
+# within the United States").  The full text is the export's root LICENSE.
+license = "NIST-Software"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+# FLOORS ARE TESTED, NOT ASSERTED (2026-09-28).  Every core floor below is the
+# lowest version at which the full suite passes on Python 3.11 (the oldest
+# supported since 2026-10-21, when Pillow 13 dropped 3.10), installing wheels
+# only, and the `test-floors` CI job re-checks that on every push.  Before
+# this, several floors named versions that could not even be installed on the
+# oldest supported Python -- which, as with the httpx2 floor that named a
+# version never published, is not a weak floor but no floor.  Raising one: say what broke, beside it.
+dependencies = [
+    # TUI + session
+    "rich>=15.0.0",          # terminal rendering
+    "jsonschema>=4.0.1",     # session-record validation (evie/session.py)
+    # (.evierc is read with the standard library's tomllib, built in from
+    # Python 3.11.  The tomli backport this list carried for 3.10 went with it.)
+    # Numerical core (used by every pipeline subpackage)
+    # 1.23.2: the first release with Python 3.11 wheels.  (The floor was 1.22
+    # on 3.10 because at 1.21 the resolver picks PyWavelets 1.4.1, via
+    # scikit-image, whose wheel is built against a newer ABI than its metadata
+    # claims -- scikit-image then fails to import, "ndarray size changed".)
+    "numpy>=1.23.2",
+    # evie.mmd, evie.spd, evie.grassmannian, evie.planar_curves.  >=1.10.0 for
+    # CVE-2023-25399 (reference-count leak in scipy.ndimage).  The old >=1.7.2
+    # floor admitted it on a lowest-version resolve.
+    "scipy>=1.10.0",
+    # Image I/O + segmentation
+    "scikit-image>=0.20.0",  # evie.img_seg; first with 3.11 wheels
+    # evie.img_seg.image_io.  >=13.0.0 for eight advisories fixed only there:
+    # CVE-2026-112395, -112397, -112400, -112404, -112895, -112896, -112897,
+    # -112899 (found by the floors audit 2026-10-21).  12.3.0 was the floor for
+    # CVE-2026-55798, -59205, -59203, -25990 and -40192.  Pillow 13 needs Python
+    # 3.11, which is why 3.11 is now the oldest supported version.
+    "Pillow>=13.0.0",
+    # Plotting
+    "matplotlib>=3.6.1",     # evie.plots: colormaps.get_cmap (absent in 3.6.0 -- 11 tests fail)
+    # Acceleration — MANDATORY, not an optional extra (owner, 2026-08-28)
+    #
+    # numba was in an [accel] extra while requirements.txt listed it as a
+    # normal requirement.  CI installs requirements.txt, so CI always had it;
+    # `pip install evie` never did.  The two environments then took different
+    # permutation loops in evie.mmd and returned DIFFERENT P-VALUES for the
+    # same seed — 0.00995 vs 0.00498 on a 40/35 split at B=200 — and only the
+    # environment with numba was ever tested.
+    #
+    # The divergence itself is fixed (all executors now consume one shared
+    # permutation draw; see evie/mmd/mmd.py:draw_permutations), so this is no
+    # longer load-bearing for correctness.  It is here because a dependency
+    # that changes how fast an answer arrives should never be the difference
+    # between two environments, and because an "optional" package that
+    # requirements.txt silently makes mandatory is a trap either way.
+    #
+    # 0.57: the first release that supports Python 3.11.  (On 3.10 the floor
+    # was 0.56: numba 0.55.x imports pkg_resources, which a fresh environment
+    # no longer has, so `import numba` -- and every evie.mmd import -- fails.)
+    "numba>=0.57.0",
+]
+
+# Install convention for every extra below (canonical, from the REPO ROOT):
+#   pip install -e "python/[<extra>]"
+# Always quote: unquoted .[gui] is a glob in zsh (macOS default) and fails
+# before pip runs.  From inside python/ the equivalent is `-e ".[<extra>]"`.
+# NOT `pip install evie[...]` — evie is not on PyPI and will not be until NIST
+# internal review clears distribution.  Full table: root README.md.
+#
+# NOTE: there is no [accel] extra any more.  numba moved into the core
+# `dependencies` above on 2026-08-28 — see the comment there for why.  The
+# `try: import numba` guards in the code are kept as a safety net for platforms
+# where the wheel cannot build, but they are no longer a supported
+# configuration: the guarded fallbacks now compute the same answer as the JIT
+# path, and a test asserts numba is declared core.
+[project.optional-dependencies]
+
+# LICENCES of the extras (checked 2026-11-04, each extra's installed tree read
+# from package metadata, wheel licence files and GUDHI's per-module pages):
+# evie itself is NIST-Software.  The extras install other projects' software
+# under their own licences; evie neither contains nor ships any of it, pip
+# fetches it.  Copyleft appears only where noted beside [ebsd], [tda] and [gis].
+# [gui], [notebooks], [test] and the core are permissive (MIT / BSD / Apache /
+# PSF; certifi and tqdm are MPL-2.0, which applies file by file).  A bundle
+# that INCLUDES these packages (a container image, a frozen app) must follow
+# their licences.  The NIST release review has the final word.
+#
+# Local web dashboard (Phase 1): FastAPI server + WebSocket event stream.
+# Frontend is vanilla JS in evie/gui/static/ — no Node toolchain, no plotly.
+#   pip install -e "python/[gui]"; python -m evie.gui
+gui = [
+    # >=0.133.0 to pull in Starlette >=1.0.1, which fixes CVE-2026-48710
+    # ("BadHost"): a Host-header parsing bug enabling auth bypass -> SSRF.
+    "fastapi>=0.133.0",
+    # Plain uvicorn, NOT uvicorn[standard]: the [standard] extra bundles four
+    # packages this dashboard never uses (watchfiles/auto-reload,
+    # python-dotenv, PyYAML log-config, uvloop) plus httptools, a C HTTP
+    # parser.  Dropping it sheds those and leaves HTTP parsing to h11 (pure
+    # Python).  Throughput is irrelevant for a single-user loopback service.
+    "uvicorn>=0.30",
+    # WebSocket protocol implementation.  uvicorn does not depend on this
+    # itself — [standard] used to supply it — so it must be declared or /ws
+    # handshakes fail at runtime while every TestClient test still passes.
+    "websockets>=12.0",
+]
+
+# EBSD modality: read indexed .ctf/.ang orientation maps and reconstruct grains.
+#   pip install -e "python/[ebsd]"
+#
+# orix supplies the crystal-symmetry algebra (point-group operators, fundamental
+# zones, symmetry-reduced misorientation) and the .ctf/.ang parsers.  That is the
+# one part of this modality where a trusted implementation genuinely matters, and
+# it is not code we should write; the grain reconstruction itself is ours.
+#
+# Dependency cost, measured in a throwaway venv 2026-08-12 (orix 0.15.0):
+# 17 packages beyond what evie already installs — dask, fsspec, cloudpickle,
+# locket, partd, toolz, h5py, pooch, sqlalchemy, greenlet, xraydb, pycifrw, ply,
+# prettytable, diffpy-structure, diffpy-utils, orix.  pip-audit: clean.
+# Most of that tail arrives via diffpy.structure (CIF/lattice) and the HDF5 io
+# plugins we do not use, and stays dormant — importing the symmetry algebra does
+# not pull sqlalchemy, xraydb, pooch, h5py or requests.
+#
+# NOTE for review: pooch fetches data files over the network at runtime.  No
+# evie code path triggers it, but it is present in the tree.
+#
+# The extra is optional and evie.ebsd lazy-imports orix everywhere, so the core
+# imports and tests clean without it.  Lazy import is load-bearing, not stylistic:
+# `from orix.quaternion import Rotation` pulls ~1150 modules in ~1.1 s.
+#
+# LICENCE: orix is GPL-3.0-or-later (owner, 2026-11-04: note it for this
+# optional install).  Its tree is otherwise permissive; diffpy.utils carries the
+# DiffPy-CMI BSD-style agreement (notice + no-endorsement conditions).
+ebsd = [
+    # 0.14: Misorientation.reduce() does not exist in 0.13.x, and 41 EBSD
+    # tests fail there (tested 2026-09-28, Python 3.10).
+    "orix>=0.14.0",
+]
+
+# TDA modality: persistence, distances, merge trees, Mapper, and bifiltration.
+#   pip install -e "python/[tda]"
+#
+# gudhi  — primary persistence backend (Rips, cubical, extended, bottleneck).
+#          Actively maintained by the INRIA DataShape team; latest 3.13.0.
+# ripser — fast Vietoris-Rips alternative; optional backend to rips_persistence.
+# persim — persistence diagram utilities including W₁ Wasserstein distance.
+# kmapper — KeplerMapper Mapper algorithm.
+#
+# Dependency cost (measured 2026-08-17, fresh venv):
+# ~8 packages beyond evie core — ripser, persim, kmapper, scikit-learn
+# (declared below; persim pulls it too), Cython (ripser build dep on some platforms), and
+# gudhi itself.  gudhi builds from a wheel on all supported platforms;
+# no CGAL or compiler required.  pip-audit: clean.
+#
+# Packages intentionally NOT included:
+#   topopy / nglpy   — replaced by gudhi extended persistence
+#   giotto-tda       — stale (0.1.4 only, no recent activity)
+#   scikit-tda       — thin meta-package; superseded by direct deps above
+#
+# LICENCE: two GPL-3.0 pieces, both reached only through evie.tda.distances.
+#   - gudhi is MIT, but its bottleneck_distance is "MIT (GPL v3)": it needs
+#     CGAL, so for a user it is effectively GPL-3.0 (GUDHI's own wording).
+#     evie.tda.distances.bottleneck calls it.  GUDHI also ships a BSD-3
+#     alternative, gudhi.hera.bottleneck_distance.  The gudhi modules the rest
+#     of evie.tda uses (RipsComplex, CubicalComplex, SimplexTree, plotting)
+#     are MIT.  gudhi's wheels bundle GMP and MPFR (LGPL-3.0).
+#   - persim (MIT) imports hopcroftkarp (GPL-3.0) in its __init__, so
+#     `import persim`, which evie.tda.distances.wasserstein does, loads it.
+#   ripser and kmapper are MIT; networkx and scikit-learn BSD-3.
+tda = [
+    # 3.12: with 3.11.0, bottleneck() crashed the interpreter (access
+    # violation) partway through the full suite -- order-dependent, since
+    # test_tda.py alone passes.  3.12.0 passes the whole suite (2026-09-28).
+    "gudhi>=3.12",
+    # 0.6.8: the first with Python 3.11 wheels for Linux (Windows has them
+    # from 0.6.5).  The old 0.6 floor had a 3.11 wheel on neither.
+    "ripser>=0.6.8",
+    "persim>=0.3",
+    "kmapper>=2.0",
+    # merge_tree.py: _pairs_to_tree uses nx.DiGraph.  2.8: scikit-image 0.20,
+    # the core floor on Python 3.11, requires it, so 2.6 can never install.
+    "networkx>=2.8",
+    # tda/distances.py imports it directly (AgglomerativeClustering), so it is
+    # declared rather than left to arrive through persim and kmapper.  The
+    # metric= keyword needs >=1.2; >=1.5.0 for CVE-2024-5206 (PYSEC-2024-110),
+    # which 1.4.2 still carries.
+    "scikit-learn>=1.5.0",
+]
+
+# GIS curve input: shapefiles and GeoJSON as a curve-ensemble format.
+#   pip install -e "python/[gis]"
+#
+# A polygon IS a closed curve, so a geospatial file is already a curve
+# ensemble -- this is a reader, not a new pipeline.  It is what makes
+# data/noaa_spc a worked example of a real input path rather than a script
+# that cannot run.
+#
+# geopandas pulls shapely, pyogrio/fiona and pyproj.  These were deliberately
+# dropped from requirements.txt during the 2026-06 venv migration (the legacy
+# NOAA experiments went with them); they return here scoped to an optional
+# extra rather than the core, and evie.curve_io lazy-imports them so the core
+# still imports and tests clean without.
+#
+# pyproj is why the CRS check in read_curves_gis is possible at all, and that
+# check matters: shape analysis on unprojected lat/lon is measuring degrees,
+# which are not isotropic away from the equator.
+#
+# LICENCE: geopandas, shapely, pyogrio and pyproj are BSD-3 or MIT.  The
+# shapely and pyogrio wheels bundle the GEOS library (LGPL-2.1), and pyogrio's
+# also bundle GDAL (MIT) and, on Windows, iconv (LGPL), each with its licence
+# file in the wheel.
+gis = [
+    # >=1.1.2 for CVE-2025-69662 (= GHSA-6497-prx7-gpmq = PYSEC-2026-62): SQL
+    # injection in to_postgis(), CVSS 9.1 HIGH, fixed in 1.1.2.  The old >=0.14
+    # floor admitted every affected release.
+    #
+    # ⚠ NOT reachable from this project -- evie.curve_io calls gpd.read_file()
+    # and nothing else; to_postgis() appears nowhere in the tree.  The floor
+    # moves anyway, for three reasons that have nothing to do with our call
+    # graph: an extra is a PUBLIC install surface, so `pip install evie[gis]`
+    # hands a reader a vulnerable geopandas for their own work; pip-audit reads
+    # declared floors, not call graphs; and "we happen not to call it" is a
+    # property of today's code, not a property of the dependency.
+    #
+    # 0.14 -> 1.1.2 crosses a major version.  Safe here: read_file() is stable
+    # across it, and geopandas 1.x requires shapely>=2.0, which this extra
+    # already pinned.  1.1.2 needs Python >=3.10 (below this project's floor)
+    # and numpy>=1.24, which tightens the core's numpy floor whenever [gis] is
+    # installed -- an intersection, not a conflict.
+    "geopandas>=1.1.2",
+    "shapely>=2.0",    # shapely 2.x API: get_parts, get_coordinates
+]
+
+# Notebook support: everything needed to run the tutorial notebooks in
+# python/notebooks/ (01–06 + bunny / injectivity_radius / pure_coupling).
+#   pip install -e "python/[notebooks]"
+notebooks = [
+    # Notebook editing frontend.  >=4.6.4 for three advisories, all fixed there:
+    #   CVE-2026-102904  extension-manager uninstall passed a request-supplied
+    #                    name to pip unvalidated (argument injection)
+    #   CVE-2026-102830  a language pack's Plural-Forms header was executed as
+    #                    code
+    #   CVE-2026-102831  pasted cells kept their "trusted" flag, so pasted
+    #                    output could run script
+    # The old >=4.6.2 floor admitted all three.
+    "jupyterlab>=4.6.4",
+    # Kernel that executes the notebooks.  6.5.1 is the lowest that installs
+    # beside the ipython floor just below -- a lowest-direct resolve picks it,
+    # and 6.5.0 requires ipython>=7.23.1,<8.0 -- so the old >=6.0 floor was
+    # never what got tested.
+    "ipykernel>=6.5.1",
+    # Stated because ipykernel>=6.0 alone admits IPython 7.x.  >=8.10.0 for
+    # CVE-2023-24816 (command injection through set_term_title on Windows,
+    # triggered by a crafted working-directory name).
+    "ipython>=8.10.0",
+    "ipywidgets>=8.0",   # tqdm.notebook progress widgets
+    # >=7.17.1 for three advisories, all reachable through notebook export:
+    #   CVE-2025-53000 (HIGH)  uncontrolled search path -> code execution on
+    #                          WINDOWS specifically, which is this project's
+    #                          primary platform.  Fixed in 7.17.0.
+    #   CVE-2026-39377         arbitrary file WRITE via path traversal in cell
+    #                          attachment filenames.  Fixed in 7.17.1.
+    #   CVE-2026-39378         arbitrary file READ via path traversal in
+    #                          HTMLExporter image embedding.  Fixed in 7.17.1.
+    # The old >=7.0 floor admitted all three on a fresh resolve.
+    "nbconvert>=7.17.1", # headless execution / export
+    # >=4.66.3 for CVE-2024-34062 (tqdm CLI argument injection).  The old
+    # >=4.50 floor admitted it.
+    "tqdm>=4.66.3",      # progress bars
+    "seaborn>=0.13",     # injectivity_radius_mmd + pure_coupling KDE side panels
+    "cmcrameri>=1.9",    # crameri colormaps (injectivity_radius_mmd)
+]
+
+# Test-only dependencies.  Declared here rather than pinned in the CI YAML so a
+# developer running pytest locally gets the same environment CI builds.
+#   pip install -e "python/[gui,test]"
+test = [
+    # >=9.1.1 for CVE-2025-71176 (vulnerable tmpdir handling), fixed in 9.0.3.
+    # The old >=8.0 floor admitted it -- while requirements.txt (since deleted)
+    # said >=9.1.1, so the two had drifted and the LOWER one governed any
+    # resolve that read pyproject.
+    "pytest>=9.1.1",
+    # test_export_manifest.py drives the REAL export end to end -- including the
+    # render_notebooks transform, which needs nbconvert.  Added 2026-09-01 when
+    # that transform landed and three export tests began failing in any
+    # environment without it.
+    #
+    # Why here and not left to [notebooks]: the tests that matter most are the
+    # size budget and the materialised-tree scan, and both are only honest if
+    # they run the transform set that actually ships.  Skipping them without
+    # nbconvert would mean the budget is never checked in CI at all, since no
+    # pytest job installs [notebooks].  A budget that is never measured is not a
+    # budget.  nbconvert brings nbformat with it.
+    "nbconvert>=7.17.1",
+    # starlette's TestClient (used by tests/test_gui_server.py via
+    # fastapi.testclient) needs an HTTP client.  Current starlette requires
+    # httpx2; older httpx still works but only with a deprecation warning, so a
+    # stale developer venv passes while a fresh CI install fails to collect.
+    # Declaring it is what keeps those two environments honest.
+    #
+    # ⚠ `>=0.28` was not a weak floor, it was a NO-OP.  httpx2 has never
+    # published an 0.28: its releases are 0.0.0, then 2.0.0 onward.  So the
+    # constraint excluded exactly one thing -- the 0.0.0 placeholder -- and
+    # admitted every 2.x, including all five advisories below.  The number came
+    # from httpx, the package httpx2 succeeded (same author, now maintained by
+    # Pydantic); httpx stopped at 0.28.x and httpx2 restarted at 2.x, so a
+    # floor copied across the rename silently means "any version at all".
+    #
+    #   GHSA-8xx6-hgc6-gc2m  7.5 HIGH  streaming decompression is unbounded --
+    #                                  a 64 KiB chunk expands to ~64 MB in one
+    #                                  allocation (1032:1).  Fixed 2.12.0.
+    #   GHSA-7mj9-2mp8-4m2p  8.1 HIGH  wss:// through a SOCKS5 proxy never
+    #                                  starts TLS; handshake and frames, creds
+    #                                  included, go in clear.  Fixed 2.10.0.
+    #   GHSA-f2fp-rgf2-35cp  5.9 MED   quadratic SSE line buffering -> CPU DoS
+    #                                  on unterminated lines.  Fixed 2.10.0.
+    #   GHSA-pf96-p4fj-6566  5.6 MED   Content-Length auto-added next to a
+    #                                  caller's Transfer-Encoding: ambiguous
+    #                                  framing, request smuggling.  Fixed 2.11.0.
+    #   GHSA-h4x7-gw46-3wm6  5.3 MED   multipart header injection via CR/LF in
+    #                                  a file's content_type.  Fixed 2.11.0.
+    #
+    # 2.12.0 is the highest of those fixes, so one floor clears all five.
+    #
+    # httpcore2 needs NO floor of its own, even though GHSA-7mj9-2mp8-4m2p hits
+    # it too (fixed there at 2.10.0): httpx2 pins it EXACTLY -- httpx2 2.12.0
+    # requires httpcore2==2.12.0 -- so the floor here fully determines it.
+    # Declaring it separately would be a second source of truth that can drift.
+    "httpx2>=2.12.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/zgrey/evie"
+Repository = "https://github.com/zgrey/evie"
+Issues = "https://github.com/zgrey/evie/issues"
+
+[project.scripts]
+evie = "evie.__main__:cli"
+# The two headless workflows, as installed commands.  They live inside the
+# package (evie/cli/) rather than beside pyproject.toml so that they survive
+# an install: a module at the distribution root is not packaged, so it is
+# runnable only from a checkout.
+evie-g2image = "evie.cli.g2_image:main"
+evie-mmd-g2image = "evie.cli.mmd_g2_image:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "evie.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["evie*"]
+
+# Ship the dashboard frontend (HTML/CSS/JS + vendored fonts) in the wheel so
+# an installed package serves it without a separate asset step.
+#
+# evie.schemas ships session_schema.json.  Without it, session.py:46 finds no
+# schema file, falls through to SESSION_SCHEMA = {}, and _validate_session()
+# becomes a silent no-op in every installed wheel -- validation that looks
+# present and does nothing.  Neither the test suite (which runs from the repo,
+# where the file is on disk) nor the release smoke test (`import evie` +
+# `evie --help`) can see that, which is why it went unnoticed.  Gated by
+# tests/test_packaging.py.
+[tool.setuptools.package-data]
+"evie.gui" = ["static/*", "static/fonts/*"]
+"evie.schemas" = ["*.json"]
+# The help corpus: every `help` page, in the dashboard and the TUI.  Without
+# this entry an installed evie has help code and no pages -- the same way
+# session_schema.json once went missing from the wheel.
+"evie.help" = ["topics/*/*.md"]

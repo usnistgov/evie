@@ -1,0 +1,43 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.so
+
+# Test and tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Packaging artefacts
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Pipeline output. `evie` writes saved sessions and figures here; they are
+# derived from your own data and belong to you, not to the repository.
+results/
+
+# Data fetched by scripts/ rather than shipped. The fetch scripts record the
+# provenance and licence of each dataset; the files themselves are not ours to
+# redistribute.
+data/ice_ebsd/*
+!data/ice_ebsd/README.md
+*.ctf
+*.ang
+*.cpr
+*.crc
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

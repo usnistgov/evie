@@ -1,0 +1,50 @@
+# Dependabot configuration for the public `evie` repository.
+#
+# WHY THIS EXISTS: the workflows in this repository pin every action to a full
+# commit SHA. A SHA cannot be repointed by whoever controls the action, but it
+# also cannot pick up an upstream security fix on its own -- pinning trades
+# silent compromise for silent staleness. Dependabot is the half that fixes the
+# staleness, and pin-plus-Dependabot is the standard pairing: GitHub's own
+# hardening guidance and the OpenSSF Scorecard `Pinned-Dependencies` check both
+# recommend pinning by hash, and both assume an updater keeps the hashes moving.
+#
+# HOW IT READS THE PINS: Dependabot parses the trailing version comment
+# (`uses: actions/checkout@3d3c42e...  # v7.0.1`), looks upstream for a newer
+# release, and opens a PR bumping the SHA and the comment together. That comment
+# is therefore load-bearing, not decoration -- strip it and the pin silently
+# stops being tracked. Keep the format `@<40-char sha>  # vX.Y.Z`.
+#
+# `directory: "/"` is required for the github-actions ecosystem; it means
+# `.github/workflows`, not the repository root.
+#
+# ⚠ THIS REPOSITORY IS A ONE-WAY EXPORT. It is regenerated wholesale from a
+# private development repository, so a Dependabot PR merged HERE is overwritten
+# by the next export. Treat these PRs as a NOTIFICATION channel: read the diff,
+# apply the change upstream, and let the next export carry it back. Merging one
+# here is not wrong -- it just does not persist.
+version: 2
+updates:
+  # The engine's dependencies. pyproject.toml is the single source of
+  # dependency truth and lives in python/, so that is the directory to watch.
+  - package-ecosystem: "pip"
+    directory: "/python"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 5
+
+  # The SHA pins in .github/workflows/{ci,release}.yml.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"

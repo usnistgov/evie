@@ -1,0 +1,433 @@
+# evie
+
+**Ensemble Visualization and Imaging Environment (EVIE)** — separable shape
+tensors and topological data analysis for imaging data.
+
+| | |
+|---|---|
+| NIST data publication | Ensemble Visualization and Imaging Environment (EVIE), Version 1.0.0 |
+| DOI | <https://doi.org/10.18434/mds2-4376> |
+| Author | Zach Grey, National Institute of Standards and Technology |
+| Organization | Mathematical Modeling and Analysis Group, Applied and Computational Mathematics Division, Information Technology Laboratory, NIST |
+| Contact | Zachary Grey, <zachary.grey@nist.gov> |
+
+`evie` quantifies **shape** and **texture** in collections of curves: the
+boundaries of segmented objects in an image, grain boundaries in an electron
+back-scatter diffraction scan, or curve ensembles you already have. It
+represents each shape as a point on a product of Riemannian manifolds —
+Gr(*d*, *n*) for undulation and SPD(*d*) for anisotropic scaling — so that
+"how different are these two populations of shapes?" becomes a question with a
+geometric answer and a statistical test.
+
+The same pipeline exists on two surfaces, **Python** and **MATLAB/Octave**, and
+they are kept in step by cross-language parity gates. Neither is a wrapper
+around the other.
+
+This collection is a supplement to, and is documented in:
+
+> Grey, Z., Fisher, N., & Glaws, A. (2026). Explainable Binary Classification
+> of Separable Shape Ensembles. *Journal of Mathematical Imaging and Vision*,
+> 68(5). <https://doi.org/10.1007/s10851-026-01337-2>
+
+> **Status: 1.0.0, pre-review.** This is the first public release of a
+> codebase developed privately since 2024. The interface may still change; a
+> change that breaks it will raise the major version.
+
+---
+
+## Install
+
+Requires Python 3.11 or newer. `evie` is **not on PyPI**; install from a clone.
+
+```bash
+git clone https://github.com/zgrey/evie.git
+cd evie
+
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+pip install -e "python/"
+```
+
+Always **quote** the path when adding extras — unquoted `python/[gui]` is a
+glob in zsh and fails before pip runs.
+
+| Extra | Adds | For |
+|---|---|---|
+| `[gui]` | fastapi, uvicorn, websockets | the local web dashboard |
+| `[ebsd]` | orix | reading `.ctf` / `.ang` orientation maps |
+| `[tda]` | gudhi, ripser, persim, kmapper, networkx | persistence, merge trees, Mapper |
+| `[gis]` | geopandas, shapely | shapefile / GeoJSON curve input |
+| `[notebooks]` | jupyterlab, nbconvert, … | running the tutorials |
+| `[test]` | pytest, httpx2 | the test suite |
+
+**Licences of the extras.** The extras install other projects' software under
+those projects' own licences; evie contains none of it, and pip fetches it.
+Two extras bring in GPL-3.0 code:
+
+- `[ebsd]`: orix is GPL-3.0-or-later.
+- `[tda]`: the bottleneck distance comes from GUDHI's CGAL-based module, which
+  GUDHI describes as effectively GPL-3.0, and persim loads hopcroftkarp
+  (GPL-3.0). The rest of what evie uses from GUDHI is MIT.
+
+The core install and the other extras are permissive. If you redistribute
+evie together with these packages, for example in a container image, that
+bundle must follow their licences. `python/pyproject.toml` records each
+extra's licences beside it.
+
+```bash
+pip install -e "python/[gui,test]"      # a typical working set
+```
+
+`pyproject.toml` is the single source of dependency truth; there is no
+`requirements.txt`.
+
+## Quick start
+
+### Interactive terminal UI
+
+```bash
+python -m evie
+```
+
+Point it at `data/sun` and take the defaults. That directory holds one solar
+image, which segments into a whole ensemble of closed curves — a real dataset
+from a single file, and the shortest path to a meaningful first run.
+
+For a two-sample comparison, `data/sun_temporal` holds the same channel at two
+observation times, one day apart, already split into two ensembles.
+
+### Web dashboard
+
+```bash
+pip install -e "python/[gui]"
+python -m evie.gui
+```
+
+Binds to `127.0.0.1` only, with a per-session token. It is a configuration
+writer and a heads-up display, not a public service — see
+[SECURITY.md](SECURITY.md).
+
+### MATLAB or Octave
+
+```matlab
+cd matlab
+G2Image              % calls setup() itself; defaults to data/sun
+```
+
+`setup()` configures every path and, under Octave, loads the compatibility
+shims in `matlab/octave_compat/`. Octave 10.3 is supported and tested; no
+proprietary toolbox is required for the core pipeline.
+
+### Comparing two populations
+
+Maximum mean discrepancy needs two groups, so the two-sample demos use
+`data/sun_temporal` — the same EUV channel one day apart, one subdirectory per
+date. Same instrument, same channel, different day, so the contrast is physical
+and the answer genuinely open:
+
+```bash
+evie-mmd-g2image
+```
+
+```matlab
+cd matlab/EBC
+mmdG2Image
+```
+
+`data/MPEG7` (20 apples, 20 bats) contrasts by shape *class* instead, so its
+answer is knowable — a fast check that the machinery runs. It is **fetched, not
+shipped**: no licence accompanies the CE-Shape-1 benchmark, so this repository
+does not redistribute it and the script pulls it from the author's server.
+
+```bash
+./scripts/fetch_mpeg7.sh          # ~2.2 MB, once
+
+evie-mmd-g2image --data-path data/MPEG7 --seg-type mask --keep-border
+```
+
+Both flags matter, and the reason is worth reading once. `morph` — the
+default, and correct for the solar frames — is a **top-hat, a texture
+operator**. These silhouettes are bilevel and have no texture, so it shatters
+each into fragments (174 curves from 40 images, median arc 75 px) instead of
+tracing the single outline each image contains; `mask` gives 40 from 40. And
+without `--keep-border` the 9 bats that run off the frame are discarded,
+leaving 20 apples against 11 bats — an imbalance created by exactly the shape
+difference the test is meant to measure.
+
+## Tutorials
+
+`python/notebooks/` holds seven notebooks, in order — segmentation, SRQD,
+Grassmannian PGA, reconstruction, the full pipeline, MMD testing, and the TDA
+bifiltration.
+
+**Read them without running anything:
+[`docs/rendered/index.html`](docs/rendered/index.html)** — every notebook with
+its figures, generated at release time from the source notebooks. Open the file
+from a local clone in a browser; every figure is embedded in the page itself.
+GitHub's file view shows `.html` as source code, not as a page —
+[`REVIEWING.md`](REVIEWING.md) has the one-line open command for each platform.
+
+The only thing these pages fetch is **MathJax, pinned to an exact version**.
+That pin is deliberate: the default rendering points at a loader which asks a
+CDN API at read time which MathJax release is newest and then runs it, so the
+page would execute a third-party script chosen after publication. Pinning
+removes that, for the same reason the CI workflows pin actions to a commit SHA.
+Nothing else is loaded — `require.js`, which is for interactive widgets these
+notebooks do not use, is dropped.
+
+Reading offline, the pages and all their figures work; only typeset mathematics
+(a handful of expressions in notebook 06) needs the network.
+
+The `.ipynb` files themselves have their outputs stripped, which keeps the clone
+small and the diffs readable. Run them yourself with `pip install -e
+"python/[notebooks]"`. The rendered pages are **not** re-executed when they are
+generated: the figures are curated, and several were computed from datasets that
+are not redistributed here, so a re-run would silently replace a published
+figure with a different one.
+
+## Documentation map
+
+| Where | What |
+|---|---|
+| this README | install, quick start, the pipeline in outline |
+| [`REVIEWING.md`](REVIEWING.md) | **evaluating evie** — read the tutorials without installing, then run, then check; where the deliberate design decisions are argued |
+| [`docs/rendered/`](docs/rendered/index.html) | the seven notebooks, rendered with figures |
+| [`python/evie/README.md`](python/evie/README.md) | **the detailed user guide** — the terminal UI, the dashboard, EBSD input, workflows, saved results, configuration |
+| [`examples/README.md`](examples/README.md) | **worked examples**, one per processing step of both workflows, on both surfaces |
+| [`examples/VERIFYING.md`](examples/VERIFYING.md) | **how to check this works** — the test suite, the nine cross-surface parity gates, and what they do *not* cover |
+| [`docs/modules.md`](docs/modules.md) | per-directory function listings, MATLAB and Python |
+| [`docs/python-components.md`](docs/python-components.md) | the `evie.*` module inventory |
+| [`docs/reparameterization.md`](docs/reparameterization.md) | the closure convention and the O(h⁴) accuracy claim |
+| [`docs/mmd-conventions.md`](docs/mmd-conventions.md) | MMD scaling and p-value conventions |
+| [`matlab/octave_compat/QUICK_START.md`](matlab/octave_compat/QUICK_START.md) | running the MATLAB surface under Octave |
+| [`SECURITY.md`](SECURITY.md) | the security posture, and how to report a vulnerability |
+
+## How it works
+
+```
+images ─┐
+EBSD   ─┼─► segmentation ─► SRQD ─► PGA on Gr(d,n) × SPD(d) ─► analysis
+curves ─┘                                                       statistics
+```
+
+**SRQD** reparameterises curves of differing length to a common landmark count
+by arc length, then separates each into a Grassmannian factor (shape) and an
+SPD factor (scale and anisotropy). **PGA** finds the intrinsic mean and
+principal geodesic directions of the resulting ensemble. **MMD** then tests
+whether two ensembles are drawn from the same distribution, with a gated
+decision tree that attributes any discrepancy to the undulation factor, the
+scaling factor, or their coupling.
+
+Reference documentation is in [`docs/`](docs/):
+
+- [`modules.md`](docs/modules.md) — per-module function listings
+- [`python-components.md`](docs/python-components.md) — the `evie.*` inventory
+- [`reparameterization.md`](docs/reparameterization.md) — the closure
+  convention and the O(*h*⁴) accuracy claim
+- [`mmd-conventions.md`](docs/mmd-conventions.md) — scaling and p-value
+  conventions
+
+Two conventions are worth knowing before you use the library seriously, because
+both are deliberate and both will surprise you otherwise:
+
+**Closed and open curves get separate charts.** An intrinsic mean taken across
+the closure boundary is not meaningful, so an ensemble mixing the two is
+refused rather than averaged.
+
+**Selecting a rank *r* is a modelling claim.** The reported distance from the
+mean is the radius *in the model you chose*, not in the full ambient tangent
+space. Only the cut-locus validity test uses the full-rank distance, because a
+validity test that depended on *r* would be circular.
+
+## Input formats
+
+| Input | Extensions | Notes |
+|---|---|---|
+| Grayscale images | `.tif` `.png` `.jpg` `.bmp` | Subdirectory names become ensemble labels |
+| EBSD orientation maps | `.ctf` `.ang` | Needs `[ebsd]`. Each grain is a sample |
+| Curve ensembles | `.csv` `.npz` `.mat` | Shapes supplied rather than computed |
+| GIS geometry | `.shp` `.geojson` `.gpkg` | Needs `[gis]`. A polygon *is* a closed curve |
+
+GIS input has no MATLAB counterpart, deliberately: shapefiles there require a
+proprietary toolbox with no Octave equivalent, and putting a paid dependency on
+the critical path for an input *format* is the wrong trade. Convert to CSV or
+the packed format — both surfaces read those, and a parity gate covers them.
+
+A caution the reader inherits from geography rather than from us: shape
+analysis on unprojected latitude/longitude measures degrees, which are not an
+isotropic unit away from the equator. The reader warns when it sees a
+geographic CRS. Reproject first.
+
+Packed `.npz` / `.mat` ensembles are stored as **flat points plus offsets,
+never an object array**. This is a security property, not a stylistic one: an
+object array requires `allow_pickle=True` to read, and unpickling executes
+arbitrary code — so opening a colleague's ensemble file would be a remote code
+execution vector. The flat format cannot do that.
+
+## Verifying an install
+
+```bash
+pytest python/tests -q
+python python/scripts/engine_parity_check.py    # must print PASS, max|diff|=0.0
+```
+
+The MATLAB surface has its own gates, runnable from MATLAB or Octave. Each
+prints `PASS` or raises:
+
+```matlab
+cd matlab;  setup();          % once: paths, and the Octave shims under Octave
+check_reparam_convergence     % O(h^4) rate, and the closure convention
+check_srqd_traversal          % traversal and mirror invariance vs Python
+check_sst_pdist_parity        % chart-free distances vs Python
+check_gmmd_parity             % gated MMD vs Python
+check_decision_land_parity    % decision landscapes vs Python
+check_witness_cell_parity     % which test cell a witness belongs to
+check_pmmd_pval               % p-values agree with their decisions
+check_sweep_mask_parity       % mask replay; skips without data/MPEG7
+check_curve_io_parity         % curve I/O vs Python; needs its fixture first
+```
+
+The expected values in these gates come from the Python surface, generated by
+the `gen_*_fixture.py` scripts in `python/scripts/`. `check_curve_io_parity`
+is a round trip and needs `gen_curve_io_fixture.py` run first;
+[`examples/VERIFYING.md`](examples/VERIFYING.md) has the three steps. P-values
+are not compared across the two surfaces by default, because the two seed
+independently; every deterministic quantity is.
+
+## Data
+
+`data/` ships only small, documented, redistributable datasets. Each directory
+holds a README recording source, licence and required attribution — including
+the directories whose data is fetched rather than committed.
+
+| Dataset | Contents |
+|---|---|
+| `sun/` | Solar imagery (NASA SDO). One image — the lead single-ensemble demo |
+| `sun_temporal/` | The same SDO channel on two dates, one subdirectory each. The two-sample demo |
+| `battery_images/` | SEM cross-sections of lithium-ion electrodes, new vs aged. A two-group set with a genuinely open answer. **Credit NLR — see its README** |
+| `MPEG7/` | README only; apple and bat silhouettes fetched by `scripts/fetch_mpeg7.sh` |
+| `ice_ebsd/` | README only; scans are fetched by `scripts/fetch_ice_ebsd.sh` |
+
+A dataset is fetched rather than committed for one of two reasons, and the
+distinction matters:
+
+- **Size.** The ice EBSD scans run 26–486 MB each. They are redistributable
+  (CC BY 4.0) and simply too large to commit; the script echoes the required
+  attribution at fetch time.
+- **Terms.** The MPEG-7 CE-Shape-1 silhouettes are tiny, but the benchmark was
+  released with no stated licence and no grant of redistribution — the archive
+  carries no copyright notice and the author's download page no terms. Rather
+  than pass them on without a right to, the script fetches them from the origin
+  so the copy on your disk comes from the author.
+
+## Contributing
+
+Issues and pull requests are welcome. CI runs the test suite on Python 3.11 and
+3.12, plus `pip-audit` and `bandit`, on every pull request.
+
+Please note that this project's Python and MATLAB surfaces are intended to stay
+in parity. A change adding a new Python primitive that replaces a MATLAB one
+should update both, or say explicitly why it does not — `docs/modules.md`
+records the agreed exceptions and their reasoning.
+
+To report a security issue, see [SECURITY.md](SECURITY.md). Please do not open
+a public issue for a vulnerability.
+
+## Citing
+
+**For the method, cite the paper.** This code implements the method published
+in:
+
+> Z. Grey, N. Fisher and A. Glaws, "Explainable Binary Classification of
+> Separable Shape Ensembles", *Journal of Mathematical Imaging and Vision*
+> **68**(5), 2026. [doi:10.1007/s10851-026-01337-2](https://doi.org/10.1007/s10851-026-01337-2)
+
+[`CITATION.cff`](CITATION.cff) carries the same reference as its
+`preferred-citation`, so GitHub's "Cite this repository" button and any tool
+that reads CFF will offer the paper.
+
+**For the software itself**, when you need to say which code you ran, cite the
+NIST data publication:
+
+> Grey, Zachary (2026), Ensemble Visualization and Imaging Environment (EVIE),
+> Version 1.0.0, National Institute of Standards and Technology,
+> <https://doi.org/10.18434/mds2-4376> (Accessed: [give download date])
+
+## Licensing
+
+This software was developed at the National Institute of Standards and
+Technology and is released under the NIST Software Licensing Statement
+(SPDX: `NIST-Software`). See [`LICENSE`](LICENSE) for the full statement and
+disclaimer.
+
+It is publicly available according to the NIST statements of copyright, fair
+use and licensing; see
+<https://www.nist.gov/director/copyright-fair-use-and-licensing-statements-srd-data-and-software>.
+
+Datasets under `data/` are not covered by the software statement and carry
+their own terms; each dataset directory holds a README recording its source,
+licence and required attribution. [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)
+collects them, with the terms of what the software installs or fetches.
+
+## Version history
+
+| Version | |
+|---|---|
+| 1.0.0 (this version) | Initial release |
+
+The software and the NIST data publication carry the same version number.
+[`CHANGELOG.md`](CHANGELOG.md) records what each version contains, and results
+and configuration files are stamped with the version that wrote them.
+
+## About this data publication
+
+The entries NIST asks a data publication to record, and where this repository
+answers them.
+
+**Created.** Developed from 2024 to 2026.
+
+**Sources.** The software is original. The datasets it ships or fetches come
+from:
+
+- NASA Solar Dynamics Observatory, AIA 193 Å browse imagery (`data/sun`,
+  `data/sun_temporal`). Courtesy of NASA/SDO and the AIA, EVE, and HMI science
+  teams, <https://sdo.gsfc.nasa.gov/>.
+- Scanning-electron-microscopy cross-sections of lithium-ion battery
+  electrodes (`data/battery_images`), provided by Andrew Glaws, National
+  Laboratory of the Rockies (NLR). Credit NLR in anything derived from them.
+- Fetched rather than included: the MPEG-7 CE-Shape-1 silhouettes
+  (`scripts/fetch_mpeg7.sh`), and the ice EBSD scans of Fan et al. (2020),
+  <https://doi.org/10.6084/m9.figshare.13456550>
+  (`scripts/fetch_ice_ebsd.sh`).
+
+Each dataset's README under `data/` gives its full citation and terms.
+
+**Formats.** No domain-specific metadata standard applies. Images are TIFF,
+JPEG and PNG; orientation maps are `.ctf` and `.ang`; curve ensembles are CSV,
+flat arrays in `.npz` and `.mat`, or GIS geometry; results are `.npz`
+([Input formats](#input-formats)). The citation metadata
+is in [`CITATION.cff`](CITATION.cff) (Citation File Format 1.2.0).
+
+**Methods.** [How it works](#how-it-works) outlines the pipeline, the paper
+above is the full account, and [`docs/`](docs/) holds the conventions the
+numbers depend on.
+
+**Quality assurance.** The automated test suite, the cross-surface parity
+gates and the worked examples are described in
+[Verifying an install](#verifying-an-install) and
+[`examples/VERIFYING.md`](examples/VERIFYING.md), which also says what they do
+not cover. Every push runs the tests on Python 3.11 and 3.12, and audits the
+dependencies for known advisories.
+
+**People.** See [Acknowledgements](#acknowledgements).
+
+## Acknowledgements
+
+Developed in the Mathematical Modeling and Analysis Group of the Applied and
+Computational Mathematics Division, Information Technology Laboratory, NIST.
+
+Nicholas Fisher and Andrew Glaws are co-authors of the paper above. Jeanie
+Schreiber and Demi Qin contributed to the TDA bifiltration work. Gunay Dogan
+and Adam Creuziger contributed discussion and advice. See
+[`CITATION.cff`](CITATION.cff).

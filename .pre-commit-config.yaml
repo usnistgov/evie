@@ -1,0 +1,27 @@
+# Each hook is pinned to a commit, not a tag: a tag can be moved to point at
+# different code, a commit cannot, and these hooks run on contributors'
+# machines.  The comment names the release each commit is.  To update, check
+# the new release, then `pre-commit autoupdate --freeze`.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b  # frozen: v5.0.0  # pragma: allowlist secret
+    hooks:
+      - id: check-yaml
+      - id: check-json
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-added-large-files
+        args: ['--maxkb=1024']
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: 01886c8a910c64595c47f186ca1ffc0b77fa5458  # frozen: v1.5.0  # pragma: allowlist secret
+    hooks:
+      - id: detect-secrets
+        args: ['--baseline', '.secrets.baseline']
+
+  - repo: https://github.com/PyCQA/bandit
+    rev: 8ff25e07e487f143571cc305e56dd0253c60bc7b  # frozen: 1.8.3  # pragma: allowlist secret
+    hooks:
+      - id: bandit
+        args: ['-ll', '-r']
+        files: ^python/evie/

@@ -1,0 +1,285 @@
+# Security Policy
+
+## Reporting a vulnerability
+
+**Please do not open a public issue for a security problem.**
+
+Use GitHub's private vulnerability reporting on this repository
+(Security → Report a vulnerability), which opens a channel visible only to the
+maintainers. If that is unavailable to you, email
+**zachary.grey@nist.gov** with `[evie security]` in the subject.
+
+Please include what you need to make the problem reproducible: the version or
+commit, the platform, the input that triggers it, and what you observed. A
+proof of concept helps but is not required — a clear description of the class
+of problem is enough to start.
+
+You can expect an acknowledgement within five working days and an assessment
+within fifteen. If a fix is warranted we will agree a disclosure timeline with
+you; if we conclude the behaviour is intended we will explain why, and that
+explanation is itself something you are welcome to argue with.
+
+There is no bounty programme. Credit is offered in the release notes unless you
+prefer otherwise.
+
+### Supported versions
+
+`evie` is at 1.0.0. Only the latest release receives fixes.
+
+---
+
+## What this software is, in security terms
+
+`evie` is a **scientific analysis library and a local, single-user tool.** It
+is not a service, it does not authenticate remote users, and it is not designed
+to process input from an adversary. Understanding that shapes which risks are
+real.
+
+The realistic exposures, in order of how much they should worry you:
+
+1. **Data files you did not write.** The library reads images, orientation maps
+   and curve ensembles. A malicious file is the most plausible attack an
+   ordinary user will meet.
+2. **The local dashboard**, if you run it. It opens a socket.
+3. **The dependency supply chain.** Larger than either of the above by volume,
+   and the one that changes without you doing anything.
+
+### Deserialisation: nothing `evie` reads is ever unpickled
+
+NumPy can only read an object array with `allow_pickle=True`, and unpickling
+**executes arbitrary code contained in the file**. Sharing files is ordinary
+in research — a colleague's curve ensemble, their saved results — so a format
+that needed unpickling would make opening one a code-execution vector. This is
+a security decision and it is load-bearing:
+
+- **Packed curve ensembles** (`.npz`, `.mat`) are flat coordinate arrays plus
+  integer offsets, never an object array.
+- **Saved results** (`.npz`) hold only numbers, booleans and text.
+  `save_results`, which every writer passes through, refuses to write anything
+  that could only be read back by unpickling.
+- **Every reader uses `allow_pickle=False`.** A file that stores Python
+  objects is refused with an explanation, not read. Listing a folder of
+  results reads key names only.
+
+If you are extending a reader or a writer, keep it that way. Tests guard each
+of these, including that listing or loading a hostile file runs nothing.
+
+Relatedly, `.npz` and `.mat` inputs are **inspected rather than trusted by
+extension** — `evie` writes its own results as `.npz`, and claiming the
+extension made a results file look like valid input.
+
+### Path handling
+
+Run inputs — image directories, saved ensemble sets — are validated against
+the resolved data root, and paths escaping it are rejected.
+
+**A file that names a path gets no more trust than the path would.** Four
+kinds of file do:
+
+- **A saved ensemble set** lists the directories its images come from. A
+  manifest is a file: it can be edited, or handed to you, and it can name any
+  path. So the function that opens those directories refuses any outside the
+  data root, whoever calls it, and does so before touching it. A set with a source
+  outside the data root is listed as broken and will not run. It can still be
+  reopened, corrected or deleted, because those only touch the manifest.
+- **A saved results file** records the image directory it was computed from.
+  The terminal UI reopens that directory only to draw overlays, and when it
+  lies outside the data root it shows the path and asks first.
+- **The session history** records the directory of each earlier run. Replaying
+  one checks that directory as if it had been typed in now, under the flags of
+  the present launch rather than those of the recorded one.
+- **A headless configuration** may **name** its results and log files but not
+  choose their folder: configurations are made to be passed around, and one
+  you were given must not be able to write wherever you can.
+
+On Windows a network path (`\\server\share`) is refused from its text, before
+anything asks whether it exists. Asking is enough to make Windows connect to
+that server and offer it your credentials.
+
+A path you choose yourself — a save location, `--output` — goes where you say.
+The dashboard chooses the kind of file, though: it writes results only as
+`.npz` and configurations only as `.evierc`, whatever name it is given.
+`--allow-external` (dashboard) and `--allow-external-paths` (terminal UI) lift
+the data-root rule for the directories you name, **and with it for the sources
+of any saved set you open**. Use them with sets you built yourself.
+
+None of this is a sandbox: `evie` runs with your privileges and can read what
+you can read. A directory you pass to a library function yourself is read as
+given. A saved set's sources are the exception, because they come from a file:
+the library refuses those outside the data root unless the call opts in, with
+`with evie.validation.allowing_external_sources(): ...` around it.
+
+### The web dashboard
+
+Install with `[gui]` and run with `python -m evie.gui`. It is a configuration
+writer and a heads-up display for a pipeline you are running yourself.
+
+- **Binds to `127.0.0.1` only.** It is not reachable from your network.
+- **Per-session token**, issued at startup and required by every API and
+  WebSocket request. (The static page itself loads without it; it holds no
+  data until the token is presented.)
+- **Host-header validation**, which blocks DNS-rebinding attacks that would
+  otherwise let a web page in your browser reach a loopback service. The
+  WebSocket handshake is checked the same way, and also turns away a page
+  from any other origin.
+- **A Content-Security-Policy** that lets only the dashboard's own script run,
+  so markup injected through a crafted file name cannot execute. The page may
+  talk only to its own server, and no other site may frame it.
+- **Plain `uvicorn`, not `uvicorn[standard]`** — deliberately declining four
+  packages the dashboard never uses plus a C HTTP parser, leaving HTTP parsing
+  to the pure-Python `h11`. Throughput is irrelevant for a single-user loopback
+  service, so the smaller attack surface is free.
+
+**Do not expose this dashboard to a network.** It has no user model, no
+authorisation beyond the session token, and was never designed to face one. If
+you need remote access, tunnel over SSH rather than changing the bind address.
+
+### Dependencies
+
+- **One declaration, not two.** `python/pyproject.toml` is the single source of
+  dependency truth; there is deliberately no `requirements.txt`. Two files that
+  must agree will eventually disagree, and a disagreement over whether an
+  accelerator is optional is enough to make continuous integration and a plain
+  `pip install` take different code paths and report **different p-values for
+  the same seed**.
+- **Minimal and segregated.** The core installs a scientific stack; everything
+  else is an optional extra, so your exposure matches what you actually use.
+- **Version floors are treated as a control.** A floor set too low silently
+  permits a vulnerable install even when the developer's own machine is
+  current. Floors are raised whenever an audit forces a bump, and the reason is
+  recorded inline in `pyproject.toml`.
+- **A floor must name a version that actually exists.** A constraint referring
+  to a release the project never published is not a weak floor, it is *no
+  floor* — it forbids nothing while looking deliberate. This is most likely
+  after a package is renamed and its version series restarts, when a floor
+  copied from the old name can silently mean "any version at all". Audits here
+  check floors by resolving them, not by reading them.
+- **Every extra is installed in the audit job.** An extra that is not installed
+  is an extra that is not audited: advisories otherwise sit undetected beneath
+  the declared floors of extras the audit never reaches.
+- **The floors themselves are audited.** A fresh install gets the newest
+  versions, but a floor is what an older environment is still allowed to keep.
+  CI resolves every extra at its declared minimum and audits that set as well.
+
+### Code and data fetched for you
+
+- MATLAB's `setup()` fetches chebfun and crameri at **pinned commits**,
+  verifies each before use, and adds them at the **end** of the path, so they
+  cannot replace a built-in or a project function.
+- The data fetch scripts verify each download's **SHA-256** and discard any
+  file that does not match.
+- Pre-commit hooks are pinned to commits, and release tooling to exact
+  versions.
+
+**Audit history.** The dates matter less than the pattern:
+
+| Date | Result |
+|---|---|
+| 2026-11-09 | Full review of the release tree before submission. Found and fixed: a saved ensemble set's manifest could name source directories outside the data root, and they were opened without the check this policy described. Listing datasets in the dashboard was enough, and on Windows a network path in a manifest would have made the machine contact the server it named. The terminal UI reopened the image directory named in a saved results file the same way, a replayed session's directory went unchecked, and the two-sample workflow's second directory was never checked. The dashboard's configuration export wrote a file of any type to any path it was given. A manifest that named itself, or had the wrong shape, failed the dashboard's whole dataset list. The WebSocket handshake was outside the Host-header check, and a token holding non-ASCII characters produced an error instead of a refusal. Verified clean: newest and floor dependency sets, no secrets, nothing unpickled, no shell execution on input, workflow actions pinned. Full suite green on Python 3.11. |
+| 2026-10-21 | The floors audit found eight advisories in `Pillow` 12.3.0. All are fixed only in 13.0.0, which requires Python 3.11, so **Python 3.10 support was dropped** (matrix 3.11 / 3.12). Four floors rose to their first releases with Python 3.11 wheels: `numpy` 1.23.2, `scikit-image` 0.20.0, `numba` 0.57.0, `ripser` 0.6.8. Two rose to what their neighbours allow: `networkx` 2.8, `ipykernel` 6.5.1. A floor that cannot be installed is no floor. Both floor sets re-audited clean; the full suite passes at the floors on Python 3.11. |
+| 2026-10-04 | Full review of the release tree. Found and fixed: saved results were read with `allow_pickle=True`, contradicting this policy's own deserialisation commitment, which until then held for curve ensembles only; even listing a results folder unpickled files it did not recognise. Three floors admitted six advisories (`jupyterlab` → 4.6.4, `ipython` ≥ 8.10.0, `scipy` → 1.10.0), unseen because only the newest resolution was audited. A headless configuration could choose where its log and results were written. One file name in the dashboard was shown unescaped. MATLAB dependencies were fetched unpinned, and data downloads were not verified. The battery images' microscope metadata, which identified the instrument and its operator account, was removed. Full suite green, and green at the raised floors on Python 3.10. |
+| 2026-09-14 | Two floors found admitting advisories on a fresh resolve: `geopandas` → 1.1.2 (CVE-2025-69662, SQL injection in `to_postgis()`), `httpx2` → 2.12.0 (five advisories, two HIGH). The `httpx2` floor was a **no-op** — `>=0.28` named a version that package never published, so it excluded nothing. Verified by resolving the old constraints, which landed on `geopandas 0.14.0` and `httpx2 2.0.0`. Re-audit clean; 1053 tests pass on the bumped versions. |
+| 2026-07-29 | 25 advisories found and remediated the same day: `Pillow` → 12.3.0, `jupyterlab` → 4.6.2, declared floors raised to match. All `[gui]` packages were clean. Re-audit clean; full suite and the bit-for-bit engine parity gate green after the bump. |
+| 2026-07-09 | `[gui]` dependencies brought into audit scope; frontend output escaping added. |
+| 2026-06-28 | Core dependency audit; Python 3.9 support dropped (matrix 3.10 / 3.12). |
+
+The 2026-07-29 result is worth naming: every finding was in the **core
+image parser** — the oldest and most-exercised dependency — and **none** were in
+the newer, network-facing dashboard stack. Audit freshness, not interface
+surface, is where this project's dependency risk lives.
+
+### Automated controls
+
+| Control | What it covers | Enforced |
+|---|---|---|
+| `pip-audit` in CI | Known advisories across the core and **every** extra, at the newest versions **and** at the declared floors | server-side |
+| Content-Security-Policy | Injected script in the dashboard page | your browser |
+| `bandit` in CI | Static analysis of `python/evie/` | server-side |
+| Test suite | Every pull request, Python 3.11 and 3.12 | server-side |
+| Dependabot | Dependency updates and security alerts | server-side |
+| `detect-secrets` pre-commit hook | Credentials in a commit, before it is made | **local only** |
+
+The last row is different in kind, and the difference matters. A pre-commit
+hook is a developer convenience: a contributor can bypass it with
+`--no-verify`, and it never runs on a fork at all. The real control for this is
+**GitHub secret scanning with push protection**, which blocks a push containing
+a recognised credential server-side, where nobody can skip it.
+
+**Push protection is not enabled on this repository yet**, because it requires
+either a public repository or a paid plan, and this one is private pending
+review. The hook is therefore doing real work in the meantime rather than being
+redundant, and it should be kept until push protection replaces it. Its
+baseline is generated from this tree and contains no findings; if the hook ever
+fires, treat it as real until you have shown otherwise.
+
+### `evie` does not embed an AI agent
+
+**`evie` is a harness around principled mathematical routines. It does not ship,
+embed, or endorse an autonomous agent, and there is no plan to.** An earlier
+roadmap item for a local language model driving the pipeline was cancelled
+permanently: measured against the dashboard's actual purpose — writing a run
+configuration and showing a live view of a run — it added nothing the run form
+does faster, while introducing by far the largest attack surface in the project.
+A model driving a command registry is, structurally, code execution behind a
+natural-language front door.
+
+What `evie` does provide is a **validated, typed command surface** that external
+tooling may drive if an operator chooses. That choice, and its consequences,
+belong to the operator:
+
+- Driving it requires being **on the same machine** and holding **that
+  session's token**. An external caller is exactly as privileged as the user
+  already is, and gains no capability the dashboard does not already have.
+- Every request still passes through `RunSpec` / `evie.validation`. Nothing
+  reaches the pipeline unvalidated because a program sent it rather than a
+  person.
+- If you connect a model to it, **you** own the resulting risk — prompt
+  injection, unintended tool calls, and anything the model persists are yours to
+  threat-model, not properties of `evie`.
+
+### Endpoint security tooling (EDR)
+
+Launching the dashboard can trigger a behavioural alert from endpoint protection
+such as SentinelOne, CrowdStrike, or Defender for Endpoint. **This is expected
+and is not an indication of a flaw.**
+
+The launch produces a process chain that behavioural heuristics score: a shell
+starts a Python interpreter (in a virtual environment, which on Windows may be a
+launcher executable inside the user profile), which opens a listening socket,
+opens a browser, and spawns worker processes for parallel computation. Each step
+is ordinary for scientific and development tooling; the combination resembles
+patterns detection engines are tuned to notice.
+
+If your endpoint agent flags it, verify rather than assume — check the listening
+socket is bound to `127.0.0.1`, and that the process tree is the one you
+started. **An EDR detection is not evidence of a vulnerability, and neither is
+its absence evidence of safety.**
+
+---
+
+## What is out of scope
+
+These are not vulnerabilities in this project. Reporting them is not useful,
+and each is a deliberate position rather than an oversight:
+
+- **`evie` reading a file you gave it and consuming resources.** A pathological
+  input can make segmentation slow or memory-hungry. It is an analysis library
+  invoked on data you chose.
+- **The dashboard being insecure when deliberately exposed to a network.**
+  Changing the bind address off loopback is outside the supported
+  configuration, as stated above.
+- **Anything requiring an attacker who already has local code execution as
+  you.** They can read your data directly; they do not need this library.
+- **Advisories in an optional extra you have not installed.** Report them if
+  the extra is one we ship a floor for and the floor admits the vulnerable
+  version — that is a real finding.
+
+## What we would very much like to hear about
+
+- Any path by which reading a data file leads to code execution.
+- Any way to reach the dashboard, or its token, from outside the local machine
+  in its default configuration.
+- A dependency floor that admits a known-vulnerable version.
+- A numerical result that changes depending on which optional packages are
+  installed. This is not a conventional security bug, but it undermines every
+  numerical claim the software makes, and we treat it with equal seriousness.

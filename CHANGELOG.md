@@ -1,0 +1,115 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
+[semantic versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] — unreleased
+
+First public release, and Version 1.0.0 of the NIST data publication
+[doi:10.18434/mds2-4376](https://doi.org/10.18434/mds2-4376).
+
+### Why the version is 1.0.0
+
+This code has a private development history, released internally through a
+`v2.1.0`. The public line does **not** continue that numbering. It starts at
+1.0.0 so that the software and the NIST data publication that distributes it
+carry one number, which is the number in the publication's citation.
+
+Two consequences are worth knowing.
+
+Saved artefacts — `.npz` results, `.evierc` configuration files — carry the
+version that wrote them. The internal line also had a `1.0.0`, so a file
+stamped `1.0.0` was written either by this release or by that early internal
+build. The internal builds went no further than the project's own
+collaborators, so a file from anyone else was written by a public release.
+
+Under semantic versioning, 1.x is a promise: a change that breaks the public
+interface needs 2.0.0. This is the first release outside the originating group,
+and its first users may well find things that should change. When they do, the
+major version will say so.
+
+The internal 2.x line and this 1.0.0 are the same pipeline. This is a curated
+subset of it: the analysis code, both language surfaces, the tests, the
+tutorials and small documented datasets. Unpublished work, unreviewed
+experiments and non-redistributable data are not included.
+
+### Added
+
+- **Separable shape tensor pipeline** on Gr(*d*, *n*) × SPD(*d*), for planar
+  (*d* = 2) and space curves (*d* = 3): arc-length reparameterisation, SRQD,
+  principal geodesic analysis with intrinsic means, low-rank reconstruction.
+- **Maximum mean discrepancy testing** for two ensembles of shapes, including a
+  gated decision tree that attributes a discrepancy to the undulation factor,
+  the scaling factor, or their coupling, and an optional HSIC audit.
+- **Four input modalities** — grayscale images, EBSD orientation maps
+  (`.ctf` / `.ang`, via the `[ebsd]` extra), curve ensembles (`.csv` and packed
+  `.npz` / `.mat`), and GIS geometry (`.shp` / `.geojson` / `.gpkg`, via
+  `[gis]`).
+- **EVIE**, an interactive terminal UI, and a local web dashboard (`[gui]`)
+  bound to loopback with a per-session token. The dashboard writes complete
+  run configurations, saves hand-built ensemble sets, and narrates each run
+  as the routines it calls.
+- **Headless runs**: `python -m evie --headless --config run.evierc --dir DATA`
+  runs a complete configuration unattended, writing results and a log.
+- **In-app help**: one set of pages, read by the dashboard terminal (`help`),
+  the terminal UI (`[?]`) and `python -m evie --help-topic`, with each
+  setting's default and range read from the code.
+- **Chart-free pairwise distances** (`sst_pdist` / `sst_pdist.m`) between
+  every pair of curves on Gr(*d*, *n*), SPD(*d*) and their product.
+- **Topological data analysis** (`[tda]`): persistence, diagram distances,
+  merge trees, Mapper, and a bifiltration over sub-level sets.
+- **A MATLAB/Octave surface** covering the same pipeline, with compatibility
+  shims for Octave 10.3 and no proprietary toolbox required for the core.
+- **Cross-language parity gates** — nine MATLAB/Octave `check_*` scripts. Most
+  compare deterministic quantities with Python reference values; the others
+  gate an invariant of the MATLAB surface itself.
+- **Seven tutorial notebooks**, from segmentation through the TDA
+  bifiltration.
+
+### Security
+
+- **Nothing `evie` reads is unpickled.** Packed curve ensembles are flat
+  coordinate arrays plus integer offsets, saved results hold only numbers,
+  booleans and text, and every reader uses `allow_pickle=False`, so opening a
+  file cannot execute code from it. See [SECURITY.md](SECURITY.md).
+- `.npz` and `.mat` inputs are inspected rather than trusted by extension.
+- Input paths are validated against the resolved data root, and a headless
+  configuration may name its output files but not choose their folder.
+- A file that names a path gets no more trust than the path: the source
+  directories of a saved ensemble set are held to the data-root rule wherever
+  they would be opened, the terminal UI asks before reopening an image
+  directory that a results file names, and on Windows a network path is
+  refused before anything asks whether it exists.
+- The dashboard serves a Content-Security-Policy that lets only its own script
+  run, checks the Host header and the page's origin on its WebSocket, and will
+  not start on a port that is already in use.
+- MATLAB's `setup()` fetches its two dependencies at pinned commits, and the
+  data fetch scripts verify each download's SHA-256.
+- Continuous integration audits the declared minimum version of every
+  dependency, not only the newest.
+
+### Known limitations
+
+- **Closed and open curves require separate analyses.** An intrinsic mean taken
+  across the closure boundary is not meaningful, so an ensemble mixing the two
+  is refused rather than silently averaged. Combining the two coherently is
+  future work.
+- **The reported distance from the mean is a rank-*r* model radius**, not an
+  ambient one. This is by design — selecting *r* is a modelling claim — but it
+  means the value changes with *r*. Only the cut-locus validity test uses the
+  full-rank distance.
+- **Permutation p-values are not comparable across the Python and MATLAB
+  surfaces by default**, because the two seed independently. Deterministic
+  quantities are. Python's `permutations='matlab'` option replays MATLAB's
+  permutation draws for a seed, for work that must reproduce a MATLAB run.
+- The GIS reader has no MATLAB counterpart, deliberately: shapefiles there
+  require a proprietary toolbox with no Octave equivalent. Convert to CSV or
+  the packed format, which both surfaces read.
+- **Two two-sample options are Python-only for now**: `cut` and
+  per-subdirectory segmentation. See [docs/modules.md](docs/modules.md).
+- **In a two-sample grid, a whole column is skipped** when the largest *r* in
+  the grid exceeds the number of shapes, including its smaller *r*. The run
+  log names each skipped cell and why.
+- **EBSD `.ang` files and hexagonal grids are validated on synthetic data
+  only.** The real-data checks use square-grid `.ctf` scans.

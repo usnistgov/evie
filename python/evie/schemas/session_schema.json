@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EVIE SessionRecord",
+  "type": "object",
+  "required": ["timestamp","workflow","img_dir","n_shapes","r","n_re","summary"],
+  "properties": {
+    "timestamp": {"type":"string"},
+    "workflow": {"type":"string","enum":["g2_image","mmd_g2_image"]},
+    "img_dir": {"type":"string"},
+    "n_shapes": {"type":"integer","minimum":1},
+    "r": {"type":"integer","minimum":1,"maximum":500},
+    "n_re": {"type":"integer","minimum":1,"maximum":2000},
+    "summary": {"type":"string"},
+    "seg_kw": {"type":["object","null"]},
+    "pipeline_kw": {"type":["object","null"]},
+    "seg_kw2": {"type":["object","null"]},
+    "img_dir2": {"type":["string","null"]},
+    "seg_kw_per_label": {"type":["object","null"]}
+  },
+  "additionalProperties": false
+}

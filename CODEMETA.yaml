@@ -1,0 +1,18 @@
+# Topics for the NIST Open Source Portal <https://code.nist.gov>
+#
+# Format from NIST's repository template, usnistgov/opensource-repo; topics
+# from the NIST Taxonomy
+# <https://data.nist.gov/od/id/691DDF3315711C14E0532457068146BE1907>.
+
+---
+categories:
+  - scientific-software
+
+themes:
+  - Mathematics and Statistics
+      - Image and signal processing
+      - Statistical analysis
+  - Materials
+      - Materials characterization
+  - Information Technology
+      - Computational science

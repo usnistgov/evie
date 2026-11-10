@@ -1,0 +1,86 @@
+cff-version: 1.2.0
+title: >-
+  evie: Ensemble Visualization and Imaging Environment — separable shape
+  tensors and topological data analysis for imaging
+message: If you use this software, please cite it as below.
+type: software
+version: 1.0.0
+# The NIST data publication that distributes this software.  The record and
+# the software carry the same version number.
+identifiers:
+  - type: doi
+    value: 10.18434/mds2-4376
+    description: NIST data publication, Ensemble Visualization and Imaging Environment (EVIE), Version 1.0.0
+repository-code: https://github.com/zgrey/evie
+license-url: https://github.com/zgrey/evie/blob/main/LICENSE
+keywords:
+  - shape analysis
+  - separable shape tensors
+  - topological data analysis
+  - Grassmannian
+  - manifold learning
+  - maximum mean discrepancy
+  - EBSD
+
+# Sole author of the software.
+authors:
+  - given-names: Zach
+    family-names: Grey
+    email: zachary.grey@nist.gov
+    affiliation: National Institute of Standards and Technology
+    # orcid: omitted, not null. CFF requires a full https://orcid.org/... URI
+    # string here; `orcid: null` fails schema validation. Add the real one when
+    # it is to hand.
+
+# Nicholas Fisher and Andrew Glaws are co-authors of the paper this software
+# implements; they appear under `preferred-citation` below, in that paper's
+# author order.
+#
+# There is deliberately no `contributors:` key here. CFF 1.2.0 does not define
+# one -- the schema sets `additionalProperties: false`, so a `contributors:`
+# block makes the whole file fail validation and GitHub silently drops the
+# "Cite this repository" widget. Credit co-authors through preferred-citation,
+# and everyone else in comments like these.
+
+# Acknowledged for the TDA bifiltration work:
+#   Jeanie Schreiber
+#   Demi Qin
+#
+# Acknowledged for discussion and advice:
+#   Gunay Dogan
+#   Adam Creuziger
+
+# Cite the paper, not the software, when citing the method. The software is the
+# implementation; this is where the work is published, and where Fisher and
+# Glaws appear as co-authors.
+preferred-citation:
+  type: article
+  title: Explainable Binary Classification of Separable Shape Ensembles
+  authors:
+    - given-names: Zachary
+      family-names: Grey
+      affiliation: National Institute of Standards and Technology
+    - given-names: Nicholas
+      family-names: Fisher
+    - given-names: Andrew
+      family-names: Glaws
+  journal: Journal of Mathematical Imaging and Vision
+  year: 2026
+  volume: 68
+  issue: 5
+  doi: 10.1007/s10851-026-01337-2
+  url: https://doi.org/10.1007/s10851-026-01337-2
+
+abstract: >-
+  evie quantifies shape and texture in ensembles of planar and space curves
+  extracted from imaging data. Each curve is reparameterised by arc length and
+  separated into a Grassmannian factor capturing undulation and a
+  symmetric-positive-definite factor capturing anisotropic scaling, giving a
+  representation on a product of Riemannian manifolds. Principal geodesic
+  analysis provides intrinsic means and modes of variation, and a gated
+  maximum-mean-discrepancy decision tree tests whether two ensembles are drawn
+  from the same distribution, attributing any discrepancy to the undulation
+  factor, the scaling factor, or their coupling. Inputs include grayscale
+  images, EBSD orientation maps, and curve ensembles supplied directly. The
+  pipeline is implemented on two surfaces, Python and MATLAB/Octave, kept in
+  step by cross-language parity gates.
