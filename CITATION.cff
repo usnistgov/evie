@@ -11,8 +11,8 @@ identifiers:
   - type: doi
     value: 10.18434/mds2-4376
     description: NIST data publication, Ensemble Visualization and Imaging Environment (EVIE), Version 1.0.0
-repository-code: https://github.com/zgrey/evie
-license-url: https://github.com/zgrey/evie/blob/main/LICENSE
+repository-code: https://github.com/usnistgov/evie
+license-url: https://github.com/usnistgov/evie/blob/main/LICENSE
 keywords:
   - shape analysis
   - separable shape tensors

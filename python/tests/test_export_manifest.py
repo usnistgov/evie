@@ -348,6 +348,9 @@ class TestRealManifest:
             with pytest.raises(ValueError, match=r"\[publish\]"):
                 xp.commit_identity(broken)
 
+    def test_the_export_publishes_to_the_nist_repository(self, manifest):
+        assert manifest["repo"]["url"] == "https://github.com/usnistgov/evie"
+
     def test_rendered_notebooks_keep_their_figures(self, xp, manifest, tmp_path):
         """Render must run BEFORE strip, and the ordering fails silently.
 

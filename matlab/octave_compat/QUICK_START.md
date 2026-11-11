@@ -163,4 +163,4 @@ committed: `data/MPEG7` by `scripts/fetch_mpeg7.sh` and `data/ice_ebsd` by
 - Compatibility: `test_compat_functions`
 - The parity gates: `check_reparam_convergence`, `check_gmmd_parity`,
   `check_decision_land_parity`, `check_sweep_mask_parity`, `check_curve_io_parity`
-- Issues: <https://github.com/zgrey/evie/issues>
+- Issues: <https://github.com/usnistgov/evie/issues>

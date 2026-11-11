@@ -40,7 +40,7 @@ This collection is a supplement to, and is documented in:
 Requires Python 3.11 or newer. `evie` is **not on PyPI**; install from a clone.
 
 ```bash
-git clone https://github.com/zgrey/evie.git
+git clone https://github.com/usnistgov/evie.git
 cd evie
 
 python -m venv .venv
@@ -324,7 +324,9 @@ distinction matters:
 ## Contributing
 
 Issues and pull requests are welcome. CI runs the test suite on Python 3.11 and
-3.12, plus `pip-audit` and `bandit`, on every pull request.
+3.12, plus `pip-audit` and `bandit`, on every push and pull request. This
+repository is generated from a private development repository, so an accepted
+change is made there and arrives here with the next release.
 
 Please note that this project's Python and MATLAB surfaces are intended to stay
 in parity. A change adding a new Python primitive that replaces a MATLAB one

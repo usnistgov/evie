@@ -351,9 +351,9 @@ test = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/zgrey/evie"
-Repository = "https://github.com/zgrey/evie"
-Issues = "https://github.com/zgrey/evie/issues"
+Homepage = "https://github.com/usnistgov/evie"
+Repository = "https://github.com/usnistgov/evie"
+Issues = "https://github.com/usnistgov/evie/issues"
 
 [project.scripts]
 evie = "evie.__main__:cli"

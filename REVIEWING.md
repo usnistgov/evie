@@ -13,7 +13,7 @@ self-contained HTML pages in `docs/rendered/`. GitHub shows an `.html` file as
 source code rather than as a page, so **open them from a local copy**:
 
 ```bash
-git clone https://github.com/zgrey/evie.git
+git clone https://github.com/usnistgov/evie.git
 cd evie
 ```
 
