@@ -387,3 +387,10 @@ include = ["evie*"]
 # this entry an installed evie has help code and no pages -- the same way
 # session_schema.json once went missing from the wheel.
 "evie.help" = ["topics/*/*.md"]
+
+# Test temp folders (owner, 2026-11-11).  pytest keeps every test's tmp_path
+# for the last three runs -- here ~270 MB, much of it full export trees from
+# test_export_manifest -- and shared machines ran short of space.  Kept now
+# only for failed tests, which are the ones worth inspecting.
+[tool.pytest.ini_options]
+tmp_path_retention_policy = "failed"

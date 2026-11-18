@@ -51,10 +51,13 @@ class TestLoadersNeverUnpickle:
             load_results(str(path))
         assert not marker.exists()
 
-    def test_the_dashboard_load_route_runs_nothing(self, tmp_path):
+    def test_the_dashboard_load_route_runs_nothing(self, tmp_path, monkeypatch):
         pytest.importorskip("fastapi")
         from fastapi.testclient import TestClient
         from evie.gui import create_app
+        # In the results folder, so the route opens it and the READER refuses
+        # it (a path outside evie's folders would be refused before that).
+        monkeypatch.setenv("EVIE_RESULTS_DIR", str(tmp_path))
         marker = tmp_path / "ran"
         path = tmp_path / "evie_g2_image_demo_20261004_120000.npz"
         _hostile(path, marker, key="img_names")
@@ -62,6 +65,7 @@ class TestLoadersNeverUnpickle:
         r = client.post("/api/load", json={"path": str(path)},
                         headers={"x-evie-token": "t"})
         assert r.status_code == 422
+        assert "Python objects" in r.json()["detail"]
         assert not marker.exists()
 
 

@@ -11,7 +11,23 @@
    between the shared drawing layer and the live-data closures, and reads at
    each site as "this needs engine data". */
 const QSP = new URLSearchParams(location.search);
-const TOKEN = QSP.get('t') || '';
+/* The session token arrives in the URL the launcher opens.  Keep it for this
+   tab in sessionStorage, so a reload still works, and take it out of the
+   address bar, where screen sharing, copy-paste and history would carry it. */
+const TOKEN = (()=>{
+  let t = QSP.get('t') || '';
+  try {
+    if (t) sessionStorage.setItem('evie-token', t);
+    else t = sessionStorage.getItem('evie-token') || '';
+  } catch (_) { /* storage blocked: the token from the URL serves this load */ }
+  if (QSP.has('t')) {
+    const keep = new URLSearchParams(location.search); keep.delete('t');
+    const q = keep.toString();
+    try { history.replaceState(null, '', location.pathname + (q ? '?'+q : '') + location.hash); }
+    catch (_) { /* a sandboxed frame may refuse; the token then stays visible */ }
+  }
+  return t;
+})();
 const LIVE = true;
 /* live-layer shim registry: everything the live closures expose to
    the shared drawing/UI layer lives on this one object — one greppable
@@ -2019,7 +2035,15 @@ if (LIVE) (function(){
                               'x-evie-token':TOKEN},
       body: JSON.stringify(body||{})});
     const data = await r.json().catch(()=>({}));
-    if (!r.ok) throw new Error(data.detail || r.statusText);
+    if (!r.ok){
+      /* detail is text, or {code, message} when the page can act on it
+         (code 'exists': the write would replace a file; ask, then resend) */
+      const d = data.detail;
+      const err = new Error((d && typeof d==='object') ? (d.message||r.statusText)
+                                                       : (d||r.statusText));
+      err.status = r.status; err.detail = d;
+      throw err;
+    }
     return data;
   }
   async function apiGet(path){
@@ -4331,6 +4355,7 @@ if (LIVE) (function(){
       +`--config &lt;file&gt; --dir &lt;data&gt;</code> runs it unattended, wherever the `
       +`data lives (HPC). The data path itself is not stored.</p>`+carriedNote
       +`<div class="cfg-rows">${rows}</div>`
+      +`<p class="warn-line" id="cfgExists" hidden></p>`
       +`<p class="warn-line" id="cfgErr" hidden></p>`
       +`<details class="cfg-prev"><summary>file preview (exact TOML)</summary><pre id="cfgToml">…</pre></details>`
       +`<div class="modal-actions"><button id="cfgCancel">cancel</button>`
@@ -4360,6 +4385,25 @@ if (LIVE) (function(){
       });
       return Object.assign(b,{profile, path});
     };
+    /* Writing over an existing .evierc updates it (its other profiles are
+       kept, its [run] table is replaced), so it takes the user's say-so.  The
+       preview reports whether the file exists; the button then reads
+       "update", and only that click sends overwrite.  A file that appeared
+       after the preview comes back as 409 'exists' and is handled the same. */
+    const writeBtn=document.getElementById('cfgWrite');
+    let replaceOk=false;
+    const markExists=(exists, msg)=>{
+      replaceOk=!!exists;
+      const note=document.getElementById('cfgExists');
+      if (note){
+        note.textContent = exists ? '⚠ '+(msg||'This file already exists. Writing '
+          +'updates it: its other profiles are kept, and its [run] table (the '
+          +'headless run it describes) is replaced.') : '';
+        note.hidden=!exists;
+      }
+      if (writeBtn) writeBtn.textContent = exists ? '⬇ update existing .evierc'
+                                                  : '⬇ write .evierc';
+    };
     const preview=async()=>{
       const err=document.getElementById('cfgErr'), pre=document.getElementById('cfgToml');
       try {
@@ -4367,20 +4411,29 @@ if (LIVE) (function(){
         const res=await apiPost('/export_config', body);
         if (pre) pre.textContent=res.toml;
         if (err) err.hidden=true;
+        markExists(res.exists);
         return true;
-      } catch(e){ if(err){err.textContent='⚠ '+e.message; err.hidden=false;} return false; }
+      } catch(e){
+        markExists(false);
+        if(err){err.textContent='⚠ '+e.message; err.hidden=false;}
+        return false;
+      }
     };
     document.querySelectorAll('.cfg-f').forEach(el=>el.addEventListener('change',preview));
     preview();
     document.getElementById('cfgCancel').addEventListener('click', evieModalHide);
-    document.getElementById('cfgWrite').addEventListener('click', async()=>{
+    writeBtn.addEventListener('click', async()=>{
       try {
-        const res=await apiPost('/export_config', readOverlay());
+        const res=await apiPost('/export_config',
+          Object.assign(readOverlay(), replaceOk ? {overwrite:true} : {}));
         evieModalHide();
         llog('ok', `config written → ${res.path} (profile ${res.profile})`);
         termOut(`config saved: ${res.path}`);
         termOut(`headless: ${res.command}`);
       } catch(e){
+        if (e.status===409 && e.detail && e.detail.code==='exists'){
+          markExists(true, e.detail.message); return;
+        }
         const err=document.getElementById('cfgErr');
         if(err){err.textContent='⚠ '+e.message; err.hidden=false;}
       }

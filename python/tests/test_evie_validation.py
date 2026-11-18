@@ -268,6 +268,91 @@ class TestNetworkLocations:
                 validation._refuse_network_location(r"\\other\lab\evie\data")
 
 
+class TestSavedFiles:
+    """Files the dashboard saves and loads (sessions, configurations): the
+    right kind only, in evie's own folders only, never a network location.
+    ``--allow-external`` lifts the two location rules, never the kind."""
+
+    @pytest.fixture
+    def roots(self, tmp_path, monkeypatch):
+        results, data = tmp_path / "results", tmp_path / "data"
+        results.mkdir()
+        data.mkdir()
+        monkeypatch.setenv("EVIE_RESULTS_DIR", str(results))
+        with patch("evie.validation._data_root", return_value=data):
+            yield results, data
+
+    def test_evies_own_folders_are_accepted(self, roots):
+        from evie.validation import validate_saved_file
+        results, data = roots
+        for target in (results / "s.npz", results / "deep" / "S.NPZ",
+                       data / "set" / "s.npz"):
+            assert validate_saved_file(str(target), suffix=".npz") \
+                == target.resolve()
+        cfg = results / "run.evierc"
+        assert validate_saved_file(str(cfg), suffix=".evierc") == cfg.resolve()
+
+    def test_anywhere_else_is_refused_unless_allowed(self, roots, tmp_path):
+        from evie.validation import validate_saved_file
+        results, _ = roots
+        elsewhere = tmp_path / "elsewhere" / "s.npz"
+        for target, suffix in ((elsewhere, ".npz"),
+                               (results / ".." / "s.npz", ".npz"),
+                               (Path.home() / ".evierc", ".evierc")):
+            with pytest.raises(ValueError, match="--allow-external"):
+                validate_saved_file(str(target), suffix=suffix)
+        assert validate_saved_file(str(elsewhere), suffix=".npz",
+                                   allow_external=True) == elsewhere.resolve()
+
+    def test_the_kind_of_file_is_never_lifted(self, roots):
+        from evie.validation import validate_saved_file
+        results, _ = roots
+        for name in ("s.npy", "s.npz.bat", "sitecustomize.py", "run.toml", ""):
+            for allow in (False, True):
+                with pytest.raises(ValueError):
+                    validate_saved_file(str(results / name) if name else "",
+                                        suffix=".npz", allow_external=allow)
+
+    def test_a_load_needs_the_file_a_save_does_not(self, roots):
+        from evie.validation import validate_saved_file
+        results, _ = roots
+        with pytest.raises(FileNotFoundError):
+            validate_saved_file(str(results / "nope.npz"), suffix=".npz",
+                                must_exist=True)
+        assert validate_saved_file(str(results / "new.npz"), suffix=".npz") \
+            == (results / "new.npz").resolve()
+
+    def test_a_link_out_of_the_folder_is_refused(self, roots, tmp_path):
+        from evie.validation import validate_saved_file
+        results, _ = roots
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        link = results / "link"
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            pytest.skip("cannot create a symlink here")
+        with pytest.raises(ValueError, match="outside evie's folders"):
+            validate_saved_file(str(link / "s.npz"), suffix=".npz")
+
+    def test_a_network_path_is_refused_before_it_is_opened(self, roots):
+        from evie import validation
+        real = validation._is_network_form      # judged as Windows would
+        opened = []
+        record = lambda name: (lambda *a, **k: opened.append(name))  # noqa: E731
+        with patch("evie.validation._is_network_form",
+                   side_effect=lambda p, os_name=None: real(p, "nt")), \
+             patch.object(Path, "resolve", side_effect=record("resolve")), \
+             patch.object(Path, "is_file", side_effect=record("is_file")), \
+             patch.object(Path, "exists", side_effect=record("exists")):
+            for unc, suffix in ((r"\\files.invalid\share\s.npz", ".npz"),
+                                ("//files.invalid/share/c.evierc", ".evierc")):
+                with pytest.raises(ValueError, match="Network path"):
+                    validation.validate_saved_file(unc, suffix=suffix,
+                                                   must_exist=True)
+        assert opened == [], f"the network path was opened: {opened}"
+
+
 class TestResolveRefusesByDefault:
     """``ensembles.resolve`` is the one function that opens the directories a
     manifest names, so it enforces the data-root rule itself.  A caller that

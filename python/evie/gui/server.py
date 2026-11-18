@@ -210,6 +210,13 @@ def security_headers(host: str) -> Dict[str, str]:
         "x-content-type-options": "nosniff",
         "referrer-policy": "no-referrer",
         "x-frame-options": "DENY",
+        # No other site may hold a window reference to this page, or embed its
+        # responses (images included) in its own.
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        # The dashboard needs none of these; say so, so nothing can ask.
+        "permissions-policy": ("camera=(), microphone=(), geolocation=(), "
+                               "payment=(), usb=()"),
     }
 
 
@@ -232,20 +239,28 @@ def host_ok(host_header: Optional[str]) -> bool:
     return (host_header or "").split(":")[0].lower() in _ALLOWED_HOSTS
 
 
-def origin_ok(origin_header: Optional[str]) -> bool:
-    """Is this Origin header absent, or the dashboard's own page?
+def origin_ok(origin_header: Optional[str],
+              host_header: Optional[str]) -> bool:
+    """Is this Origin header absent, or exactly the dashboard's own page?
 
-    A browser sends ``Origin`` on every WebSocket handshake, so a page from
-    another site that opens ``/ws`` announces itself here.  Clients that are
-    not browsers send none, and are held to the token alone.
+    A browser sends ``Origin`` on every WebSocket handshake and on every
+    state-changing request, so a page from another site announces itself here.
+    "Another site" includes another PORT on this machine (a development
+    server, a notebook): the page must come from this very server, scheme, host
+    and port, which is what the request's own ``Host`` names.  Clients that are
+    not browsers send no Origin, and are held to the token alone.
     """
     if not origin_header:
         return True
     from urllib.parse import urlsplit
     try:
-        return (urlsplit(origin_header).hostname or "").lower() in _ALLOWED_HOSTS
+        parts = urlsplit(origin_header)
     except ValueError:
         return False
+    return (parts.scheme == "http"
+            and (parts.hostname or "").lower() in _ALLOWED_HOSTS
+            and host_header is not None
+            and parts.netloc.lower() == host_header.lower())
 
 
 def request_token(request: Request) -> Optional[str]:
@@ -270,8 +285,15 @@ def create_app(token: Optional[str] = None,
 
     @app.middleware("http")
     async def _host_guard(request: Request, call_next):
-        if not host_ok(request.headers.get("host")):
+        host = request.headers.get("host")
+        if not host_ok(host):
             return JSONResponse({"error": "forbidden host"}, status_code=403)
+        # A request that changes state must come from the dashboard's own page
+        # (or from a client that is not a browser).  The token already stops a
+        # foreign page; this refuses it before any route runs.
+        if (request.method not in ("GET", "HEAD", "OPTIONS")
+                and not origin_ok(request.headers.get("origin"), host)):
+            return JSONResponse({"error": "forbidden origin"}, status_code=403)
         return await call_next(request)
 
     # Registered after the host guard, so it wraps it: every response,

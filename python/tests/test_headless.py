@@ -188,12 +188,15 @@ def test_unstated_optional_settings_are_named(two_groups, tmp_path):
 
 # -- the dashboard export and the real entry point ------------------------------
 
-def test_dashboard_export_runs_headless_unchanged(two_groups, tmp_path):
+def test_dashboard_export_runs_headless_unchanged(two_groups, tmp_path,
+                                                 monkeypatch):
     """The file the dashboard writes is a complete run, including what it
     used to drop: per-subdirectory segmentation and the seed."""
     pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
     from evie.gui import create_app
+    # the dashboard writes only into evie's own folders: make tmp_path one
+    monkeypatch.setenv("EVIE_RESULTS_DIR", str(tmp_path))
     client = TestClient(create_app(token="t", allow_external=True),
                         base_url="http://localhost")
     target = tmp_path / "exported.evierc"

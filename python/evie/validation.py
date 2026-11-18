@@ -123,6 +123,52 @@ def inside_data_root(path_str: str) -> bool:
     return True
 
 
+def validate_saved_file(path_str: str, *, suffix: str,
+                        allow_external: bool = False,
+                        must_exist: bool = False) -> Path:
+    r"""Validate the path of a file the dashboard saves or loads.
+
+    Those files are saved sessions (``.npz``) and run configurations
+    (``.evierc``).  Their paths arrive in requests, so they get the rules an
+    image directory gets, in this order:
+
+    * on Windows a network location is refused from its text, before anything
+      opens it: asking whether ``\\server\share\x.npz`` exists already makes
+      Windows connect to that server and offer it the user's credentials;
+    * the name must end in *suffix* (any case), so no other kind of file can
+      be written or read;
+    * the file must lie in evie's own folders, the results folder
+      (:func:`evie.save.results_dir`) or the data root.
+
+    *allow_external* (the dashboard's ``--allow-external``) lifts the two
+    location rules, as it does for image directories.  It never lifts the
+    rule on the kind of file.  With *must_exist*, a missing file raises
+    FileNotFoundError (a load); otherwise the file need not exist yet.
+
+    Returns the resolved path.  Raises ValueError for a refused path.
+    """
+    text = str(path_str or "").strip()
+    if not text:
+        raise ValueError("a file path is required")
+    if not allow_external:
+        _refuse_network_location(text)          # before anything opens it
+    name = Path(text).name
+    if not name.lower().endswith(suffix.lower()):
+        raise ValueError(f"the file name must end in {suffix}: {name!r}")
+    path = Path(os.path.expanduser(text)).resolve()
+    if not allow_external:
+        from evie.save import results_dir
+        roots = (results_dir().expanduser().resolve(), _data_root().resolve())
+        if not any(path.is_relative_to(root) for root in roots):
+            raise ValueError(
+                f"{path} is outside evie's folders ({roots[0]} and "
+                f"{roots[1]}); launch the dashboard with --allow-external "
+                f"to use another folder")
+    if must_exist and not path.is_file():
+        raise FileNotFoundError(f"no such file: {path}")
+    return path
+
+
 # ---------------------------------------------------------------------------
 # Saved-set sources: one rule, enforced where the sources are opened
 # ---------------------------------------------------------------------------

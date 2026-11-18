@@ -40,8 +40,11 @@ def img_dir(tmp_path_factory):
 
 
 @pytest.fixture
-def client():
+def client(tmp_path, monkeypatch):
     app = create_app(token=TOKEN, allow_external=True)
+    # The dashboard writes only into evie's own folders, whatever the flags;
+    # each test's tmp_path is its results folder.
+    monkeypatch.setenv("EVIE_RESULTS_DIR", str(tmp_path))
     # base_url localhost so the Host header passes the localhost guard
     return TestClient(app, base_url="http://localhost")
 
@@ -686,7 +689,9 @@ class TestStaticAndSecurity:
 
     def test_export_config_writes_only_evierc_files(self, client, img_dir,
                                                     tmp_path):
-        """The folder is the user's choice; the kind of file is not.
+        """The kind of file is never the caller's choice, and neither is the
+        folder: evie's own (here tmp_path, the results folder), even under
+        --allow-external, which this client has (``TestSavedFileConfinement``).
 
         The route writes text to a path it is given.  It used to accept any
         name, so it could create a script, or overwrite a file that was never
@@ -709,12 +714,17 @@ class TestStaticAndSecurity:
         assert notes.read_text(encoding="utf-8") == "mine\n"
         assert sorted(p.name for p in tmp_path.iterdir()) == ["notes.txt"]
 
-        # any folder, a bare `.evierc`, and any case of the suffix are fine
-        for name in ("deep/er/run.evierc", ".evierc", "RUN.EVIERC"):
+        # a bare `.evierc` and any case of the suffix are fine
+        for name in (".evierc", "RUN.EVIERC"):
             target = tmp_path / name
             r = client.post("/api/export_config", headers=_hdr(),
                             json={**body, "path": str(target)})
             assert r.status_code == 200 and target.is_file(), (name, r.text)
+        # a folder that does not exist is refused, not created
+        r = client.post("/api/export_config", headers=_hdr(),
+                        json={**body, "path": str(tmp_path / "deep/er/run.evierc")})
+        assert r.status_code == 422 and "does not exist" in r.json()["detail"]
+        assert not (tmp_path / "deep").exists()
 
     def test_config_defaults_prefill(self, img_dir, tmp_path):
         # the read side of the config loop: an exported .evierc resolves back
@@ -787,7 +797,57 @@ class TestOneDashboardAtATime:
                             lambda url, *a, **k: calls["browser"].append(url))
         monkeypatch.setattr(uvicorn.Server, "run", _run)
         monkeypatch.setattr(gui_pkg, "_PROBE_TIMEOUT", 0.3)
+        # the same handoff on every CI runner; the other two are tested below
+        monkeypatch.setattr(gui_pkg, "_launch_mode", lambda: "direct")
         return lambda *argv: (gui_pkg.main(list(argv)), calls)
+
+    def test_a_desktop_browser_never_gets_the_token_on_its_command_line(
+            self, launch, monkeypatch, capsys):
+        """Linux, BSD and macOS desktops: the browser is handed a private
+        file's path, never the address, because a browser keeps its
+        arguments where every account on the machine can list them."""
+        import os
+        import webbrowser
+        from urllib.parse import urlsplit
+        from urllib.request import url2pathname
+        from evie import gui as gui_pkg
+        monkeypatch.setattr(gui_pkg, "_launch_mode", lambda: "file")
+        seen = {}
+
+        def _open(target, *a, **k):
+            page = Path(url2pathname(urlsplit(target).path))
+            seen.update(target=target, page=page,
+                        text=page.read_text(encoding="utf-8"),
+                        mode=os.stat(page).st_mode & 0o777,
+                        dir_mode=os.stat(page.parent).st_mode & 0o777)
+        monkeypatch.setattr(webbrowser, "open", _open)
+        rc, calls = launch("--port", str(_free_port()))
+        (sock,) = calls["sockets"]
+        sock.close()
+        out = capsys.readouterr().out
+        token = out.split("?t=")[1].split()[0]
+        assert rc == 0 and len(token) >= 16
+        assert seen["target"].startswith("file:") and token not in seen["target"]
+        assert f"?t={token}" in seen["text"] and 'http-equiv="refresh"' in seen["text"]
+        if os.name != "nt":                 # POSIX permission bits
+            assert seen["mode"] == 0o600 and seen["dir_mode"] == 0o700
+        assert not seen["page"].parent.exists()   # removed when the server stops
+        assert "private file" in out
+
+    def test_no_display_starts_no_browser(self, launch, monkeypatch, capsys):
+        """An SSH session or HPC login node: no console browser takes over the
+        terminal with the token in its arguments; the banner says how to
+        reach the dashboard through a tunnel."""
+        from evie import gui as gui_pkg
+        monkeypatch.setattr(gui_pkg, "_launch_mode", lambda: "none")
+        port = _free_port()
+        rc, calls = launch("--port", str(port))
+        (sock,) = calls["sockets"]
+        sock.close()
+        out = capsys.readouterr().out
+        assert rc == 0 and calls["browser"] == []
+        assert f"ssh -N -L {port}:127.0.0.1:{port}" in out
+        assert f"http://127.0.0.1:{port}/?t=" in out
 
     def test_a_busy_port_refuses_and_opens_nothing(self, launch, capsys):
         import socket
@@ -865,6 +925,19 @@ class TestSecurityHeaders:
             assert "unsafe-eval" not in csp
             assert r.headers["x-content-type-options"] == "nosniff"
             assert r.headers["referrer-policy"] == "no-referrer"
+            assert r.headers["cross-origin-opener-policy"] == "same-origin"
+            assert r.headers["cross-origin-resource-policy"] == "same-origin"
+            assert "camera=()" in r.headers["permissions-policy"]
+
+    def test_the_page_takes_the_token_out_of_the_address_bar(self):
+        """The launcher opens the page with ?t=<token>; the page keeps it for
+        the tab (sessionStorage, so a reload works) and removes it from the
+        URL, where history, screen sharing and copy-paste would carry it."""
+        from evie.gui import STATIC_DIR
+        js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        head = js[:js.index("const LIVE")]
+        assert "sessionStorage.setItem('evie-token'" in head
+        assert "keep.delete('t')" in head and "history.replaceState" in head
 
     def test_scripts_may_not_be_inline(self, client):
         csp = client.get("/").headers["content-security-policy"]
@@ -1099,10 +1172,40 @@ class TestRunLifecycle:
             client, url, {"origin": "http://evil.example"}) == 4403
         assert self._ws_close_code(
             client, url, {"origin": "null"}) == 4403
-        # the dashboard's own page, on either loopback name and any port
-        for origin in ("http://127.0.0.1:8765", "http://localhost:9000"):
-            with client.websocket_connect(url, headers={"origin": origin}):
-                pass
+        # Another page on this machine is another site: a different port, a
+        # different loopback name or https is refused even with the token.
+        for origin in ("http://localhost:9000", "http://127.0.0.1",
+                       "https://localhost"):
+            assert self._ws_close_code(client, url, {"origin": origin}) == 4403
+        # the dashboard's own page: exactly the origin the socket was opened on
+        with client.websocket_connect(url, headers={"origin": "http://localhost"}):
+            pass
+
+    def test_ws_ignores_malformed_messages(self, client):
+        """A malformed message from the page is ignored; it does not raise out
+        of the handler (which the test client would re-raise here) or close
+        the connection."""
+        with client.websocket_connect(f"{WS}?t={TOKEN}") as ws:
+            ws.send_json([1, 2, 3])
+            ws.send_text("not json")
+            ws.send_json({"type": "respond"})                    # no request_id
+            ws.send_json({"type": "respond", "request_id": "x", "response": 7})
+            ws.send_json({"type": "respond", "request_id": "x", "response": None})
+
+    def test_state_changing_requests_from_another_origin_are_refused(self, client):
+        """POST from a page of another site or port is refused before any route
+        runs, token or not; the dashboard's own page and non-browser clients
+        (no Origin) are not."""
+        for origin in ("http://evil.example", "http://localhost:9000", "null"):
+            r = client.post("/api/cancel", headers={**_hdr(), "origin": origin})
+            assert r.status_code == 403, origin
+            assert r.json() == {"error": "forbidden origin"}
+        ok = client.post("/api/cancel", headers={**_hdr(), "origin": "http://localhost"})
+        assert ok.status_code != 403
+        assert client.post("/api/cancel", headers=_hdr()).status_code != 403
+        # reading is unaffected: a GET with a foreign Origin still needs only the token
+        assert client.get("/api/health", headers={**_hdr(), "origin": "http://x.example"}
+                          ).status_code == 200
 
     def test_ws_survives_a_client_that_leaves_during_replay(self):
         """`finally` used to cancel two tasks that did not exist yet when the
@@ -1162,6 +1265,193 @@ class TestSaveAndClear:
         h = client.get("/api/health", headers=_hdr()).json()
         assert h["events"] == 0 and h["terminal"] is None
         assert client.get("/api/store/summary", headers=_hdr()).status_code == 409
+
+
+class TestSavedFileConfinement:
+    """Load, save and config export touch only evie's own files in evie's own
+    folders, unless launched with --allow-external (owner, 2026-11-17).
+
+    Before, whatever held the session token could read any .npz on disk,
+    write .npz and .evierc files anywhere the user can (planting ~/.evierc,
+    which the terminal UI reads), replace files without asking, and on
+    Windows name a network share, which makes Windows offer the user's
+    credentials to that server.
+    """
+
+    @pytest.fixture
+    def confined(self, tmp_path, monkeypatch, img_dir):
+        from unittest.mock import patch
+        import shutil
+        results, data = tmp_path / "results", tmp_path / "data"
+        results.mkdir()
+        shutil.copytree(img_dir, data / "blobs")
+        monkeypatch.setenv("EVIE_RESULTS_DIR", str(results))
+        with patch("evie.validation._data_root", return_value=data):
+            yield (TestClient(create_app(token=TOKEN), base_url="http://localhost"),
+                   results, data / "blobs")
+
+    @staticmethod
+    def _run(client, imgs):
+        terminal, _ = run_to_completion(client, {
+            "workflow": "g2image", "img_dir": str(imgs),
+            "seg_kw": {"seg_type": "mask", "scale": 0, "min_arc": 10},
+            "r": 5, "n_re": 80, "execution": "thread"})
+        assert terminal == "RunCompleted"
+
+    def test_save_and_load_stay_in_evies_folders(self, confined, tmp_path):
+        client, results, imgs = confined
+        self._run(client, imgs)
+        outside = tmp_path / "elsewhere.npz"
+        r = client.post("/api/save", headers=_hdr(), json={"path": str(outside)})
+        assert r.status_code == 422 and "--allow-external" in r.json()["detail"]
+        assert not outside.exists()
+        for name in ("evil.bat", "x.npy"):          # the name gets .npz added
+            r = client.post("/api/save", headers=_hdr(),
+                            json={"path": str(results / name)})
+            assert r.status_code == 200, r.text
+            assert r.json()["path"].endswith(name + ".npz")
+
+        mine = results / "mine.npz"
+        assert client.post("/api/save", headers=_hdr(),
+                           json={"path": str(mine)}).status_code == 200
+        again = client.post("/api/save", headers=_hdr(), json={"path": str(mine)})
+        assert again.status_code == 409
+        assert again.json()["detail"]["code"] == "exists"
+        assert client.post("/api/save", headers=_hdr(), json={
+            "path": str(mine), "overwrite": True}).status_code == 200
+
+        # the page's own save (no path) never replaces an earlier one
+        a = client.post("/api/save", headers=_hdr()).json()["path"]
+        b = client.post("/api/save", headers=_hdr()).json()["path"]
+        assert a != b and Path(a).parent == Path(b).parent == results
+
+        import shutil
+        shutil.copy(mine, outside)
+        r = client.post("/api/load", headers=_hdr(), json={"path": str(outside)})
+        assert r.status_code == 422 and "--allow-external" in r.json()["detail"]
+        assert client.post("/api/load", headers=_hdr(), json={
+            "path": str(results / "nope.npz")}).status_code == 404
+        assert client.post("/api/load", headers=_hdr(), json={
+            "path": str(mine)}).status_code == 200
+
+    def test_export_stays_in_evies_folders_and_asks_before_updating(
+            self, confined, tmp_path):
+        client, results, imgs = confined
+        body = {"workflow": "g2image", "img_dir": str(imgs),
+                "seg_kw": {"seg_type": "mask", "scale": 0, "min_arc": 10},
+                "r": 8, "n_re": 60}
+        home_rc = Path.home() / ".evierc"
+        had_home_rc = home_rc.exists()
+        for target in (tmp_path / "elsewhere.evierc", home_rc):
+            for dry in (True, False):
+                r = client.post("/api/export_config", headers=_hdr(), json={
+                    **body, "path": str(target), "dry_run": dry})
+                assert r.status_code == 422, (target, dry, r.text)
+        assert not (tmp_path / "elsewhere.evierc").exists()
+        assert home_rc.exists() == had_home_rc
+
+        first = client.post("/api/export_config", headers=_hdr(), json=body)
+        assert first.status_code == 200, first.text
+        written = Path(first.json()["path"])
+        assert written.parent == results and written.is_file()
+        dry = client.post("/api/export_config", headers=_hdr(),
+                          json={**body, "dry_run": True}).json()
+        assert dry["exists"] is True
+        again = client.post("/api/export_config", headers=_hdr(), json=body)
+        assert again.status_code == 409
+        assert again.json()["detail"]["code"] == "exists"
+        assert "[run]" in again.json()["detail"]["message"]
+        assert client.post("/api/export_config", headers=_hdr(), json={
+            **body, "overwrite": True}).status_code == 200
+
+    def test_network_paths_are_refused_on_every_route(self, confined):
+        """Judged as Windows would; nothing is saved, loaded or written."""
+        from unittest.mock import patch
+        from evie import validation
+        client, _, imgs = confined
+        real = validation._is_network_form
+        unc = r"\\files.invalid\share"
+        body = {"workflow": "g2image", "img_dir": str(imgs),
+                "seg_kw": {"seg_type": "mask", "scale": 0, "min_arc": 10},
+                "r": 8, "n_re": 60}
+        self._run(client, imgs)
+        with patch("evie.validation._is_network_form",
+                   side_effect=lambda p, os_name=None: real(p, "nt")):
+            for route, payload in (
+                    ("/api/load", {"path": unc + r"\s.npz"}),
+                    ("/api/save", {"path": unc + r"\s.npz"}),
+                    ("/api/export_config", {**body, "path": unc + r"\c.evierc",
+                                            "dry_run": True}),
+                    ("/api/export_config", {**body, "path": unc + r"\c.evierc"})):
+                r = client.post(route, headers=_hdr(), json=payload)
+                assert r.status_code == 422, (route, r.text)
+                assert "Network path" in r.json()["detail"], route
+
+    def test_a_body_that_is_not_an_object_is_refused(self, confined):
+        client, _, _ = confined
+        for route in ("/api/load", "/api/save", "/api/export_config"):
+            r = client.post(route, headers=_hdr(), json=[1, 2])
+            assert r.status_code == 422, (route, r.text)
+
+    def test_allow_external_widens_reading_never_writing(self, confined, tmp_path):
+        """--allow-external lets a session be loaded from elsewhere; saving and
+        exporting stay in evie's folders, and no request creates a folder.
+
+        On Linux a folder may be named ``$(command)``.  A config names its
+        dataset folder in double quotes, so one written where a shell sources
+        every file (Fedora's and RHEL's default ``.bashrc`` reads each file in
+        ``~/.bashrc.d/``) would run that command at the next login.  Before
+        this, two requests did it: an export into ``data/$(command)/``
+        created the folder, and a second, with that folder as its dataset,
+        wrote the config into ``~/.bashrc.d/``.
+        """
+        _, results, imgs = confined
+        client = TestClient(create_app(token=TOKEN, allow_external=True),
+                            base_url="http://localhost")
+        self._run(client, imgs)
+        mine = results / "mine.npz"
+        assert client.post("/api/save", headers=_hdr(),
+                           json={"path": str(mine)}).status_code == 200
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        import shutil
+        shutil.copy(mine, elsewhere / "theirs.npz")
+        assert client.post("/api/load", headers=_hdr(), json={
+            "path": str(elsewhere / "theirs.npz")}).status_code == 200
+
+        body = {"workflow": "g2image", "img_dir": str(imgs),
+                "seg_kw": {"seg_type": "mask", "scale": 0, "min_arc": 10},
+                "r": 8, "n_re": 60}
+        bashrc_d = tmp_path / "home" / ".bashrc.d"
+        for route, payload in (
+                ("/api/save", {"path": str(elsewhere / "out.npz")}),
+                ("/api/export_config", {**body, "path": str(elsewhere / "c.evierc")}),
+                ("/api/export_config", {**body, "path": str(bashrc_d / "evie.evierc"),
+                                        "dry_run": True}),
+                ("/api/export_config", {**body, "path": str(bashrc_d / "evie.evierc")})):
+            r = client.post(route, headers=_hdr(), json=payload)
+            assert r.status_code == 422, (route, r.text)
+        assert sorted(p.name for p in elsewhere.iterdir()) == ["theirs.npz"]
+        assert not bashrc_d.exists()
+
+        # and inside evie's folders, a missing folder is refused, not created
+        named = imgs.parent / "$(echo${IFS}evie-probe)"
+        r = client.post("/api/export_config", headers=_hdr(),
+                        json={**body, "path": str(named / "x.evierc")})
+        assert r.status_code == 422 and "does not exist" in r.json()["detail"]
+        assert not named.exists()
+
+    def test_the_browser_handoff_by_platform(self):
+        from evie.gui import _launch_mode
+        assert _launch_mode("nt", "win32", {}, "10") == "direct"
+        assert _launch_mode("posix", "linux", {"DISPLAY": ":0"},
+                            "6.6.87.2-microsoft-standard-WSL2") == "direct"
+        assert _launch_mode("posix", "linux", {}, "5.14.0-503.el9") == "none"
+        assert _launch_mode("posix", "freebsd14", {}, "14.1") == "none"
+        assert _launch_mode("posix", "linux", {"DISPLAY": ":0"}, "5.14") == "file"
+        assert _launch_mode("posix", "linux", {"WAYLAND_DISPLAY": "w-0"},
+                            "6.8") == "file"
+        assert _launch_mode("posix", "darwin", {}, "24.1.0") == "file"
 
 
 class TestSessionLoad:

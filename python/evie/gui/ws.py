@@ -21,8 +21,8 @@ async def ws_events(websocket: WebSocket):
     app = websocket.app
     # The HTTP middleware never sees a WebSocket handshake, so the Host check
     # it applies to every other route is repeated here, with the page's Origin.
-    if not (host_ok(websocket.headers.get("host"))
-            and origin_ok(websocket.headers.get("origin"))):
+    host = websocket.headers.get("host")
+    if not (host_ok(host) and origin_ok(websocket.headers.get("origin"), host)):
         await websocket.close(code=4403)
         return
     if not token_ok(app, websocket.query_params.get("t")):
@@ -50,14 +50,11 @@ async def ws_events(websocket: WebSocket):
                 await websocket.send_json(queue_task.result())
                 queue_task = asyncio.create_task(q.get())
             if recv_task in done:
-                msg = recv_task.result()          # raises on disconnect
-                if msg.get("type") == "respond" and mgr.handle is not None:
-                    from evie.engine import coerce_response, default_response
-                    kind = msg.get("kind", "")
-                    resp = (coerce_response(kind, msg["response"])
-                            if msg.get("response") is not None
-                            else default_response(kind))
-                    mgr.handle.respond(msg["request_id"], resp)
+                try:
+                    msg = recv_task.result()      # raises on disconnect
+                except ValueError:                # not JSON: ignore it
+                    msg = None
+                _answer(mgr, msg)
                 recv_task = asyncio.create_task(websocket.receive_json())
     except (WebSocketDisconnect, RuntimeError):
         pass
@@ -66,3 +63,24 @@ async def ws_events(websocket: WebSocket):
         for task in (recv_task, queue_task):
             if task is not None:
                 task.cancel()
+
+
+def _answer(mgr, msg) -> None:
+    """Pass a well-formed answer to the waiting run; ignore anything else.
+
+    Only an authenticated page can send here, but a malformed message (not an
+    object, no request id, an answer of the wrong shape) used to raise out of
+    the handler and drop the connection.  It is now ignored, and the
+    connection, and the run waiting on a real answer, carry on.
+    """
+    if not (isinstance(msg, dict) and msg.get("type") == "respond"
+            and "request_id" in msg and mgr.handle is not None):
+        return
+    from evie.engine import coerce_response, default_response
+    kind = str(msg.get("kind", ""))
+    try:
+        resp = (coerce_response(kind, msg["response"])
+                if msg.get("response") is not None else default_response(kind))
+        mgr.handle.respond(msg["request_id"], resp)
+    except (KeyError, TypeError, ValueError):
+        pass

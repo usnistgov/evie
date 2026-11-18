@@ -88,9 +88,72 @@ def _port_busy_message(port: int) -> str:
         f"{find}\n")
 
 
+def _launch_mode(os_name=None, platform=None, environ=None, release=None) -> str:
+    """How this launch hands its address, token included, to a browser.
+
+    ``"file"``: through a private file, on Linux, BSD and macOS desktops.  A
+    browser started with the address as an argument keeps it in its argument
+    list, which every account on the machine can read (``ps``, ``/proc``).
+    The file's path carries no token, and only this account can read the
+    file.  Jupyter opens its browser the same way, for the same reason.
+
+    ``"direct"``: the address itself, on Windows, where other accounts cannot
+    read a process's command line, and under WSL, where the browser runs on
+    Windows and could not open a Linux file.
+
+    ``"none"``: no browser, on a Linux or BSD host with no display (an SSH
+    session, an HPC login node).  There Python falls back to a console
+    browser, which would take over this terminal and carry the token on its
+    command line.  The banner says how to reach the dashboard instead.
+
+    Arguments default to this machine's; they are for tests.
+    """
+    import os
+    import platform as _platform
+    import sys
+    os_name = os_name or os.name
+    platform = platform or sys.platform
+    environ = os.environ if environ is None else environ
+    release = (_platform.uname().release if release is None else release).lower()
+    if os_name == "nt" or "microsoft" in release:
+        return "direct"
+    if platform != "darwin" and not (environ.get("DISPLAY")
+                                     or environ.get("WAYLAND_DISPLAY")):
+        return "none"
+    return "file"
+
+
+_REDIRECT_PAGE = """<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url={url}">
+<title>Opening EVIE</title>
+<p>Opening the EVIE dashboard. If nothing happens, <a href="{url}">open it here</a>.</p>
+"""
+
+
+def _private_redirect(url: str):
+    """Write a page that forwards the browser to *url*; return its folder.
+
+    ``mkdtemp`` makes the folder readable by this account only (0700 on
+    POSIX) and the page is created 0600, so the token in it is as private as
+    the running process.  The caller removes the folder when the server stops.
+    """
+    import html
+    import os
+    import tempfile
+    from pathlib import Path
+    folder = Path(tempfile.mkdtemp(prefix="evie-open-"))
+    page = folder / "open.html"
+    fd = os.open(page, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(_REDIRECT_PAGE.format(url=html.escape(url, quote=True)))
+    return folder
+
+
 def main(argv=None) -> int:
     import argparse
     import secrets
+    import shutil
     import threading
     import webbrowser
 
@@ -102,7 +165,11 @@ def main(argv=None) -> int:
     parser.add_argument("--demo", action="store_true",
                         help="open the frontend in demo mode (mock data)")
     parser.add_argument("--allow-external", action="store_true",
-                        help="permit image directories outside the data root")
+                        help="permit reading outside evie's own folders: "
+                             "image directories outside the data root, and "
+                             "sessions loaded from elsewhere.  Saving and "
+                             "exporting always stay in the results and data "
+                             "folders")
     parser.add_argument("--config", type=str, default=None, metavar="PATH",
                         help=".evierc used to pre-fill the run form "
                              "(default: results/evie_config_<ds>.evierc, "
@@ -141,10 +208,30 @@ def main(argv=None) -> int:
     from pathlib import Path
     print(f"\n  EVIE dashboard:  {url}\n"
           f"  serving evie {evie.__version__} from {Path(evie.__file__).parent}\n"
-          f"  (localhost only; the token in the URL is this session's key)\n"
+          f"  (localhost only; the token in the URL is this session's key:\n"
+          f"  keep this terminal's output to yourself)\n"
           f"  Quit from the dashboard's ⏻ button, or press Ctrl-C here.\n")
-    if not args.no_browser:
-        threading.Timer(0.8, webbrowser.open, args=(url,)).start()
+
+    # The token must never sit on a command line other accounts can list
+    # (see _launch_mode).
+    redirect = None
+    target = None
+    mode = None if args.no_browser else _launch_mode()
+    if mode == "direct":
+        target = url
+    elif mode == "file":
+        redirect = _private_redirect(url)
+        target = (redirect / "open.html").as_uri()
+        print("  Your browser opens through a private file, so the key never\n"
+              "  sits on a command line that other accounts can list.  If it\n"
+              "  shows 'file not found' (a snap-packaged browser, say), paste\n"
+              "  the address above instead.\n")
+    elif mode == "none":
+        print(f"  No display here, so no browser was started.  From your own\n"
+              f"  machine:  ssh -N -L {args.port}:127.0.0.1:{args.port} <this host>\n"
+              f"  then open the address above there.\n")
+    if target is not None:
+        threading.Timer(0.8, webbrowser.open, args=(target,)).start()
 
     # Hold the Server so the /api/shutdown endpoint (the dashboard's clean-exit
     # button) can ask uvicorn to stop gracefully instead of the user Ctrl-C'ing.
@@ -152,5 +239,9 @@ def main(argv=None) -> int:
                             log_level="warning")
     server = uvicorn.Server(config)
     app.state.server = server
-    server.run(sockets=[sock])
+    try:
+        server.run(sockets=[sock])
+    finally:
+        if redirect is not None:
+            shutil.rmtree(redirect, ignore_errors=True)
     return 0

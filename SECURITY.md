@@ -96,12 +96,24 @@ On Windows a network path (`\\server\share`) is refused from its text, before
 anything asks whether it exists. Asking is enough to make Windows connect to
 that server and offer it your credentials.
 
-A path you choose yourself — a save location, `--output` — goes where you say.
-The dashboard chooses the kind of file, though: it writes results only as
-`.npz` and configurations only as `.evierc`, whatever name it is given.
+**The dashboard reads and writes only its own files, in its own folders.** It
+loads and saves sessions only as `.npz` and configurations only as `.evierc`,
+only in the results folder or the data root, it never creates a folder, and it
+replaces an existing file only when you confirm. Its requests arrive over a
+socket, so whatever held the session token must not be able to read your
+other files, write anywhere else (a `~/.evierc` that quietly changes your
+later runs, say, or a file in a folder your shell runs at login), or name a
+network share. To keep results somewhere else, set `EVIE_RESULTS_DIR` before
+launching: that choice is yours, made outside any request.
+
+In the terminal UI and on the command line, a path you type yourself (a save
+location, `--output`) goes where you say: the person typing it is you.
+
 `--allow-external` (dashboard) and `--allow-external-paths` (terminal UI) lift
-the data-root rule for the directories you name, **and with it for the sources
-of any saved set you open**. Use them with sets you built yourself.
+the location rules for what is **read**, network locations included: the
+directories you name, a session the dashboard loads, **and the sources of any
+saved set you open**. Use them with folders and sets you trust. They never
+widen where the dashboard writes, and the kind of file is never lifted.
 
 None of this is a sandbox: `evie` runs with your privileges and can read what
 you can read. A directory you pass to a library function yourself is read as
@@ -120,11 +132,24 @@ writer and a heads-up display for a pipeline you are running yourself.
   data until the token is presented.)
 - **Host-header validation**, which blocks DNS-rebinding attacks that would
   otherwise let a web page in your browser reach a loopback service. The
-  WebSocket handshake is checked the same way, and also turns away a page
-  from any other origin.
+  WebSocket handshake is checked the same way.
+- **Same-origin only.** The WebSocket, and every request that changes
+  anything, is refused when it comes from a page of any other origin, another
+  port on this machine included.
+- **The token stays off command lines.** A browser keeps the address it was
+  started with in its argument list, which every account on a Linux or macOS
+  machine can list. So on those desktops the launcher hands the browser a
+  private file (readable by you only, removed when the dashboard stops) that
+  forwards it to the dashboard. On a host with no display (an SSH session, an
+  HPC login node) it starts no browser at all and prints how to tunnel in.
+  Windows does not show one account's command lines to another, so there the
+  address is opened directly.
+- **The token leaves the address bar** as soon as the page loads, so browser
+  history, screen sharing and copied links do not carry it.
 - **A Content-Security-Policy** that lets only the dashboard's own script run,
   so markup injected through a crafted file name cannot execute. The page may
-  talk only to its own server, and no other site may frame it.
+  talk only to its own server, and no other site may frame it, hold a
+  reference to its window, or embed its responses.
 - **Plain `uvicorn`, not `uvicorn[standard]`** — deliberately declining four
   packages the dashboard never uses plus a C HTTP parser, leaving HTTP parsing
   to the pure-Python `h11`. Throughput is irrelevant for a single-user loopback

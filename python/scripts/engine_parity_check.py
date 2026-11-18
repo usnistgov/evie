@@ -181,6 +181,9 @@ def main():
         print(f"[dataset] {img_dir} (real ensembles may take a minute)")
     else:
         tmp = Path(tempfile.mkdtemp(prefix="evie_parity_"))
+        import atexit
+        import shutil
+        atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # never left behind
         seg_kw = _synthetic_dataset(tmp)
         img_dir = tmp
         print(f"[dataset] synthetic: {img_dir}\n"
