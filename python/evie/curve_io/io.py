@@ -326,7 +326,10 @@ def read_curves_mat(path: Union[str, Path]) -> CurveEnsemble:
     from scipy.io import loadmat
 
     path = Path(path)
-    d = loadmat(str(path), squeeze_me=True, struct_as_record=False)
+    # Only the variables the packed form defines: anything else in the file
+    # (written by someone else's tool, or crafted) is never decompressed.
+    d = loadmat(str(path), squeeze_me=True, struct_as_record=False,
+                variable_names=['format', 'xy', 'offsets', 'closed', 'labels'])
     fmt = str(d.get('format', ''))
     if not fmt.startswith('evie-curves'):
         raise CurveFormatError(

@@ -68,12 +68,29 @@ Relatedly, `.npz` and `.mat` inputs are **inspected rather than trusted by
 extension** — `evie` writes its own results as `.npz`, and claiming the
 extension made a results file look like valid input.
 
+### Size limits: every file, before it is decoded
+
+A small compressed file can declare an enormous image or array, and decoding
+it would exhaust memory: a "decompression bomb". So every input file is
+checked where it is read, before anything is decoded, and not a sample of a
+dataset:
+
+- **Images**: file size, and the dimensions the header declares, page by page
+  and in total for a multi-page TIFF.
+- **EBSD orientation maps and curve files**: file size.
+- **Compressed curve containers** (`.npz`, `.mat`): the sizes their arrays
+  declare, read from the array headers before anything is loaded. Only the
+  variables the packed format defines are read from a `.mat`.
+
+The limits are environment variables (`EVIE_MAX_*`, listed in the package
+README), so a legitimately larger dataset is one setting away.
+
 ### Path handling
 
 Run inputs — image directories, saved ensemble sets — are validated against
 the resolved data root, and paths escaping it are rejected.
 
-**A file that names a path gets no more trust than the path would.** Four
+**A file that names a path gets no more trust than the path would.** Five
 kinds of file do:
 
 - **A saved ensemble set** lists the directories its images come from. A
@@ -91,6 +108,10 @@ kinds of file do:
 - **A headless configuration** may **name** its results and log files but not
   choose their folder: configurations are made to be passed around, and one
   you were given must not be able to write wherever you can.
+- **A configuration's remembered folders** (`[data_paths]` in an `.evierc`,
+  which the dashboard lists as datasets) are looked at only inside the data
+  root, or anywhere under `--allow-external`. The configuration may be one
+  you were given, or the `.evierc` in the folder you started from.
 
 On Windows a network path (`\\server\share`) is refused from its text, before
 anything asks whether it exists. Asking is enough to make Windows connect to

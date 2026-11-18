@@ -1454,6 +1454,58 @@ class TestSavedFileConfinement:
         assert _launch_mode("posix", "darwin", {}, "24.1.0") == "file"
 
 
+class TestConfiguredDataPaths:
+    """``[data_paths]`` entries come from an .evierc, a file (``--config``, or
+    the ``./.evierc`` found in the launch folder): held to the rule a typed
+    path meets before anything touches them (2026-11-18).  The dataset list
+    used to call is_dir() on every entry, so a network entry made Windows
+    offer the user's credentials to that server with no token involved."""
+
+    @staticmethod
+    def _client(tmp_path, allow, entries):
+        cfg = tmp_path / "cfg.evierc"
+        lines = ["[data_paths]"] + [f"\"{k}\" = '{v}'" for k, v in entries.items()]
+        cfg.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return TestClient(create_app(token=TOKEN, allow_external=allow,
+                                     config_path=str(cfg)),
+                          base_url="http://localhost")
+
+    def test_entries_outside_the_root_are_not_touched_without_the_flag(
+            self, tmp_path, img_dir):
+        from unittest.mock import patch
+        from evie import validation
+        real = validation._is_network_form            # judged as Windows would
+        data = tmp_path / "data"
+        data.mkdir()
+        unc = r"\\files.invalid\share\scans"
+        touched = []
+        orig_is_dir = Path.is_dir
+
+        def spy(self):
+            if "files.invalid" in str(self):
+                touched.append(str(self))
+            return orig_is_dir(self)
+
+        with patch("evie.validation._data_root", return_value=data), \
+             patch("evie.validation._is_network_form",
+                   side_effect=lambda p, os_name=None: real(p, "nt")), \
+             patch.object(Path, "is_dir", spy):
+            c = self._client(tmp_path, False, {"theirs": unc, "outside": img_dir})
+            listed = c.get("/api/data_paths", headers=_hdr()).json()["paths"]
+            assert len(listed) == 2
+            assert all(e["exists"] is False and "refused" in e for e in listed)
+            names = [d["name"] for d in c.get("/api/datasets", headers=_hdr()).json()]
+            assert "theirs" not in names and "outside" not in names
+        assert touched == []
+
+    def test_the_flag_allows_registered_folders(self, tmp_path, img_dir):
+        c = self._client(tmp_path, True, {"outside": img_dir})
+        (entry,) = c.get("/api/data_paths", headers=_hdr()).json()["paths"]
+        assert entry["exists"] is True and "refused" not in entry
+        names = [d["name"] for d in c.get("/api/datasets", headers=_hdr()).json()]
+        assert "outside" in names
+
+
 class TestSessionLoad:
     def _run_g2(self, client, img_dir):
         terminal, _ = run_to_completion(client, {

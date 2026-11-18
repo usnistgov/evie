@@ -74,6 +74,10 @@ experiments and non-redistributable data are not included.
   booleans and text, and every reader uses `allow_pickle=False`, so opening a
   file cannot execute code from it. See [SECURITY.md](SECURITY.md).
 - `.npz` and `.mat` inputs are inspected rather than trusted by extension.
+- Every input file is checked where it is read, before it is decoded: images
+  by size and by the dimensions their headers declare (all pages of a TIFF
+  volume included), EBSD maps and curve files by size, and compressed curve
+  containers by the sizes their arrays declare.
 - Input paths are validated against the resolved data root, and a headless
   configuration may name its output files but not choose their folder.
 - A file that names a path gets no more trust than the path: the source

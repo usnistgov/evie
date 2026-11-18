@@ -5,14 +5,20 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, List, Union
 
-from evie.validation import validate_ebsd_file, validate_image_file
+from evie.validation import (validate_curve_file, validate_ebsd_file,
+                             validate_image_file)
 
 try:
-    from evie.img_seg.image_io import _ALL_EXTS, _EBSD_EXTS, _IMG_EXTS
+    from evie.img_seg.image_io import (_ALL_EXTS, _CURVE_EXTS, _EBSD_EXTS,
+                                       _IMG_EXTS, _is_input_file)
 except ImportError:
     _IMG_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".gif"}
     _EBSD_EXTS = {".ctf", ".ang"}
-    _ALL_EXTS = _IMG_EXTS | _EBSD_EXTS
+    _CURVE_EXTS = {".csv", ".npz", ".mat", ".shp", ".geojson", ".gpkg"}
+    _ALL_EXTS = _IMG_EXTS | _EBSD_EXTS | _CURVE_EXTS
+
+    def _is_input_file(path) -> bool:
+        return Path(path).suffix.lower() in _ALL_EXTS
 
 
 def _validate_input_file(path: Path) -> None:
@@ -22,18 +28,29 @@ def _validate_input_file(path: Path) -> None:
     pixel count to bound, and is legitimately far larger than the image size
     cap.  Routing both through ``validate_image_file`` would have rejected every
     real EBSD scan — on extension first, and on the 20 MiB limit second.
+    Curve files likewise: routed to the image check, every curve dataset was
+    refused here ("Unsupported image extension: .csv"), so curve input could
+    not run through the TUI, the engine or the dashboard (found 2026-11-18).
     """
-    if path.suffix.lower() in _EBSD_EXTS:
+    suffix = path.suffix.lower()
+    if suffix in _EBSD_EXTS:
         validate_ebsd_file(path)
+    elif suffix in _CURVE_EXTS:
+        validate_curve_file(path)
     else:
         validate_image_file(path)
 
 
 def discover_and_validate_images(img_dir: str, max_validate: int = 5) -> List[Path]:
-    """Find image files in *img_dir* and validate a sample.
+    """Find input files in *img_dir* and validate a sample, to fail early.
+
+    The sample is a courtesy, not the control: every file is validated again
+    where it is read (``load_image``, ``load_tiff_volume`` and the EBSD and
+    curve arms of ``import_and_segment``), so a bad file late in a dataset is
+    refused there.
 
     Checks top-level files first; if none, recurses into subdirectories.
-    Returns the list of image paths found, or an empty list.
+    Returns the list of input paths found, or an empty list.
     """
     root = Path(img_dir)
     # A saved custom-ensemble set holds a manifest instead of images, and its
@@ -47,13 +64,16 @@ def discover_and_validate_images(img_dir: str, max_validate: int = 5) -> List[Pa
             _validate_input_file(sample)
         return img_files
 
+    # The same test import_and_segment's discovery applies: a .npz counts only
+    # if it says it is a curve ensemble, so saved results beside the data are
+    # not taken for inputs (and the counts here and there agree).
     top_files = [p for p in root.iterdir()
-                 if p.is_file() and p.suffix.lower() in _ALL_EXTS]
+                 if p.is_file() and _is_input_file(p)]
     if top_files:
         img_files = top_files
     else:
         img_files = [p for p in root.rglob("*")
-                     if p.is_file() and p.suffix.lower() in _ALL_EXTS]
+                     if p.is_file() and _is_input_file(p)]
 
     for sample in img_files[:max_validate]:
         _validate_input_file(sample)

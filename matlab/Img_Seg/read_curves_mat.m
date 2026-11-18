@@ -15,6 +15,19 @@ function [curves, closed, labels, meta] = read_curves_mat(fpath)
 %   Python twin: evie.curve_io.read_curves_mat.  Offsets on disk are 0-based on
 %   both surfaces; the +1 below is the MATLAB indexing adjustment.
 %
+%   Only the variables the packed format defines are loaded, and only when
+%   each has the type the format gives it.  A .mat file can hold more than
+%   arrays: MATLAB stores serializable Java objects in it and deserializes
+%   them on load, and an object of a class on the path runs that class's
+%   loadobj.  So the variables are listed from the file's header first
+%   (whos -file reads names and types; nothing is loaded), and a file whose
+%   format variables are of any other type is refused before anything is read
+%   (2026-11-18).  The contents of the LABELS cell cannot be typed before they
+%   are loaded: open .mat files only from people you trust.
+%
+%   META is no longer read and is always an empty struct: a struct can carry
+%   any of the above, and nothing used it.  The Python twin never read it.
+%
 %   See also: write_curves_mat, read_curve_csv, split_by_closure
 %
 %---------------------------------------------------------------------------
@@ -24,16 +37,42 @@ if exist(fpath, 'file') ~= 2
     error('READ_CURVES_MAT:notFound', 'File not found: %s', fpath);
 end
 
-S = load(fpath);
+% name -> the classes the packed format allows for it
+numeric = {'double', 'single', 'int8', 'int16', 'int32', 'int64', ...
+           'uint8', 'uint16', 'uint32', 'uint64'};
+allowed = struct('format',  {{'char', 'string'}}, ...
+                 'xy',      {{'double', 'single'}}, ...
+                 'offsets', {numeric}, ...
+                 'closed',  {[{'logical'}, numeric]}, ...
+                 'labels',  {{'cell', 'char', 'string'}});
+info = whos('-file', fpath);              % names and classes; nothing loaded
+in_file = {info.name};
+wanted = fieldnames(allowed);
+to_load = {};
+for k = 1:numel(wanted)
+    i = find(strcmp(in_file, wanted{k}), 1);
+    if isempty(i), continue; end
+    if ~any(strcmp(info(i).class, allowed.(wanted{k})))
+        error('READ_CURVES_MAT:unexpectedType', ...
+            ['%s: variable ''%s'' is of class %s, which the packed format ' ...
+             'does not store there (expected %s). Nothing was loaded.'], ...
+            fpath, wanted{k}, info(i).class, strjoin(allowed.(wanted{k}), ' or '));
+    end
+    to_load{end+1} = wanted{k}; %#ok<AGROW>
+end
+if isempty(to_load)
+    S = struct();
+else
+    S = load(fpath, to_load{:});
+end
 
 if ~isfield(S, 'format') || ~ischar(S.format) || ...
         isempty(strfind(S.format, 'evie-curves'))  %#ok<STREMP> Octave-safe
-    fn = fieldnames(S);
     error('READ_CURVES_MAT:notAnEnsemble', ...
         ['%s: not an evie curve ensemble (expected a ''format'' field ' ...
          'reading ''evie-curves-1'', found fields: %s). A .mat is a generic ' ...
          'container -- this one holds something else.'], ...
-        fpath, strjoin(fn(:)', ', '));
+        fpath, strjoin(in_file(:)', ', '));
 end
 
 req = {'xy', 'offsets', 'closed'};
@@ -64,7 +103,7 @@ else
     labels = repmat({'curves'}, N, 1);
 end
 
-if isfield(S, 'meta'), meta = S.meta; else, meta = struct(); end
+meta = struct();                          % not read: see the help text
 
 % Degenerate curves are legitimate in the file and fatal downstream, so say so
 % on the way in rather than letting SRQD fail hundreds of curves later.  Real

@@ -70,6 +70,25 @@ def _describe(d: Path, source: str,
             "modality": _dataset_modality(d)}
 
 
+def _registered_path(request: Request, raw: str) -> Optional[Path]:
+    """A ``[data_paths]`` entry, if this launch may touch it; else None.
+
+    The entries come from an .evierc, which is a file: the user's own, one
+    passed with ``--config``, or the ``./.evierc`` the search finds in
+    whatever folder the dashboard was started from (a cloned repository, say).
+    A file that names a path gets no more trust than the path, so an entry is
+    looked at only inside the data root, or anywhere with --allow-external.
+    Without the flag, a network location is refused from its text, before
+    anything asks whether it exists: asking makes Windows offer that server
+    the user's credentials (found 2026-11-18: the dataset list called
+    is_dir() on every entry, unchecked).
+    """
+    from evie.validation import inside_data_root
+    if request.app.state.allow_external or inside_data_root(str(raw)):
+        return Path(raw)
+    return None
+
+
 @router.get("/data_paths")
 def list_data_paths(request: Request) -> Dict[str, Any]:
     """User-registered image directories."""
@@ -78,7 +97,12 @@ def list_data_paths(request: Request) -> Dict[str, Any]:
     cfg = load_config(request.app.state.config_path)
     out = []
     for name, path in cfg.data_paths.items():
-        p = Path(path)
+        p = _registered_path(request, path)
+        if p is None:
+            out.append({"name": name, "path": str(path), "exists": False,
+                        "refused": "outside the data root; this launch does not "
+                                   "allow that (--allow-external)"})
+            continue
         # a remembered path can vanish (unplugged drive, renamed dir) — report
         # it as missing rather than dropping it silently or raising
         out.append({"name": name, "path": str(p), "exists": p.is_dir()})
@@ -319,8 +343,8 @@ def _registered_datasets(request: Request, out: List[Dict[str, Any]],
     except Exception:                                        # noqa: BLE001
         return out
     for name, path in cfg.data_paths.items():
-        d = Path(path)
-        if not d.is_dir():
+        d = _registered_path(request, path)       # never touched unless allowed
+        if d is None or not d.is_dir():
             continue
         key = str(d.resolve())
         if key in seen:            # already listed from the data root

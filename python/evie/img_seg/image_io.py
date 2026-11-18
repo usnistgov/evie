@@ -75,6 +75,10 @@ def load_image(
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"Image file not found: {path}")
+    # Size and declared dimensions, from the header, before any decode: every
+    # caller (workflows, engine, dashboard previews, library users) gets it.
+    from evie.validation import validate_image_file
+    validate_image_file(path)
 
     if HAS_SKIMAGE:
         if as_gray:
@@ -132,6 +136,8 @@ def load_tiff_volume(
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"TIFF file not found: {path}")
+    from evie.validation import validate_image_file
+    validate_image_file(path)              # header only; volumes have their own cap
 
     # Prefer imageio (installed with scikit-image) for multi-page TIFFs
     try:
@@ -200,6 +206,13 @@ def _is_curve_file(path) -> bool:
         return True
     if suffix == '.npz':
         try:
+            # numpy allocates what an array's header declares before reading
+            # it, so a crafted 'format' could declare gigabytes.  A format tag
+            # is a short string: look at the header first.
+            from evie.validation import npz_member_bytes
+            declared = npz_member_bytes(p)
+            if declared.get('format', 0) > 4096:
+                return False
             with np.load(p, allow_pickle=False) as z:
                 return ('format' in z.files
                         and str(z['format']).startswith('evie-curves'))
@@ -335,9 +348,11 @@ def _import_and_segment_curves(
     _reject_grayscale_params(params)
     selected = _apply_index_selection(file_label_pairs, indices, exclude_indices)
 
+    from evie.validation import validate_curve_file
     boundaries, labels, closed, img_info = [], [], [], []
     for n, (path, label) in enumerate(selected):
         suffix = Path(path).suffix.lower()
+        validate_curve_file(Path(path))     # sizes, declared ones included, first
         if suffix in CSV_EXTS:
             pts, is_closed = read_curve_csv(path)
             curves, flags = [pts], [is_closed]
@@ -427,9 +442,11 @@ def _import_and_segment_ebsd(
         keep_border=params.keep_border,
     )
 
+    from evie.validation import validate_ebsd_file
     boundaries, labels, img_info = [], [], []
     touches, fracs = [], []
     for n, (path, label) in enumerate(selected):
+        validate_ebsd_file(Path(path))      # every map, not a sample of them
         omap = load_ebsd(path)
         grains = reconstruct_grains(omap, ebsd_params)
         curves, curve_labels = grain_boundaries(
@@ -722,16 +739,22 @@ def import_and_segment(
     all_touches: List[bool] = []
     all_fracs: List[float] = []
 
+    from evie.validation import validate_image_file
     for fpath, label in file_label_pairs:
-        # Check for multi-frame TIFF volume
+        # A volume is a TIFF with more than one page, read from its header, as
+        # MATLAB's imfinfo counts it.  This used to decode every TIFF in full
+        # (before any size check) and call it a volume when the array was 3-D
+        # with more than one entry on its first axis, which made a single-page
+        # RGB TIFF, shape (h, w, 3), a "volume" of h one-row slices.
         is_volume = False
         if fpath.suffix.lower() in ('.tif', '.tiff'):
-            try:
+            is_volume = validate_image_file(fpath) > 1
+            if is_volume:
                 vol = load_tiff_volume(fpath)
-                if vol.ndim == 3 and vol.shape[0] > 1:
-                    is_volume = True
-            except Exception:
-                pass
+                if vol.ndim != 3:
+                    raise ValueError(
+                        f"{fpath.name}: a multi-page TIFF decoded to shape "
+                        f"{vol.shape}; volumes must be single-channel pages")
 
         if is_volume:
             # 3-D volume: iterate over slices

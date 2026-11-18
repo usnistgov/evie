@@ -508,7 +508,15 @@ most recent session; bind directories to profiles; or create a starter
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `EVIE_MAX_FILE_BYTES` | `20971520` (20 MiB) | Max image file size before rejection |
-| `EVIE_MAX_PIXELS` | `100000000` (100 MP) | Max pixel count (width x height) before rejection |
+| `EVIE_MAX_PIXELS` | `100000000` (100 MP) | Max pixel count of one image or page (width x height, from the header) before rejection |
+| `EVIE_MAX_VOLUME_PIXELS` | `2000000000` | Max pixel count of a multi-page TIFF, all pages together |
+| `EVIE_MAX_EBSD_BYTES` | `536870912` (512 MiB) | Max EBSD orientation-map file size |
+| `EVIE_MAX_CURVE_BYTES` | `536870912` (512 MiB) | Max curve-file size (`.csv`, `.npz`, `.mat`, GIS) |
+| `EVIE_MAX_CURVE_DECODED_BYTES` | `4294967296` (4 GiB) | Max size the arrays in a `.npz` or `.mat` curve file declare, read from their headers before loading |
+
+Every input file is checked against these where it is read, before it is decoded,
+not a sample of a dataset. A small compressed file can declare enormous
+dimensions; the declared size is what is checked.
 
 ### Interactive Parameters
 

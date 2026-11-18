@@ -610,17 +610,116 @@ def validate_ebsd_file(file_path: Path) -> None:
         )
 
 
-def validate_image_file(file_path: Path) -> None:
-    """Validate an individual image file before loading.
+#: Curve-ensemble extensions, duplicated from ``evie.curve_io.CURVE_EXTS``
+#: (importing it here would pull the reader into every validation import);
+#: ``test_evie_validation.py`` pins the two together.
+_CURVE_FILE_EXTS = frozenset({".csv", ".npz", ".mat", ".shp", ".geojson", ".gpkg"})
+
+
+def npz_member_bytes(file_path) -> Dict[str, int]:
+    """Declared size in bytes of each array in an ``.npz``, from headers alone.
+
+    numpy allocates whatever an array's header declares before it reads the
+    data, and a compressed member can declare far more than the file holds,
+    so the size has to be known before anything is loaded.  Each member is
+    opened and only its ``.npy`` header read; no data is decompressed.
+    Raises ``ValueError`` for anything that is not a readable ``.npz``.
+    """
+    import math
+    import zipfile
+    from numpy.lib import format as npy_format
+
+    sizes: Dict[str, int] = {}
+    try:
+        with zipfile.ZipFile(file_path) as zf:
+            for info in zf.infolist():
+                if not info.filename.endswith(".npy"):
+                    continue
+                with zf.open(info) as fh:
+                    version = npy_format.read_magic(fh)
+                    reader = (npy_format.read_array_header_1_0 if version == (1, 0)
+                              else npy_format.read_array_header_2_0)
+                    shape, _fortran, dtype = reader(fh)
+                sizes[info.filename[:-4]] = math.prod(int(s) for s in shape) * dtype.itemsize
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        raise ValueError(f"{Path(file_path).name}: not a readable .npz ({exc})")
+    return sizes
+
+
+def validate_curve_file(file_path: Path) -> None:
+    """Validate a curve-ensemble file before it is read.
+
+    Called by the curve arm of ``import_and_segment`` for every file, and by
+    the workflows' up-front check.  Checks performed:
+        * File exists, is a regular file, and has a curve extension.
+        * File size does not exceed ``EVIE_MAX_CURVE_BYTES`` (default 512 MiB).
+        * For ``.npz`` and ``.mat``, the arrays' DECLARED size, read from
+          their headers before anything is loaded, does not exceed
+          ``EVIE_MAX_CURVE_DECODED_BYTES`` (default 4 GiB).  Both are
+          compressed containers, so a small file can declare enormous arrays.
+
+    For ``.mat`` the declared size counts each variable's elements at eight
+    bytes; the contents of a cell array (the labels) are not visible before
+    loading, so the file-size cap is what bounds those.  Text and geometry
+    formats (``.csv``, ``.shp``, ``.geojson``, ``.gpkg``) are bounded by the
+    file-size cap alone.
+    """
+    if not file_path.is_file():
+        raise ValueError(f"Curve file not found: {file_path}")
+    suffix = file_path.suffix.lower()
+    if suffix not in _CURVE_FILE_EXTS:
+        raise ValueError(f"Unsupported curve extension: {file_path.suffix}")
+
+    max_file_bytes = int(os.getenv("EVIE_MAX_CURVE_BYTES", str(512 * 1024 * 1024)))
+    if file_path.stat().st_size > max_file_bytes:
+        raise ValueError(
+            f"Curve file {file_path.name} exceeds size limit of "
+            f"{max_file_bytes // (1024 * 1024)} MiB "
+            "(raise EVIE_MAX_CURVE_BYTES if it is legitimately larger)")
+
+    if suffix == ".npz":
+        declared = sum(npz_member_bytes(file_path).values())
+    elif suffix == ".mat":
+        import math
+        try:
+            from scipy.io import whosmat
+            declared = sum(math.prod(int(s) for s in shape) * 8
+                           for _name, shape, _cls in whosmat(str(file_path)))
+        except Exception as exc:                                  # noqa: BLE001
+            raise ValueError(f"{file_path.name}: not a readable .mat ({exc})")
+    else:
+        return
+    max_decoded = int(os.getenv("EVIE_MAX_CURVE_DECODED_BYTES", str(4 * 1024 ** 3)))
+    if declared > max_decoded:
+        raise ValueError(
+            f"Curve file {file_path.name} declares {declared} bytes of arrays, "
+            f"over the limit of {max_decoded} "
+            "(raise EVIE_MAX_CURVE_DECODED_BYTES if it is legitimately larger)")
+
+
+def validate_image_file(file_path: Path) -> int:
+    """Validate an individual image file before it is decoded.
+
+    ``evie.img_seg.image_io.load_image`` and ``load_tiff_volume`` call this
+    themselves, so every image any path decodes is checked.  Until 2026-11-18
+    only the first five files of a dataset were (``discover_and_validate_
+    images``), the rest were decoded unchecked, and every TIFF was decoded in
+    full just to learn whether it held several pages.
 
     Checks performed:
         * File exists and is a regular file.
         * Extension is one of the supported image types.
         * File size does not exceed the configurable limit (default 20 MiB).
         * Pillow header verification succeeds.
-        * Pixel count (width * height from header) is below the safe threshold.
+        * Pixel counts from the header, before any decode: each page below
+          ``EVIE_MAX_PIXELS`` (default 100 MP), and all pages of a multi-page
+          file (a TIFF volume) below ``EVIE_MAX_VOLUME_PIXELS`` (default
+          2e9).  A small compressed file can declare enormous dimensions,
+          which is what a decompression bomb is.
 
     Uses Pillow only -- no scikit-image decode -- so images are not read twice.
+    Returns the number of pages (1 for an ordinary image), so a caller can
+    tell a volume from an image without decoding it.
     """
     if not file_path.is_file():
         raise ValueError(f"Image file not found: {file_path}")
@@ -643,14 +742,27 @@ def validate_image_file(file_path: Path) -> None:
         from PIL import Image
         with Image.open(file_path) as img:
             width, height = img.size
+            # Pillow counts pages by walking the page chain; it stops on a
+            # chain that loops back on itself (checked 2026-11-18).
+            pages = int(getattr(img, "n_frames", 1) or 1)
+            if pages > 1:
+                img.seek(0)
             img.verify()
     except Exception as exc:
         raise ValueError(f"Unable to read image header for {file_path}: {exc}")
 
-    # Pixel count from header dimensions -- no full decode needed.
+    # Pixel counts from header dimensions -- no full decode needed.
     max_pixels = int(os.getenv("EVIE_MAX_PIXELS", str(100_000_000)))  # 100 MP default
     pixel_count = width * height
     if pixel_count > max_pixels:
         raise ValueError(
             f"Image {file_path.name} has {pixel_count} pixels, exceeding the limit of {max_pixels}"
         )
+    if pages > 1:
+        max_volume = int(os.getenv("EVIE_MAX_VOLUME_PIXELS", str(2_000_000_000)))
+        if pixel_count * pages > max_volume:
+            raise ValueError(
+                f"Image {file_path.name} has {pages} pages of {pixel_count} pixels "
+                f"({pixel_count * pages} in all), exceeding the limit of {max_volume} "
+                "(raise EVIE_MAX_VOLUME_PIXELS if this volume is legitimately larger)")
+    return pages

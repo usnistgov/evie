@@ -126,6 +126,24 @@ end
 res(end+1,:) = {'a generic .mat is refused', threw, ...
     'read something it should not have'};
 
+%% 5b. A format variable of the wrong type is refused before anything loads
+%  (a Java object or class instance in a .mat runs code on load in MATLAB;
+%  the reader types each variable from the file header first)
+bad_path = [tempname() '.mat'];
+bad = struct('format', 'evie-curves-1', 'xy', struct('not', 'coordinates'), ...
+             'offsets', [0; 1], 'closed', true);   % fields, not workspace names
+save('-v7', bad_path, '-struct', 'bad');
+bad_id = '';
+try
+    read_curves_mat(bad_path);
+catch err
+    bad_id = err.identifier;
+end
+delete(bad_path);
+res(end+1,:) = {'a format variable of the wrong type is refused unloaded', ...
+    strcmp(bad_id, 'READ_CURVES_MAT:unexpectedType'), ...
+    sprintf('got error id ''%s''', bad_id)};
+
 %% 6. Write a .mat for Python to verify the other direction
 out_path = fullfile(fixture_dir, 'from_matlab.mat');
 write_curves_mat(out_path, curves, closed, labels, struct('surface', 'octave'));
