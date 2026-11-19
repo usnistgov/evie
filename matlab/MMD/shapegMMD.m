@@ -52,10 +52,10 @@ function [MMD, rslt, pvals, attribution, sigma_t, sigma_s, passes, auditGrid, ..
 %       applies the alpha/2 Bonferroni split to the marginals ITSELF.  Do NOT
 %       pre-halve it, or the marginals run at alpha/4.
 %     - Unlike SHAPEMMD this routine opens no waitbar.  It is a headless
-%       routine: the cross-surface parity gate runs it under Octave without a
+%       routine: the parity test runs it under Octave without a
 %       display, where waitbar cannot be created.  Progress is printed.
 %     - Attribution codes match evie.mmd.shapemmd's ATTR_* constants exactly;
-%       check_gmmd_parity compares them across the two surfaces.
+%       check_gmmd_parity compares them between the two languages.
 %
 %   Example:
 %     params.alpha = 0.05; params.shuff = 1000; params.sig = -1;
@@ -117,20 +117,23 @@ i_nre = 1;
 for n_re = nre_vals
     i_r = 1;
     r_cap = d*(n_re - d);
+    N = N1 + N2;
 
-    if (min([r_cap, max(r_vals)]) <= N1+N2)
+    % Sized for the largest r the column can serve, exactly as shapemmd:
+    % cells above d(n_re - d) or N are skipped one by one, the rest tested.
+    if any(r_vals <= min(r_cap, N))
         % Learn the fixed product submanifold once per n_re, exactly as
         % shapemmd does -- only the coordinate truncation changes across r.
-        [SST1, SST2, X0, U_r, P0, L_r] = sst_tPCA(min([r_cap, max(r_vals)]), ...
+        [SST1, SST2, X0, U_r, P0, L_r] = sst_tPCA(min([r_cap, max(r_vals), N]), ...
                                                   n_re, X1, X2, params, stype);
         for r = r_vals
-            if r <= r_cap
+            if r <= r_cap && r <= N
                 disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
                 disp(['                         (r = ',num2str(r), ', n = ',num2str(n_re),')'])
                 disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
 
-                out = gMMD(SST1.T(1:r, :), SST1.S, ...
-                           SST2.T(1:r, :), SST2.S, gparams);
+                out = gMMD(SST1.gr_coords(1:min(r, end), :), SST1.spd_coords, ...
+                           SST2.gr_coords(1:min(r, end), :), SST2.spd_coords, gparams);
 
                 % Channel 1 is the gate; its FTR flag is the aggregate H.
                 MMD(i_r,i_nre,1)   = out.gate.testStat;
@@ -171,14 +174,18 @@ for n_re = nre_vals
 
             else
                 disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
-                disp(['SKIPPING CASE!     (r = ',num2str(r), ') > (d*(n-d) = ',num2str(r_cap),')'])
+                if r > r_cap
+                    disp(['SKIPPING CASE!     (r = ',num2str(r), ') > (d*(n-d) = ',num2str(r_cap),')'])
+                else
+                    disp(['SKIPPING CASE!     (r = ',num2str(r), ') > (N = ',num2str(N),')'])
+                end
                 disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
             end
             i_r = i_r + 1;
         end
     else
         disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
-        disp(['INSUFFICIENT SAMPLE SIZE!     (min(d*(n-d), r) = ',num2str(min([r_cap, max(r_vals)])), ') > (N = ',num2str(N1+N2),')'])
+        disp(['SKIPPING n = ',num2str(n_re),': no r in the grid is at most min(d*(n-d), N) = ',num2str(min(r_cap, N))])
         disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
     end
     i_nre = i_nre + 1;

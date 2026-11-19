@@ -16,6 +16,6 @@ The first step of every run. It dispatches on file type:
 
 A directory that mixes images and orientation maps is refused.
 
-**Subfolder names become ensemble labels.** A directory with subfolders `new/` and `old/` gives two ensembles for a two-sample test. Files in the top folder next to subfolders are labelled `root`.
+**Subfolder names become ensemble labels.** A directory with subfolders `new/` and `old/` gives two ensembles for a two-sample test. Files in the top folder next to subfolders are labeled `root`.
 
 It returns the boundaries, one label per boundary, and per-file information (name, label, how many shapes each file gave, which method was used). Files are read in a fixed, sorted order, so runs repeat.

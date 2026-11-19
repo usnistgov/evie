@@ -2,11 +2,11 @@
 
 Each shape now has two radii from the mean:
 
-  * `dGr  = ||T||`  -- how unusual its *undulation* is
-  * `dSPD = ||S||`  -- how unusual its *scaling* is
+  * `dGr  = ||gr_coords||`  -- how unusual its *undulation* is
+  * `dSPD = ||spd_coords||` -- how unusual its *scaling* is
 
-`dProd` combines them after normalising each to its own maximum. That
-normalisation is what makes the two comparable at all -- they are distances on
+`dProd` combines them after normalizing each to its own maximum. That
+normalization is what makes the two comparable at all -- they are distances on
 different manifolds in different units, and adding them raw would just let
 whichever has the larger numeric range dominate.
 
@@ -42,8 +42,8 @@ def main() -> None:
     bnd, labels, _ = sh.segmented()
     sst = sh.sst_from(sh.srqd_result(bnd), labels)
     X0, gr, P0, spd = sh.pga(sst)
-    sst.T, sst.S = gr.T, spd.T
-    dGr, dSPD, dProd = sh.product_distances(gr.T, spd.T)
+    sst.gr_coords, sst.spd_coords = gr.gr_coords, spd.spd_coords
+    dGr, dSPD, dProd = sh.product_distances(gr.gr_coords, spd.spd_coords)
     sst.dGr, sst.dSPD, sst.dProd = dGr, dSPD, dProd
     N = len(dProd)
 
@@ -55,11 +55,11 @@ def main() -> None:
     # ⚠ Note the RANGES above, not just the medians. dSPD spans hundreds while
     # dGr spans about one -- they are distances on different manifolds in
     # different units. Adding them raw would let dSPD decide every ranking on
-    # its own, which is why dProd normalises each by its own maximum first.
+    # its own, which is why dProd normalizes each by its own maximum first.
     span_gr = dGr.max() - dGr.min()
     span_spd = dSPD.max() - dSPD.min()
     print(f"\ndSPD's range is {span_spd / span_gr:.0f}x dGr's. That is why dProd")
-    print("  normalises each factor by its own maximum before combining them;")
+    print("  normalizes each factor by its own maximum before combining them;")
     print("  added raw, dSPD would decide every ranking by itself.")
 
     corr = float(np.corrcoef(dGr, dSPD)[0, 1])
@@ -89,7 +89,7 @@ def main() -> None:
 
     # The six answers disagree, and that is the finding, not a nuisance: k is
     # imposed, not discovered. `single` chains almost everything into one group
-    # while `ward` prefers equal sizes -- neither is wrong, they optimise
+    # while `ward` prefers equal sizes -- neither is wrong, they optimize
     # different things. Pick a method for a stated reason.
     chosen = "average"
     lab = results[chosen]

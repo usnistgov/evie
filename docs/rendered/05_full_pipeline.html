@@ -7802,7 +7802,7 @@ a.anchor-link {
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h1 id="05-%E2%80%94-Full-Pipeline-(G2Image)">05 — Full Pipeline (G2Image)<a class="anchor-link" href="#05-%E2%80%94-Full-Pipeline-(G2Image)">¶</a></h1><p>Complete end-to-end pipeline:<br/>
-<code>import_and_segment → SRQD → PGA → sst_approx → distances → clustering → visualisation</code></p>
+<code>import_and_segment → SRQD → PGA → sst_approx → distances → clustering → visualization</code></p>
 <p>This notebook mirrors all figures produced by <code>g2_image.py</code> /
 MATLAB <code>G2Image.m</code>.</p>
 </div>
@@ -7860,7 +7860,7 @@ MATLAB <code>G2Image.m</code>.</p>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">r</span> <span class="o">=</span> <span class="mi">100</span>          <span class="c1"># reduced basis dimension</span>
-<span class="n">n_re</span> <span class="o">=</span> <span class="mi">1000</span>      <span class="c1"># reparameterised landmarks</span>
+<span class="n">n_re</span> <span class="o">=</span> <span class="mi">1000</span>      <span class="c1"># reparameterized landmarks</span>
 <span class="n">CUT</span> <span class="o">=</span> <span class="kc">False</span>     <span class="c1"># cut-locus removal</span>
 <span class="n">stype</span> <span class="o">=</span> <span class="s1">'periodic'</span>
 
@@ -8052,13 +8052,13 @@ MATLAB <code>G2Image.m</code>.</p>
 
 <span class="k">if</span> <span class="n">CUT</span><span class="p">:</span>
     <span class="n">gr_pga</span> <span class="o">=</span> <span class="n">Gr_PGA</span><span class="p">(</span><span class="n">X0</span><span class="p">,</span> <span class="n">SST</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cut</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">U_r</span><span class="p">,</span> <span class="n">Sigma</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">U_r</span><span class="p">,</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">Sigma</span><span class="p">,</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">U_r</span><span class="p">,</span> <span class="n">Sigma</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">U_r</span><span class="p">,</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">Sigma</span><span class="p">,</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">gr_coords</span>
     <span class="n">SST</span> <span class="o">=</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">SST</span><span class="p">;</span> <span class="n">X0</span> <span class="o">=</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">X0</span><span class="p">;</span> <span class="n">r</span> <span class="o">=</span> <span class="n">U_r</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span> <span class="n">N</span> <span class="o">=</span> <span class="n">SST</span><span class="o">.</span><span class="n">N</span>
 <span class="k">else</span><span class="p">:</span>
     <span class="n">gr_pga</span> <span class="o">=</span> <span class="n">Gr_PGA</span><span class="p">(</span><span class="n">X0</span><span class="p">,</span> <span class="n">SST</span><span class="o">.</span><span class="n">Xstnd</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">U_r</span><span class="p">,</span> <span class="n">Sigma</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">U_r</span><span class="p">,</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">Sigma</span><span class="p">,</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">U_r</span><span class="p">,</span> <span class="n">Sigma</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">U_r</span><span class="p">,</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">Sigma</span><span class="p">,</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">gr_coords</span>
 
-<span class="n">SST</span><span class="o">.</span><span class="n">T</span> <span class="o">=</span> <span class="n">T</span><span class="p">[:</span><span class="n">r</span><span class="p">,</span> <span class="p">:]</span>
+<span class="n">SST</span><span class="o">.</span><span class="n">gr_coords</span> <span class="o">=</span> <span class="n">T</span><span class="p">[:</span><span class="n">r</span><span class="p">,</span> <span class="p">:]</span>
 </pre></div>
 </div>
 </div>
@@ -8113,8 +8113,8 @@ Computing Grassmannian tPCA with all 176 samples...
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">P0</span> <span class="o">=</span> <span class="n">SPD_intrinsicmean</span><span class="p">(</span><span class="n">SST</span><span class="o">.</span><span class="n">P</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">spd_pga</span> <span class="o">=</span> <span class="n">SPD_PGA</span><span class="p">(</span><span class="n">P0</span><span class="p">,</span> <span class="n">SST</span><span class="o">.</span><span class="n">P</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">S</span> <span class="o">=</span> <span class="n">spd_pga</span><span class="o">.</span><span class="n">T</span>
-<span class="n">SST</span><span class="o">.</span><span class="n">S</span> <span class="o">=</span> <span class="n">S</span>
+<span class="n">S</span> <span class="o">=</span> <span class="n">spd_pga</span><span class="o">.</span><span class="n">spd_coords</span>
+<span class="n">SST</span><span class="o">.</span><span class="n">spd_coords</span> <span class="o">=</span> <span class="n">S</span>
 </pre></div>
 </div>
 </div>
@@ -8294,7 +8294,7 @@ Computing SPD tPCA with all 176 samples...
 <div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">plot_pga_coordinates</span><span class="p">(</span><span class="n">SST</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">n_modes</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="n">r</span><span class="p">),</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Grassmannian Coordinates'</span><span class="p">)</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plot_pga_coordinates</span><span class="p">(</span><span class="n">SST</span><span class="o">.</span><span class="n">gr_coords</span><span class="p">,</span> <span class="n">n_modes</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="n">r</span><span class="p">),</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Grassmannian Coordinates'</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 </div>
@@ -8321,7 +8321,7 @@ Computing SPD tPCA with all 176 samples...
 <div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">plot_pga_coordinates</span><span class="p">(</span><span class="n">SST</span><span class="o">.</span><span class="n">S</span><span class="p">,</span> <span class="n">n_modes</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'SPD Coordinates'</span><span class="p">)</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plot_pga_coordinates</span><span class="p">(</span><span class="n">SST</span><span class="o">.</span><span class="n">spd_coords</span><span class="p">,</span> <span class="n">n_modes</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'SPD Coordinates'</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 </div>
@@ -8347,7 +8347,7 @@ Computing SPD tPCA with all 176 samples...
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Step-7-%E2%80%94-Shape-Distance-Visualisation">Step 7 — Shape Distance Visualisation<a class="anchor-link" href="#Step-7-%E2%80%94-Shape-Distance-Visualisation">¶</a></h2>
+<h2 id="Step-7-%E2%80%94-Shape-Distance-Visualization">Step 7 — Shape Distance Visualization<a class="anchor-link" href="#Step-7-%E2%80%94-Shape-Distance-Visualization">¶</a></h2>
 </div>
 </div>
 </div>

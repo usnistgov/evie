@@ -9,7 +9,7 @@ that null.
 The reason `shapemmd` sweeps a grid rather than answering once is that the
 answer can depend on the analysis choices -- the retained rank `r` and the
 landmark count `n_re`. A test run at a single `(r, n_re)` cannot tell you whether
-its verdict is robust or an artefact of the two numbers you happened to pick.
+its verdict is robust or an artifact of the two numbers you happened to pick.
 
 ⚠ **This is what notebook 06 does not show.** It runs a 1x1 grid, which is
 precisely the case that cannot produce a decision landscape (example 05).
@@ -78,7 +78,7 @@ def main() -> None:
     print(f"\n{n_rej} of {int(finite.sum())} feasible cells reject the null.")
     if n_rej == int(finite.sum()):
         print("  Unanimous across every (r, n_re) tried, which is what a robust")
-        print("  finding looks like -- the verdict is not an artefact of the grid.")
+        print("  finding looks like -- the verdict is not an artifact of the grid.")
     elif n_rej == 0:
         print("  No cell rejects. Note this is NOT evidence the ensembles are the")
         print("  same; failing to reject is not accepting.")

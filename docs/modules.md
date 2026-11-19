@@ -25,12 +25,15 @@ per module below and in [`reparameterization.md`](reparameterization.md).
   Expected values from `python/scripts/gen_srqd_traversal_parity_fixture.py`. (`check_sst_pdist_parity.m` pins `'given'`, since its literals predate the option.)
 - `sst_approx.m` - Reconstruct original from reduced-dim representation
 - `sst_pdist.m` - Chart-free pairwise distances between the SST points of two ensembles: `dGr` (principal angles, after an economy QR of `Xstnd`), `dSPD` (affine-invariant) and `dProd = sqrt(a·dGr² + b·dSPD²)` with factor weights `[a b]` (default `[1 1]`; `a = 1/max(dGr)²`, `b = 1/max(dSPD)²` reproduces the radius form's normalization). No mean or PGA basis enters. Refuses mixed closed/open input. Twin of `evie.planar_curves.sst_pdist`
-- `check_sst_pdist_parity.m` - Octave-runnable cross-surface gate for `sst_pdist`, `dist_SPD` and `dGr_np`: closed-form inputs (`1e-12`), a closed-form ensemble through SRQD (`1e-10`, measured ~4e-13), and properties (known values, congruence invariance, symmetry, the refusals). Expected values from `python/scripts/gen_sst_pdist_parity_fixture.py`
+- `check_sst_pdist_parity.m` - Octave-runnable parity test for `sst_pdist`, `dist_SPD` and `dGr_np`: closed-form inputs (`1e-12`), a closed-form ensemble through SRQD (`1e-10`, measured ~4e-13), and properties (known values, congruence invariance, symmetry, the refusals). Expected values from `python/scripts/gen_sst_pdist_parity_fixture.py`
+- `pooled_sst.m` - Several ensembles in ONE shared chart: one reference shape for every curve, one Karcher mean and one PGA basis per factor from the pooled samples, and one dProd normalization, so a distance means the same thing in every ensemble. This is what comparing distances across ensembles needs. Returns a struct with Python's field names; `group` counts from 1. Twin of `evie.planar_curves.pooled_sst`
+- `check_tpca_cut.m` - Octave-runnable gate for cut-locus removal across two ensembles (`sst_tPCA`, `params.cut`): off by default; when on, it removes exactly the shapes past π/4, each from its own ensemble, with every per-shape field kept in step; and it refuses an ensemble left with fewer than 2 shapes. `python/tests/test_sst_tpca_cut.py` builds the same curves and asserts the same survivors
+- `check_pooled_sst_parity.m` - Octave-runnable cross-language gate for `pooled_sst`: three closed-form ensembles registered against `chiral_reference`, compared on what a PGA basis's sign convention cannot change (distances, radii, dProd and the Gram matrices; `1e-10`, measured ~1e-13), plus the field sizes, the refusals and the default reference. Expected values from `python/scripts/gen_pooled_sst_parity_fixture.py`; `python/tests/test_pooled_sst_parity.py` checks that the literals still come out of Python
 - `planar_reparam.m` - Unified arc-length reparameterization via Gauss-Legendre quadrature; accepts `'Nodes'` for custom arc-length-space evaluation and `'cheb'` for Chebyshev interpolant (Lipschitz estimation). Replaces the earlier `cspl_arclen_reparam`, which has been removed. **`'periodic'` always implies a closed curve** — closure is detected on the raw input, re-asserted after dedup, and the post-condition is an error rather than an assumption. Converges O(h⁴); see [`reparameterization.md`](reparameterization.md)
 - `check_reparam_convergence.m` - Octave-runnable gate for the two reparameterization invariants: open vs closed periodic input must agree **exactly**, and arc length must converge at ratio ≈16 per doubling (O(h⁴)). Gates the *rate*, not a tolerance — an O(h³) regression would pass any fixed threshold. Python twin: `python/tests/test_reparam_convergence.py`
 - `affine_trans.m` - Affine standardization (polar decomposition); supports optional weight vector for weighted SVD
-- `cycl_procrustes.m` - Unified cyclic Procrustes alignment with `'fast'` flag (FFT default). Replaces the earlier `cycl_procrustes_fft`, which has been removed from the MATLAB surface (Python keeps a function of that name)
-- `unique_lndmk.m` - Unified landmark deduplication with `'pairwise'` (all-pairs) or `'arc'` (consecutive) methods. Replaces the earlier `unique_points` and `unique_arc`, which have been removed from the MATLAB surface (Python keeps functions of those names)
+- `cycl_procrustes.m` - Unified cyclic Procrustes alignment with `'fast'` flag (FFT default). Replaces the earlier `cycl_procrustes_fft`, which has been removed from MATLAB (Python keeps a function of that name)
+- `unique_lndmk.m` - Unified landmark deduplication with `'pairwise'` (all-pairs) or `'arc'` (consecutive) methods. Replaces the earlier `unique_points` and `unique_arc`, which have been removed from MATLAB (Python keeps functions of those names)
 - `knn_minimin.m` - Unified k-NN via minimin distance with `'Strategy'` (`'exhaustive'`/`'direct'`/`'centers'`) and `'DistMethod'` (`'brute'`/`'hull'`/`'gabriel'`)
 
 **Grassmannian/** - Gr(2,n) manifold operations
@@ -52,18 +55,20 @@ per module below and in [`reparameterization.md`](reparameterization.md).
 - `mmdFromGram.m` - The block-average core read off a precomputed Gram matrix (no kernel evaluations); what lets `gMMD` share one pair of Grams across gate, marginals and audit. Twin of `evie.mmd.mmd_from_gram`
 - `hsicTest.m` - Within-ensemble HSIC independence audit for the FTE leaf; permutes the pairing inside one ensemble with `Kh` held fixed. Twin of `evie.mmd.hsic_test`
 - `shapegMMD.m` - Gated tree over an `(r, n_re)` grid: the same `sst_tPCA` sweep and feasibility cap as `shapemmd.m`, with `gMMD` in place of `pMMD`. Returns per-channel `MMD/rslt/pvals` (pages `[gate, t, l]`) plus a categorical `attribution` grid. **Page 1 of `rslt` is the aggregate `H`**, so it feeds `decision_land` unchanged. Opens no waitbar — it is headless by design. Twin of `evie.mmd.shape_gmmd`
-- `check_gmmd_parity.m` - Octave-runnable cross-surface gate. Parts A–C compare bandwidths, gate/marginal statistics and HSIC to **machine precision** under both `stnd` modes, by feeding both surfaces the same coordinates or Grams. Part D does the same at the grid level (`1e-11`, measured ~1e-14) and additionally requires `attribution` and pass counts to match **exactly**. p-values are deliberately **not** compared anywhere — the two surfaces seed independently. The tight grid tolerance is the point: a looser one would accommodate a difference in the mathematics rather than in the arithmetic (see [`reparameterization.md`](reparameterization.md) §3)
+- `check_gmmd_parity.m` - Octave-runnable parity test. Parts A–C compare bandwidths, gate/marginal statistics and HSIC to **machine precision** under both `stnd` modes, by feeding both languages the same coordinates or Grams. Part D does the same at the grid level (`1e-11`, measured ~1e-14) and additionally requires `attribution` and pass counts to match **exactly**. p-values are deliberately **not** compared anywhere — the two languages seed independently. The tight grid tolerance is the point: a looser one would accommodate a difference in the mathematics rather than in the arithmetic (see [`reparameterization.md`](reparameterization.md) §3)
 - `shapemmd.m` - Full pipeline wrapper with parameter grids; returns 12 values: `MMD, rslt, tThresh, SST1, SST2, X0, U_r, P0, L_r, wit1, wit2, pVal`. `pVal` has `MMD`'s size and holds each test's p-value, NaN where no test ran; under `params.version = 'custom'` `tThresh` is the critical value, so a caller that stores both can say how close each call was
 - `check_pmmd_pval.m` - Octave-runnable: `pMMD` and `shapemmd` return p-values that agree with their decisions and critical values, on the `(1 + b)/(1 + B)` grid; `'gr'` and `'spd'` alone reproduce the two-test run's tests
 - `witness_cell.m` - The `(r, n_re)` cell `shapemmd.m`'s `wit1`/`wit2` belong to: the last cell, in its loop order (`n_re` outer, `r` inner), whose `rslt` is not NaN. Twin of `evie.mmd.witness_cell`; gate `check_witness_cell_parity.m`
 - `decision_land.m` - Compute ambiguity = 4*P(accept)*P(reject) and conditional probabilities across (r, n_re) grids; multi-test outputs are `(n_r × n_tests)` per column, matching Python `evie.mmd.decision_land` exactly
-- `check_decision_land_parity.m` - Octave-runnable cross-surface gate: fixture outputs must equal Python-generated expected values exactly, including the single-test case
+- `check_decision_land_parity.m` - Octave-runnable parity test: fixture outputs must equal Python-generated expected values exactly, including the single-test case
 - Witness functions (`wit1`, `wit2`) propagate through the full pipeline for diagnostic use
 - Supports bootstrap or MATLAB 2024b built-in MMD
 
 **Img_Seg/** - Image segmentation
 - `import_and_segment.m` - Unified import + segmentation pipeline (auto-detects format, handles subdirectories); optional 4th output caches the scale-independent binary masks for scale sweeps
-- `grey_seg.m` - Multi-method dispatcher (10 methods: morphological, watershed, superpixel, edge, adaptive, mask, Chan-Vese, Felzenszwalb, SLIC+RAG, multi-Otsu, musketeer fusion); optional 4th output returns the extraction-ready mask (`.scale` only enters at the final `maskLevelSet` mask→boundary extraction)
+- `grey_seg.m` - Multi-method dispatcher, five methods: `'morph'` (morphological top-hat), `'watershed'`, `'edge'` (Canny), `'adapt'` (adaptive threshold) and `'mask'` (the image is the mask). Python's other five are a named exception, below. Optional 4th output returns the extraction-ready mask (`.scale` only enters at the final `maskLevelSet` mask→boundary extraction)
+- `label_boundaries.m` - Boundary mask of a label image, as scikit-image's `find_boundaries(mode='thick')`; with `keep_border` off it first clears every label that touches the frame, as `clear_border` does. `'watershed'` uses it
+- `check_watershed_border.m` - Octave-runnable gate: `label_boundaries` against masks computed by scikit-image, `'watershed'` returning interior shapes with `keep_border` off, and the unknown-method refusal
 - `boundaries_from_masks.m` - Replay the scale-dependent extraction tail from cached masks — bit-identical to re-segmenting at that scale (the mmdG2Image sweep fast path; Python twin `evie.img_seg.boundaries_from_masks`)
 - `check_sweep_mask_parity.m` - Octave-compatible verification that the mask replay equals full re-segmentation bit-for-bit
 - `critEnsemble.m` - Filter by arc-length/self-intersection
@@ -79,7 +84,7 @@ per module below and in [`reparameterization.md`](reparameterization.md).
 - `plot_witness.m` - **4-panel** witness-colored shape overlays (rows = sign of witness; cols = ensemble) with a single shared vertical colorbar, global witness normalization to `[-1, 1]`, and an internal diverging blue-white-red colormap (tries `crameri('vik')` first; the CMAP arg is accepted for signature parity but ignored). Histogram figure uses `hist`+`bar` (Octave) or `histfit` (MATLAB) matching the pattern in `mmd_plot_suite.m`. Octave-compatible. `'Cell', [r n_re]` (and `'Scale'`) name the test cell in both titles; the SPD titles leave `r` out, since the SPD witness does not depend on it.
 - `plot_scale_sweep.m` - Scale sweep summary with global ambiguity convention (pools all (r, n_re) at each scale; matches Python `plot_scale_sweep`)
 
-**Hypersphere/** - S^n manifold operations (unit-sphere analogue of Grassmannian/SPD)
+**Hypersphere/** - S^n manifold operations (unit-sphere analog of Grassmannian/SPD)
 - `Sn_intrinsicmean.m`, `Sn_PGA.m`, `Sn_log.m`, `Sn_exp.m`, `Sn_parallel_trans.m`
 
 **octave_compat/** - Octave compatibility wrappers, loaded by `setup()` only
@@ -87,20 +92,43 @@ when running under Octave. See `matlab/octave_compat/QUICK_START.md`.
 
 ---
 
-## Not yet on the MATLAB surface
+## Not yet in MATLAB
 
-Two options of the Python two-sample pipeline have no MATLAB equivalent yet.
-They are not declared exceptions like the ones below; they are simply not
-ported:
+One option of the Python two-sample pipeline has no MATLAB equivalent yet. It
+is not a declared exception like the ones below; it is simply not ported:
 
-- **`cut` in two-sample runs.** `G2Image.m` removes shapes beyond the
-  convexity radius (`CUT`), but `shapemmd.m` and `sst_tPCA.m` take no cut
-  option, so `mmdG2Image.m` cannot apply it.
 - **Per-subdirectory segmentation** (`seg_kw_per_label`). Python can segment
   each ensemble's subfolder with its own method and settings; `mmdG2Image.m`
   segments every subfolder with the same settings.
 
-A result that uses either option has no MATLAB counterpart to compare against.
+A result that uses it has no MATLAB counterpart to compare against. (`cut` in
+two-sample runs was on this list until 2026-11-17: `sst_tPCA.m` now takes
+`params.cut`, which `mmdG2Image.m` sets, gated by `check_tpca_cut.m`.)
+
+---
+
+## Python-only segmentation methods — named parity exception
+
+Five of Python's ten segmentation methods have no MATLAB twin at release:
+`chan_vese`, `felzenszwalb`, `slic`, `multi_otsu` and `musketeer`. This is a
+**declared exception**, and deliberate in its details:
+
+- **Three will be wrappers, not ports.** MATLAB's Image Processing Toolbox
+  provides its own versions: `activecontour` (Chan-Vese) for `chan_vese`,
+  `superpixels` for `slic`, and `multithresh` for `multi_otsu`. The MATLAB
+  methods will call those, and reimplement nothing. Their results will differ
+  from Python's **by design**: two different implementations of a method, each
+  maintained by its own project, rather than a copy of scikit-image to keep in
+  step. They are checked by a smoke test on MATLAB, not compared with Python.
+  Octave's image package lacks these functions, so the wrappers run on MATLAB
+  only.
+- **`musketeer` will get full parity.** It combines the other methods' masks
+  (by union or by vote), which is `evie`'s own logic rather than a library's,
+  so it can be ported exactly. Where its sub-methods agree, it will agree too.
+- **`felzenszwalb` stays Python-only.** The toolbox has no equivalent.
+
+Until then, a MATLAB run asked for one of these five stops with an error
+listing the methods it has.
 
 ---
 
@@ -170,7 +198,7 @@ reference and are not part of this distribution.
 - `betti_integral_score(result, min_persistence, area)` — reduce a surface to
   one scalar per sample, `∬ β₁(ε, L) dε dL`, for ranking a collection.  Returns
   `BettiScore` (score, peak location, `converged`, `n_infinite`).  With
-  `area` (e.g. the analysed grain area, in ε-units²) it also reports
+  `area` (e.g. the analyzed grain area, in ε-units²) it also reports
   `score_per_area`, for samples whose fields of view differ in size.
   **Comparable across samples only on a shared `eps` *and* `lvls` grid** — both
   default to per-sample quantities.  `scripts/rank_ebsd_betti.py` pins them.

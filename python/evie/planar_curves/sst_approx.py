@@ -118,7 +118,8 @@ def sst_approx(
         - Xstnd : (n_re, p, N) tensor of standardized shapes
         - P     : (p, p, N) tensor of generalized scaling matrices
         - b     : (N, p) matrix of translation vectors
-        - T     : (r, N) matrix of normal coordinates (from PGA)
+        - gr_coords : (r, N) matrix of Grassmannian normal coordinates
+          (from PGA); written T below
     X0 : ndarray, shape (n_re, p)
         Frechet mean standardized shape on the Grassmannian.
     U_r : ndarray, shape (p*n_re, r)
@@ -165,13 +166,13 @@ def sst_approx(
         Xstnd = SST['Xstnd']
         P = SST['P']
         b = SST['b']
-        T = SST['T']
+        T = SST['gr_coords']
     else:
         Xre = SST.Xre
         Xstnd = SST.Xstnd
         P = SST.P
         b = SST.b
-        T = SST.T
+        T = SST.gr_coords
 
     N = Xre.shape[2]
     n_re = Xre.shape[0]

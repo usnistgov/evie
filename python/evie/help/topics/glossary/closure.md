@@ -16,4 +16,4 @@ A curve is treated as closed in one of two ways:
 
 **Closed and open curves are never averaged together.** An intrinsic mean taken across the two is not meaningful, so an ensemble that mixes them is refused rather than quietly averaged.
 
-**Don't** expect geometry alone to recognise a polygon that is missing its closing point. It reads as an open curve on both the Python and MATLAB surfaces.
+**Don't** expect geometry alone to recognize a polygon that is missing its closing point. It reads as an open curve in both Python and MATLAB.

@@ -14,7 +14,7 @@ Backend selection (see ``evie.planar_curves.parallel``):
 - ``'multiprocess'`` — :class:`ProcessPoolExecutor` over per-curve work.
   This is the only option that bypasses the GIL for SRQD's scipy spline calls.
 - ``'auto'`` — sequential when ``n_jobs == 1`` or when the ensemble is too
-  small to amortise pool startup; multiprocess otherwise.
+  small to amortize pool startup; multiprocess otherwise.
 
 The previous ``'numba'`` and ``'cuda'`` backend strings were removed in
 v2.0.x — see the ``evie.planar_curves.parallel`` module docstring for the
@@ -127,7 +127,7 @@ _TIE_RTOL = 1e-8
 
 
 def _orthogonal_fit(X: np.ndarray, Y: np.ndarray):
-    """Orthogonal Procrustes: the O maximising tr(O' X' Y), and that maximum
+    """Orthogonal Procrustes: the O maximizing tr(O' X' Y), and that maximum
     (the nuclear norm of X' Y)."""
     U, s, Vt = np.linalg.svd(X.T @ Y)
     return U @ Vt, float(np.sum(s))
@@ -376,9 +376,15 @@ def srqd(
         Print progress information. Default False.
     quad_weights : ndarray, shape (n_re,), optional
         Quadrature weights summing to 1. Default: uniform (1/n_re).
+        Closed curves accept only the uniform weights (see the note below).
     quad_nodes : ndarray, shape (n_re,), optional
         Arc-length-space nodes in [0,1] for curve evaluation.
-        Default: linspace(0, 1, n_re).
+        Default: linspace(0, 1, n_re) for open curves, and
+        np.arange(n_re) / n_re for closed ones (the closure point at 1 is
+        added internally).  Closed curves accept only that default: their
+        registration shifts the landmark rows cyclically to move the seam,
+        which keeps each point at its own node and weight only when nodes
+        are evenly spaced and weights equal.  Anything else raises.
     traversal : {'either', 'given'}, optional
         Whether the registration may read each curve in either direction of
         traversal.  Default ``'either'``.
@@ -529,6 +535,37 @@ def srqd(
             f"space curves, or supply an open reference shape."
         )
 
+    # Closed curves are registered by shifting their landmark rows cyclically,
+    # which moves the seam along the curve only when the rows sit at evenly
+    # spaced nodes with equal weights: the periodic trapezoid rule, which is
+    # also the right quadrature for a closed curve.  Uneven nodes or weights
+    # would travel with the rows and end up attached to the wrong points, so
+    # refuse them rather than return wrong coordinates quietly.  (For now:
+    # moving the nodes with the rows would lift this if a study needs it.)
+    if closed:
+        if quad_nodes is not None:
+            nodes = np.asarray(quad_nodes, dtype=float)
+            if nodes.shape != (n_re,) or not np.allclose(
+                    nodes, np.arange(n_re) / n_re, rtol=0.0, atol=1e-12):
+                raise ValueError(
+                    "closed curves need evenly spaced quadrature nodes "
+                    "(np.arange(n_re) / n_re, the default; omit quad_nodes): "
+                    "registration moves the seam by shifting the landmark rows "
+                    "cyclically, which keeps each point at its own node only "
+                    "when the nodes are evenly spaced."
+                )
+        if quad_weights is not None:
+            w_closed = np.asarray(quad_weights, dtype=float)
+            if w_closed.shape != (n_re,) or not np.allclose(
+                    w_closed, 1.0 / n_re, rtol=0.0, atol=1e-12):
+                raise ValueError(
+                    "closed curves need uniform quadrature weights (1 / n_re "
+                    "each, the default; omit quad_weights): registration moves "
+                    "the seam by shifting the landmark rows cyclically, which "
+                    "keeps each weight on its own point only when the weights "
+                    "are equal."
+                )
+
     # Default reference shape
     if ref_shp is None:
         if closed:
@@ -543,7 +580,7 @@ def srqd(
             ref_shp = C_ref @ X_ref
         else:
             # Open default: the FIRST curve, deduplicated and reparameterized
-            # at n_re points (at quad_nodes when given) -- the open analogue
+            # at n_re points (at quad_nodes when given) -- the open analog
             # of the closed default; centered below.  The straight segment
             # used before cannot choose a traversal: reversed, it is the same
             # segment rotated by pi, so under traversal='either' every curve

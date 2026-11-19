@@ -73,7 +73,7 @@ preferred-citation:
 
 abstract: >-
   evie quantifies shape and texture in ensembles of planar and space curves
-  extracted from imaging data. Each curve is reparameterised by arc length and
+  extracted from imaging data. Each curve is reparameterized by arc length and
   separated into a Grassmannian factor capturing undulation and a
   symmetric-positive-definite factor capturing anisotropic scaling, giving a
   representation on a product of Riemannian manifolds. Principal geodesic
@@ -82,5 +82,5 @@ abstract: >-
   from the same distribution, attributing any discrepancy to the undulation
   factor, the scaling factor, or their coupling. Inputs include grayscale
   images, EBSD orientation maps, and curve ensembles supplied directly. The
-  pipeline is implemented on two surfaces, Python and MATLAB/Octave, kept in
-  step by cross-language parity gates.
+  pipeline is implemented twice, in Python and in MATLAB/Octave, and tests
+  check that the two give the same results.

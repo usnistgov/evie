@@ -9,12 +9,12 @@ rather than returning coordinates that look like one chart and are not.
 
 This matters in practice, not just in principle: ``evie.ebsd`` produces mixed
 input naturally. Grain polygons are closed, the wall segments between triple
-points are open, and island walls -- a grain enclosed by a single neighbour, so
+points are open, and island walls -- a grain enclosed by a single neighbor, so
 its boundary carries no junction -- are closed again. On PIL176 that is 1,861
 closed and 2,435 open curves describing one microstructure.
 
 The other half of this is backward compatibility. ``periodic`` implying closure,
-and closing an unclosed polygon automatically, is *documented* behaviour and
+and closing an unclosed polygon automatically, is *documented* behavior and
 deliberate: geometry alone cannot distinguish a polygon missing its seam point
 from a genuine arc. So the guard keys off a **supplied** flag, never inference,
 and ``closed=None`` leaves every historical path untouched.

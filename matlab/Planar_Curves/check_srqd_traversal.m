@@ -20,7 +20,7 @@ function n_fail = check_srqd_traversal()
 %   Expected values generated 2026-10-26 by
 %     python/scripts/gen_srqd_traversal_parity_fixture.py
 %   which prints exactly the literal blocks below.  Every quantity is
-%   deterministic, so the surfaces must agree to rounding -- including which
+%   deterministic, so the two languages must agree to rounding -- including which
 %   traversal each curve keeps.
 %
 %   See also: SRQD, chiral_reference, check_sst_pdist_parity
@@ -168,6 +168,18 @@ n_fail = n_fail + report_err('E asymmetric weights refused (open, either)', ...
     @() SRQD(O, n_re, ost, 'QuadWeights', wq), 'SRQD:asymmetricQuadrature');
 n_fail = n_fail + report_err('E unknown Traversal refused', ...
     @() SRQD(C, n_re, 'periodic', 'Traversal', 'ccw'), 'SRQD:badTraversal');
+% Closed curves: the cyclic row shift moves the seam only on evenly spaced
+% nodes with equal weights, so anything else is refused (both languages).
+nq = ((0:n_re-1)'/n_re).^1.2;
+n_fail = n_fail + report_err('E uneven nodes refused (closed)', ...
+    @() SRQD(C, n_re, 'periodic', 'RefShape', ref, 'QuadNodes', nq), 'SRQD:closedQuadrature');
+n_fail = n_fail + report_err('E non-uniform weights refused (closed)', ...
+    @() SRQD(C, n_re, 'periodic', 'RefShape', ref, 'QuadWeights', wq), 'SRQD:closedQuadrature');
+S0 = SRQD(C, n_re, 'periodic', 'RefShape', ref);
+Se = SRQD(C, n_re, 'periodic', 'RefShape', ref, 'QuadNodes', (0:n_re-1)'/n_re, ...
+          'QuadWeights', ones(n_re, 1)/n_re);
+n_fail = n_fail + report_le('E the even default, spelled out, is accepted and agrees', ...
+    max(abs(Se.Xstnd(:) - S0.Xstnd(:))), 1e-10);
 
 %% ---- Part F: sst_tPCA forwards params.ref_shape -------------------------
 % An array serves one n_re; a function of n_re serves every n_re of a grid.

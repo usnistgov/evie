@@ -1,8 +1,8 @@
 function check_curve_io_parity(fixture_dir)
-%CHECK_CURVE_IO_PARITY  Cross-surface gate for curve-ensemble I/O.
+%CHECK_CURVE_IO_PARITY  Parity test for curve-ensemble I/O.
 %
 %   CHECK_CURVE_IO_PARITY(FIXTURE_DIR) reads the fixtures written by
-%   python/scripts/gen_curve_io_fixture.py and asserts that this surface reads
+%   python/scripts/gen_curve_io_fixture.py and asserts that MATLAB reads
 %   them identically -- same points, same closure flags, same labels, same
 %   partition -- then writes a .mat the Python side reads back and checks.
 %
@@ -11,17 +11,17 @@ function check_curve_io_parity(fixture_dir)
 %     python python/scripts/gen_curve_io_fixture.py --verify
 %
 %   WHAT THIS IS ACTUALLY GUARDING.  Three things that are easy to get
-%   silently wrong across the two surfaces:
+%   silently wrong between the two languages:
 %
 %     1. OFFSET BASE.  Offsets are 0-based on disk on both sides; MATLAB adds
 %        the 1 when slicing.  Store them 1-based here and the same file means
-%        two different things to the two surfaces -- every curve shifted by
+%        two different things to the two languages -- every curve shifted by
 %        one point, no error anywhere.
 %     2. CLOSURE POLICY.  CSV infers, packed states.  A packed flag must
-%        override the geometry on both surfaces, or an ensemble changes
+%        override the geometry in both languages, or an ensemble changes
 %        meaning when it crosses.
 %     3. AGREEING TO BE WRONG TOGETHER.  A closed polygon stored without its
-%        seam point must read as OPEN on both surfaces.  Neither can tell it
+%        seam point must read as OPEN in both languages.  Neither can tell it
 %        from an arc, and the parity that matters is that they agree.
 %
 %   Octave-runnable by design, like check_gmmd_parity.m -- the CI box has no

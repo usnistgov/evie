@@ -39,11 +39,11 @@ are used here** — `apple` and `bat` — because two ensembles is what the
 two-sample workflow consumes, and 40 small silhouettes are enough to
 demonstrate it.
 
-## Terms: no licence accompanies this dataset
+## Terms: no license accompanies this dataset
 
 CE-Shape-1 has circulated as a community benchmark since 2000 and is mirrored
 widely, but it was released as an MPEG-7 core-experiment dataset rather than
-under any stated licence. Checked directly: the distributed archive contains
+under any stated license. Checked directly: the distributed archive contains
 **no LICENSE, README or copyright notice of any kind**, and the author's
 download page carries no terms of use. There is therefore no grant of
 redistribution to rely on.
@@ -94,6 +94,6 @@ the test is supposed to be measuring.
 evie-mmd-g2image --data-path data/MPEG7 --seg-type mask --keep-border
 ```
 
-`matlab/Img_Seg/check_sweep_mask_parity.m` is a cross-language parity gate that
+`matlab/Img_Seg/check_sweep_mask_parity.m` is a parity test that
 runs on this directory. It reports what to do and exits cleanly when the images
 are absent, so fetch them first if you want to run it.

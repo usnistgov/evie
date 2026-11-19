@@ -14,9 +14,9 @@ Starting from the mean `X0`, it log-maps every shape into the tangent space and 
 |---|---|
 | `U_r` | the first [[r]] modes |
 | `Sigma` | the singular values, the spectrum |
-| `T` | each shape's coordinates in those modes |
+| `gr_coords` | each shape's coordinates in those modes |
 | `dist` | each shape's full geodesic distance from the mean |
 
 With [[cut]] on, shapes whose full distance exceeds π/4 are removed and the mean and modes recomputed, until none remain beyond it. `kept` then marks which of the original shapes survived.
 
-[[dgr]] is ‖T‖, the distance within the kept modes. `dist` is the full distance, and it is the one the cut uses (see [[cut_locus]]).
+[[dgr]] is ‖gr_coords‖, the distance within the kept modes. `dist` is the full distance, and it is the one the cut uses (see [[cut_locus]]).

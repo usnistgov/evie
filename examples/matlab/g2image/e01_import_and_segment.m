@@ -2,7 +2,7 @@ function e01_import_and_segment()
 %E01_IMPORT_AND_SEGMENT  G2Image step 1 -- image to an ensemble of curves.
 %
 %   Everything downstream operates on curves, never on pixels. This is the only
-%   step that looks at an image, and it is where most of the judgement lives: a
+%   step that looks at an image, and it is where most of the judgment lives: a
 %   segmentation you cannot defend makes every distance after it undefendable.
 %
 %   One solar image yields a few hundred closed boundaries, so a SINGLE FILE is
@@ -35,8 +35,8 @@ function e01_import_and_segment()
 
     % ---- the method is a choice --------------------------------------------
     % Six types are valid here: morph, watershed, super, mask, adapt, edge.
-    % ⚠ PARITY: the Python surface has ten, and also exposes morph_radius,
-    % which this surface does not -- grey_seg.m hard-codes strel('disk',50).
+    % ⚠ PARITY: the Python code has ten, and also exposes morph_radius,
+    % which MATLAB does not -- grey_seg.m hard-codes strel('disk',50).
     % So the curve counts differ from the Python twin by construction.
     % Cropped, and measured before choosing: three full-frame segmentations of
     % this 2048^2 image cost ~220 s here and a 1024^2 crop still costs ~110 s,

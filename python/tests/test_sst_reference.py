@@ -9,7 +9,7 @@ call, and the same two ensembles compared twice do not land in the same one.
 These tests pin the three properties the ``ref_shape`` parameter has to have:
 passing ``None`` changes nothing for existing callers, passing a reference makes
 the coordinates independent of ensemble order, and **both** public entry points
-honour it.  The last matters because the two entry points forward to each other:
+honor it.  The last matters because the two entry points forward to each other:
 if only one gains the parameter, the name resolves as an unbound global and the
 other raises ``NameError`` at call time rather than at import.
 """

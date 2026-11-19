@@ -662,7 +662,7 @@ def import_and_segment(
     params : SegParams
         Segmentation parameters forwarded to ``grey_seg``.
     rgb2gray : bool, optional
-        Convert colour images to grayscale. Default True.
+        Convert color images to grayscale. Default True.
     complement : bool, optional
         Invert the image before segmentation. Default False.
     vol_skip : int, optional

@@ -10,7 +10,7 @@ you back and forth:
 The property that makes this trustworthy is that **the log map is a radial
 isometry**: the norm of the tangent vector equals the geodesic distance exactly,
 with no approximation. Distance from the mean is therefore an exact quantity,
-not a linearisation. What is *not* exact is the distance between two points that
+not a linearization. What is *not* exact is the distance between two points that
 are both far from the mean -- the flattening distorts that, which is why several
 clustering methods carry a caveat about it.
 

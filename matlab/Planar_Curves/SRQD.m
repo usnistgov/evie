@@ -16,7 +16,7 @@ function [SST, L, R] = SRQD(CRV, n_re, stype, varargin)
 %                ambient embedding dimension: 2 for planar curves (the
 %                historical default), 3 for space curves.  Closed/periodic
 %                shapes are supported for d=2 only.
-%     n_re     - Desired number of landmarks after re-parameterisation.
+%     n_re     - Desired number of landmarks after re-parameterization.
 %     stype    - String specifying the spline type: 'periodic' (closed),
 %                'natural', 'clamped', etc.
 %
@@ -32,10 +32,18 @@ function [SST, L, R] = SRQD(CRV, n_re, stype, varargin)
 %                      mirror symmetry does the same to the traversal
 %                      (chiral_reference has neither).
 %     'QuadWeights'  - n_re-by-1 weight vector summing to 1.
-%                      Default: (1/n_re)*ones(n_re,1) (uniform).
+%                      Default: (1/n_re)*ones(n_re,1) (uniform).  Closed
+%                      curves accept only the uniform weights.
 %     'QuadNodes'    - n_re-by-1 parameter values in [0,1] at which to
 %                      sample the curve.
-%                      Default: linspace(0,1,n_re)' (uniform).
+%                      Default: linspace(0,1,n_re)' for open curves and
+%                      (0:n_re-1)'/n_re for closed ones (the closure point
+%                      at 1 is added internally).  Closed curves accept only
+%                      that default: their registration shifts the landmark
+%                      rows cyclically to move the seam, which keeps each
+%                      point at its own node and weight only when nodes are
+%                      evenly spaced and weights equal
+%                      (error SRQD:closedQuadrature).
 %     'Traversal'    - 'either' (default) or 'given'.  The alignment
 %                      searches cyclic shifts of the landmark rows (closed
 %                      curves) and an orthogonal map of the coordinates;
@@ -59,9 +67,9 @@ function [SST, L, R] = SRQD(CRV, n_re, stype, varargin)
 %
 %   Outputs:
 %     SST      - Struct with fields (d = embedding dimension):
-%                  .Xre      - (n_re-by-d-by-N) reparameterised landmarks.
+%                  .Xre      - (n_re-by-d-by-N) reparameterized landmarks.
 %                  .b        - (N-by-d) translation vectors.
-%                  .Xstnd    - (n_re-by-d-by-N) standardised shapes.
+%                  .Xstnd    - (n_re-by-d-by-N) standardized shapes.
 %                  .P        - (d-by-d-by-N) generalized scaling matrices.
 %                  .evals    - (N-by-d) eigenvalues.
 %                  .clsd_cond - Logical (closed or open treatment).
@@ -181,10 +189,37 @@ if CLSD && d ~= 2
          '''not-a-knot'') for space curves.'], d);
 end
 
+% Closed curves are registered by shifting their landmark rows cyclically,
+% which moves the seam along the curve only when the rows sit at evenly
+% spaced nodes with equal weights: the periodic trapezoid rule, which is also
+% the right quadrature for a closed curve.  Uneven nodes or weights would
+% travel with the rows and end up attached to the wrong points, so refuse
+% them rather than return wrong coordinates quietly.  (For now: moving the
+% nodes with the rows would lift this if a study needs it.)  Mirrors
+% evie/planar_curves/srqd.py.
+if CLSD
+    if ~isempty(quad_nodes) && (numel(quad_nodes) ~= n_re || ...
+            max(abs(quad_nodes(:) - (0:n_re-1)'/n_re)) > 1e-12)
+        error('SRQD:closedQuadrature', ...
+            ['Closed curves need evenly spaced quadrature nodes ', ...
+             '((0:n_re-1)''/n_re, the default; omit ''QuadNodes''): ', ...
+             'registration moves the seam by shifting the landmark rows ', ...
+             'cyclically, which keeps each point at its own node only when ', ...
+             'the nodes are evenly spaced.']);
+    end
+    if ~isempty(opts.QuadWeights) && (numel(w) ~= n_re || max(abs(w - 1/n_re)) > 1e-12)
+        error('SRQD:closedQuadrature', ...
+            ['Closed curves need uniform quadrature weights (1/n_re each, ', ...
+             'the default; omit ''QuadWeights''): registration moves the seam ', ...
+             'by shifting the landmark rows cyclically, which keeps each ', ...
+             'weight on its own point only when the weights are equal.']);
+    end
+end
+
 %% ---- Default reference shape --------------------------------------------
 if ~ref_shp_set
     if strcmpi(stype, 'periodic')
-        % FIRST curve of the ensemble, centered & reparameterised.  This is
+        % FIRST curve of the ensemble, centered & reparameterized.  This is
         % deterministic -- earlier wording called it a "random curve from
         % ensemble", which it has never been, and which wrongly implied runs
         % were not reproducible.
@@ -195,8 +230,8 @@ if ~ref_shp_set
         %  apply to the n_re-point representation after closure removal)
         opts.RefShape = (eye(n_re+1) - 1/(n_re+1)*ones(n_re+1,n_re+1)) * Xref;
     else
-        % Open curves: the FIRST curve, deduplicated and reparameterised at
-        % n_re points (at QuadNodes when given) -- the open analogue of the
+        % Open curves: the FIRST curve, deduplicated and reparameterized at
+        % n_re points (at QuadNodes when given) -- the open analog of the
         % closed default; centered below.  It is used only under 'either';
         % 'given' never aligned open curves.
         if isempty(quad_nodes)
@@ -383,7 +418,7 @@ end
 
 
 function [O, fit] = orthogonal_fit(X, Y)
-%ORTHOGONAL_FIT  Orthogonal Procrustes: the O maximising trace(O'*X'*Y), and
+%ORTHOGONAL_FIT  Orthogonal Procrustes: the O maximizing trace(O'*X'*Y), and
 %   that maximum (the nuclear norm of X'*Y).
 [U, S, V] = svd(X' * Y);
 O = U * V';

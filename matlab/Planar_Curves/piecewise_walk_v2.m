@@ -1,11 +1,11 @@
 function [dGr,dPre] = piecewise_walk_v2(X, P0)
-%PIECEWISE_WALK_V2  Visualise a piecewise geodesic walk between a sequence of shapes.
+%PIECEWISE_WALK_V2  Visualize a piecewise geodesic walk between a sequence of shapes.
 %
 %   [DGR, DPRE] = PIECEWISE_WALK_V2(X, P0) takes a 3-D array X of size
 %   n_re-by-d-by-N (landmarks x dimensions x number of samples) and a
 %   reference matrix P0 (typically a rotation or scaling matrix).  It
 %   computes the Grassmannian distance before and after alignment for each
-%   step and generates a GIF visualising the deformation.
+%   step and generates a GIF visualizing the deformation.
 %
 %   Inputs:
 %     X     - 3-D array of shapes (n_re-by-d-by-N).

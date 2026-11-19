@@ -415,8 +415,9 @@ class TestMMDRun:
     def test_r_equal_to_first_ensemble_size(self, two_group_dir):
         """r == len(ensemble 1) must not confuse the combined view.
 
-        ``T`` is (r, N); testing only ``a1.shape[0] == SST1.N`` read a square
-        ``T`` as row-indexed (N, d) and the assignment blew up. It depends only
+        ``gr_coords`` is (r, N); testing only ``a1.shape[0] == SST1.N`` read a
+        square ``gr_coords`` as row-indexed (N, d) and the assignment blew up.
+        It depends only
         on numbers the user picks, so it was reachable straight from the UI.
         """
         handle = Engine().start_run(_spec(two_group_dir))

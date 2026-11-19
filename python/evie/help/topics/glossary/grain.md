@@ -7,7 +7,7 @@ category = "shape"
 aliases = ["EBSD", "orientation map", "grains"]
 see_also = ["reconstruct_grains", "grain_boundaries", "misorientation_threshold"]
 +++
-An EBSD scan (`.ctf` or `.ang`) records a crystal orientation at each point. Neighbouring points belong to the same grain when their misorientation is below [[misorientation_threshold]]. Each grain's outline is then traced as one closed curve.
+An EBSD scan (`.ctf` or `.ang`) records a crystal orientation at each point. Neighboring points belong to the same grain when their misorientation is below [[misorientation_threshold]]. Each grain's outline is then traced as one closed curve.
 
 After that, **a grain is simply a sample**. Its boundary has the same form as an object boundary from an image, so SRQD, PGA, MMD, clustering and the dashboard all work on grains unchanged.
 

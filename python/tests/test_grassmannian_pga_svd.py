@@ -57,7 +57,7 @@ def test_fallback_matches_the_unrefused_decomposition(monkeypatch):
     # Same directions up to the sign of each singular vector.
     cos = np.diag(ref.U_r.T @ got.U_r)
     np.testing.assert_allclose(np.abs(cos), 1.0, atol=1e-10)
-    np.testing.assert_allclose(got.T, np.sign(cos)[:, None] * ref.T, atol=1e-10)
+    np.testing.assert_allclose(got.gr_coords, np.sign(cos)[:, None] * ref.gr_coords, atol=1e-10)
     np.testing.assert_allclose(got.dist, ref.dist)
 
 

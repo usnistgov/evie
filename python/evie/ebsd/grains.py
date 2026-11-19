@@ -3,12 +3,12 @@ Grain reconstruction by misorientation-threshold connected components.
 
 This mirrors ``calcGrains(ebsd, 'angle', threshold)`` in spirit, not in output:
 the standard is *scientific* equivalence, not MTEX parity.  The algorithm is the
-community definition of a grain -- neighbouring points joined when their
+community definition of a grain -- neighboring points joined when their
 symmetry-reduced misorientation falls below a threshold -- which keeps results
 comparable with everyone else's and has no compactness prior, no seeding and no
 iteration.
 
-Everything is vectorised over the edge list.  Production maps are large; there
+Everything is vectorized over the edge list.  Production maps are large; there
 are no per-pixel Python loops here.
 
 Author: Zach Grey, NIST/ITL/ACMD, zachary.grey@nist.gov
@@ -25,7 +25,7 @@ import numpy as np
 from .io import GRID_HEX, GRID_SQUARE, OrientationMap, _require_orix
 
 # Chunk size for the misorientation reduction.  Each edge is expanded against
-# every symmetry operator (48 for cubic), so a 2M-edge map would materialise
+# every symmetry operator (48 for cubic), so a 2M-edge map would materialize
 # ~100M quaternions at once.  Chunking bounds peak memory without changing a
 # single result.
 _MISO_CHUNK = 200_000
@@ -85,7 +85,7 @@ class GrainMap:
         ``grain_id -> (4,) unit quaternion``, the arithmetic-mean quaternion of
         the grain's points, sign-aligned and renormalised.  This is a cheap
         proxy, not a symmetry-aware Karcher mean on SO(3)/G -- adequate for
-        labelling and display, and explicitly not used for any distance.
+        labeling and display, and explicitly not used for any distance.
     touches_border : dict
         ``grain_id -> bool``, whether the grain touches the map frame.  Mirrors
         the ``keep_border`` tagging on the grayscale path.
@@ -147,10 +147,10 @@ def _symmetry_from_symbol(symbol: str):
 
 
 def _neighbour_edges(shape: Tuple[int, int], grid: str) -> np.ndarray:
-    """Edge list ``(n_edges, 2)`` of flat indices for the pixel neighbour graph.
+    """Edge list ``(n_edges, 2)`` of flat indices for the pixel neighbor graph.
 
-    Square grids use 4-neighbour connectivity; hexagonal grids use the true
-    6-neighbour connectivity of a row-staggered lattice.  Treating a hex scan as
+    Square grids use 4-neighbor connectivity; hexagonal grids use the true
+    6-neighbor connectivity of a row-staggered lattice.  Treating a hex scan as
     square would connect the wrong points and distort every boundary, so the two
     are handled separately rather than approximated by one.
     """
@@ -158,7 +158,7 @@ def _neighbour_edges(shape: Tuple[int, int], grid: str) -> np.ndarray:
     idx = np.arange(n_rows * n_cols).reshape(n_rows, n_cols)
     edges = []
 
-    # Horizontal neighbours exist on both lattices.
+    # Horizontal neighbors exist on both lattices.
     if n_cols > 1:
         edges.append(np.stack([idx[:, :-1].ravel(), idx[:, 1:].ravel()], axis=1))
 
@@ -325,7 +325,7 @@ def _grain_boundary_lengths(grain_id: np.ndarray, grid: str) -> Dict[int, int]:
     """Per-grain count of lattice edges crossing out of the grain.
 
     Used only for the irregularity filter (``grainSize < boundarySize / 2``),
-    which mirrors the MATLAB heuristic for discarding stringy artefacts.
+    which mirrors the MATLAB heuristic for discarding stringy artifacts.
     """
     flat = grain_id.ravel()
     edges = _neighbour_edges(grain_id.shape, grid)
@@ -338,7 +338,7 @@ def _grain_boundary_lengths(grain_id: np.ndarray, grid: str) -> Dict[int, int]:
         lab, cnt = np.unique(side[side > 0], return_counts=True)
         for k, v in zip(lab.tolist(), cnt.tolist()):
             counts[k] = counts.get(k, 0) + v
-    # Points on the map frame have missing neighbours; count those too so a
+    # Points on the map frame have missing neighbors; count those too so a
     # frame-hugging grain is not scored as suspiciously smooth.
     border = np.zeros_like(grain_id, dtype=bool)
     border[0, :] = border[-1, :] = True
@@ -507,13 +507,13 @@ def reconstruct_grains(
 
     Notes
     -----
-    Steps: build the pixel neighbour graph, drop edges touching non-indexed or
+    Steps: build the pixel neighbor graph, drop edges touching non-indexed or
     sub-quality points or crossing a phase boundary, compute the
     symmetry-reduced misorientation on the survivors, cut edges above the
     threshold, take connected components, then filter by size, frame contact and
     irregularity.  With ``two_pass``, the surviving points are re-run once after
     sub-threshold grains are removed, matching the MATLAB
-    "interpolate non-indexed space" behaviour.
+    "interpolate non-indexed space" behavior.
     """
     params = params or EBSDParams()
     valid = _valid_point_mask(omap, params)

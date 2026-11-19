@@ -31,8 +31,8 @@ Figures are written to `examples/_output/`, which is gitignored — they are
 rebuilt on every run, not carried by the repository.
 
 To check the whole thing works rather than just read about it, see
-**[`VERIFYING.md`](VERIFYING.md)** — the test suite, the five cross-surface
-parity gates, and an explicit account of what none of them cover.
+**[`VERIFYING.md`](VERIFYING.md)** — the test suite, the twelve parity
+tests, and an explicit account of what none of them cover.
 
 ---
 
@@ -49,12 +49,12 @@ valid identifier and so cannot begin with a digit.
 | Step | Python | MATLAB / Octave |
 |---|---|---|
 | Import and segment | `01_import_and_segment.py` | `e01_import_and_segment.m` |
-| Arc-length reparameterisation | `02_reparameterize.py` | `e02_reparameterize.m` |
+| Arc-length reparameterization | `02_reparameterize.py` | `e02_reparameterize.m` |
 | SRQD | `03_srqd.py` | `e03_srqd.m` |
 | Grassmannian intrinsic mean | `04_grassmannian_mean.py` | `e04_grassmannian_mean.m` |
 | Log / exp maps | `05_log_exp_maps.py` | `e05_log_exp_maps.m` |
 | Grassmannian PGA and the cut locus | `06_grassmannian_pga.py` | `e06_grassmannian_pga.m` |
-| Visualising the PGA modes | `07_pga_modes.py` | `e07_pga_modes.m` |
+| Visualizing the PGA modes | `07_pga_modes.py` | `e07_pga_modes.m` |
 | SPD PGA | `08_spd_pga.py` | `e08_spd_pga.m` |
 | Reconstruction and RMSE | `09_reconstruction.py` | `e09_reconstruction.m` |
 | Distances and clustering | `10_distances_clusters.py` | `e10_distances_clusters.m` |
@@ -66,7 +66,7 @@ subdirectory per date. Same instrument, same channel, different day, so the
 contrast is physical and the answer genuinely open — which is the honest shape
 of the question this pipeline exists to ask. `data/MPEG7` (20 apples, 20 bats)
 still backs `check_sweep_mask_parity` and contrasts by shape *class*, so it has
-a knowable right answer — but it is fetched rather than shipped (no licence
+a knowable right answer — but it is fetched rather than shipped (no license
 accompanies CE-Shape-1), and `morph` segmentation of those bilevel silhouettes
 is not a showcase worth putting in front of a reader anyway.
 
@@ -80,14 +80,14 @@ is not a showcase worth putting in front of a reader anyway.
 | Scale sweep via mask replay | `06_scale_sweep.py` | `e06_scale_sweep.m` |
 | The gated decision tree | `07_gated_tree.py` | `e07_gated_tree.m` |
 
-**Every step exists on both surfaces: 17 and 17.** The scale sweep reaches the
+**Every step exists in both languages: 17 and 17.** The scale sweep reaches the
 mask cache differently on each — Python passes `mask_out=[]` to `grey_seg`,
 MATLAB takes `import_and_segment`'s optional fourth output — because
 `import_and_segment`'s `preprocess()` is a subfunction there and cannot be
 called from outside, so handing raw `imread` output to `grey_seg` would quietly
-analyse the wrong thing. Same cache, same claim, different door.
+analyze the wrong thing. Same cache, same claim, different door.
 
-**Two findings reproduce on both surfaces independently**, which is the point of
+**Two findings reproduce in both languages independently**, which is the point of
 having twins at all:
 
 - All five leaves of the gated tree, including **FTE**.
@@ -120,7 +120,7 @@ so they measure it rather than asserting it:
   rejects at every larger `r` while reporting ambiguity 0.000 throughout.
 - **`06_scale_sweep`** — mask replay is *bit-identical* to re-segmenting, not an
   approximation. The example checks every point of every curve rather than
-  repeating the claim, on both surfaces, and both measure about the same
+  repeating the claim, in both languages, and both measure about the same
   speedup (≈2.2×) on the same crop. That agreement is the thing to look for —
   not identical seconds.
 - **`07_gated_tree`** — `alpha` is the **total** budget and `gmmd` applies the
@@ -128,32 +128,32 @@ so they measure it rather than asserting it:
   marginal difference below the power of the marginal tests — and reporting it
   as a coupling verdict overclaims.
 
-## Two surface differences you will notice
+## Two differences between the languages you will notice
 
 **`morph_radius` is Python-only.** `grey_seg.m` hard-codes `strel('disk',50)`.
 The Python examples set 20 to keep segmentation near 6 s, so the MATLAB twins
 take longer and produce a different curve count — 172 against 310. The pipeline
-is the same; the knob is not exposed on both surfaces.
+is the same; the knob is not exposed in both languages.
 
 **`Sigma` has a different type.** MATLAB's `Gr_PGA` returns the singular value
 *matrix* straight from `svd`; Python's `PGAResult.Sigma` is already a vector.
 
-**Argument order differs for reparameterisation.** MATLAB is
+**Argument order differs for reparameterization.** MATLAB is
 `planar_reparam(X, n, conds)`; Python is `arc_length_reparam(n_re, X, conds)` —
 the curve and the landmark count are swapped.
 
 **`shapemmd` returns 11 outputs in MATLAB, 9 in Python** (which drops `P0` and
 `L_r`).
 
-**The two surfaces count `data/sun_temporal` differently.** At `min_arc=200`,
+**The two languages count `data/sun_temporal` differently.** At `min_arc=200`,
 MATLAB reports 100 curves for `2026-08-29` and 39 for `2026-08-30`; Python
 reports 117 and 66. Same three frames, same threshold — the gap is
 `morph_radius` again, 20 in the Python examples against the hard-coded 50 in
 `grey_seg.m`, and a 101×101 structuring element erases more small structure.
-Both surfaces print their own counts rather than implying they agree.
+Both languages print their own counts rather than implying they agree.
 
 The same gap erases `data/MPEG7/bats/bat-8.png` outright on the MATLAB side —
-it is 168 pixels tall, smaller than the element — so that surface sees 39
+it is 168 pixels tall, smaller than the element — so MATLAB sees 39
 images there where Python sees 40.
 
 ⚠ **Under Octave, `params.nml_dist = 'squaredeuclidean'` is required** for
@@ -162,9 +162,9 @@ anything touching the MMD kernel. The default is MATLAB's
 fails with `pdist2: missing value in optional name/value paired arguments`
 from several layers down, which is not a hint. `mmd_params.m` sets it.
 
-## Boundary column order — the same on both surfaces, and easy to invert
+## Boundary column order — the same in both languages, and easy to invert
 
-Contour tracers emit `(row, col)`, and **both** surfaces swap to `(x, y)` before
+Contour tracers emit `(row, col)`, and **both** languages swap to `(x, y)` before
 returning: MATLAB in `critEnsemble.m` (line 50, documented in its own header),
 Python in `mask_level_set` / `boundaries_from_masks`. So an overlay is always
 `plot(c(:,1), c(:,2))` / `ax.plot(c[:, 0], c[:, 1])`.

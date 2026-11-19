@@ -2,7 +2,7 @@
 id = "phase"
 kind = "param"
 title = "phase: restrict to one phase"
-short = "Analyse only grains of one crystallographic phase."
+short = "Analyze only grains of one crystallographic phase."
 category = "ebsd"
 see_also = ["grain", "ci_floor"]
 sources = ["SegParams.phase"]

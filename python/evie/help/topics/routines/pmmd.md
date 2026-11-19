@@ -9,7 +9,7 @@ matlab = "pMMD"
 aliases = ["pMMD", "mmdTestBoot"]
 see_also = ["mmd", "test", "alpha", "shuff", "bandwidth", "witness_function"]
 +++
-Given both ensembles' coordinates `T` (undulation) and `S` (scaling), it runs a separate permutation MMD test on each block that [[test]] selects. Each test returns its statistic, p-value, decision and witness values.
+Given both ensembles' coordinates `gr_coords` (undulation) and `spd_coords` (scaling), it runs a separate permutation MMD test on each block that [[test]] selects. Each test returns its statistic, p-value, decision and witness values.
 
 Each test draws its permutations from its own seeded stream: `seed` for the Grassmannian test and `seed + 1` for the SPD test, so the two are calibrated independently. All of a test's permutations are drawn before any is evaluated, so the answer does not depend on which code path computed it.
 

@@ -79,17 +79,18 @@ def test_mmd_reports_every_grid_cell(two_groups):
 
 def test_untested_cells_say_why(two_groups):
     """Two different reasons leave a cell untested, and the line names the
-    right one.  With 12 shapes, max r = 20 in the grid makes shapemmd skip
-    WHOLE columns (even r = 2) -- visible only because each cell is reported.
-    At n_re = 10, r = 20 also exceeds d(n_re - d) = 16 on its own."""
+    right one.  With 12 shapes, r = 20 exceeds the shapes in every column;
+    at n_re = 10 it also exceeds d(n_re - d) = 16, which is named first.
+    r = 2 is tested in both columns: one large r no longer skips a whole
+    column (the owner's launch decision PAR-6, 2026-11-18)."""
     events = _run(RunSpec.create(
         "mmdg2image", str(two_groups), SEG, r_vals=[2, 20], nre_vals=[10, 40],
         shuff=10, test="gr", allow_external=True))
     why = {(c.args["r"], c.args["n_re"]): c.result.get("skipped")
            for c in _calls(events) if c.routine == "pmmd"}
     assert why[(20, 10)] == "r exceeds d(n_re - d)"
-    assert why[(2, 10)].startswith("column skipped")
-    assert why[(2, 40)].startswith("column skipped")
+    assert why[(20, 40)] == "r exceeds the 12 shapes"
+    assert why[(2, 10)] is None and why[(2, 40)] is None          # tested
 
 
 def test_calls_and_run_started_are_plain_json(two_groups):

@@ -17,7 +17,7 @@ a 1x1 grid there is nothing to aggregate, which is why notebook 06 cannot
 produce one.
 
 ⚠ Convention: `rslt = 1` is fail-to-reject (accept), `rslt = 0` is reject.
-Circles mark accept, crosses mark reject, on both surfaces.
+Circles mark accept, crosses mark reject, in both languages.
 
 Run:  python examples/python/mmdg2image/05_decision_landscape.py
 """

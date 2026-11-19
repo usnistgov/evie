@@ -991,7 +991,7 @@ def sweep_ensembles(img_dir, seg_kw, scale, lbl, seg_kw_per_label=None,
 
     The per-scale core of the scale sweep, shared by the interactive
     workflow (``_run_scale_sweep``) and the engine runner's sweep stage so
-    both surfaces stay bit-identical (the ``combine_ensembles`` extraction
+    both languages stay bit-identical (the ``combine_ensembles`` extraction
     pattern).  Sweeps are over common (method-agnostic) parameters only:
     each seg dict keeps its method and method-specific fields, only
     ``scale`` is replaced.

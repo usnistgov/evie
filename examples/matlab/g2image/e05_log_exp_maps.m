@@ -11,7 +11,7 @@ function e05_log_exp_maps()
 %   The property that makes this trustworthy is that the log map is a RADIAL
 %   ISOMETRY: the norm of the tangent vector equals the geodesic distance
 %   exactly, with no approximation. Distance from the mean is therefore an
-%   exact quantity, not a linearisation.
+%   exact quantity, not a linearization.
 %
 %   What is NOT exact is the distance between two points that are both far
 %   from the mean -- the flattening distorts that. Several clustering methods

@@ -4,7 +4,7 @@ function ref = chiral_reference(n_re, n_dense)
 %   REF = CHIRAL_REFERENCE(N_RE) returns the polar curve
 %   r(t) = 1 + 0.55 cos 2t + 0.30 sin(3t + pi/4) at N_RE landmarks uniform in
 %   arc length, as an (N_RE+1)-by-2 matrix whose last row repeats the first
-%   exactly, traced counterclockwise and centred on the mean of the N_RE
+%   exactly, traced counterclockwise and centered on the mean of the N_RE
 %   distinct landmarks.  Pass it to SRQD (4th argument or 'RefShape') for a
 %   reproducible chart.
 %

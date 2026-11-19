@@ -2,7 +2,7 @@
 id = "mapper"
 kind = "term"
 title = "Mapper"
-short = "A graph summarising a point cloud's shape: loops, branches and flares."
+short = "A graph summarizing a point cloud's shape: loops, branches and flares."
 category = "tda"
 aliases = ["Mapper graph", "kmapper"]
 see_also = ["persistence_diagram"]

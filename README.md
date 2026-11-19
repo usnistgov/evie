@@ -8,7 +8,7 @@ tensors and topological data analysis for imaging data.
 | NIST data publication | Ensemble Visualization and Imaging Environment (EVIE), Version 1.0.0 |
 | DOI | <https://doi.org/10.18434/mds2-4376> |
 | Author | Zach Grey, National Institute of Standards and Technology |
-| Organization | Mathematical Modeling and Analysis Group, Applied and Computational Mathematics Division, Information Technology Laboratory, NIST |
+| Organization | Mathematical Analysis and Modeling Group, Applied and Computational Mathematics Division, Information Technology Laboratory, NIST |
 | Contact | Zachary Grey, <zachary.grey@nist.gov> |
 
 `evie` quantifies **shape** and **texture** in collections of curves: the
@@ -19,9 +19,9 @@ Gr(*d*, *n*) for undulation and SPD(*d*) for anisotropic scaling — so that
 "how different are these two populations of shapes?" becomes a question with a
 geometric answer and a statistical test.
 
-The same pipeline exists on two surfaces, **Python** and **MATLAB/Octave**, and
-they are kept in step by cross-language parity gates. Neither is a wrapper
-around the other.
+The same pipeline is implemented twice, in **Python** and in **MATLAB/Octave**.
+Neither is a wrapper around the other, and tests check that the two give the
+same results ("parity tests" below).
 
 This collection is a supplement to, and is documented in:
 
@@ -43,11 +43,18 @@ Requires Python 3.11 or newer. `evie` is **not on PyPI**; install from a clone.
 git clone https://github.com/usnistgov/evie.git
 cd evie
 
-python -m venv .venv
+python3 --version                # must print 3.11 or newer
+python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
+python -m pip install --upgrade pip
 pip install -e "python/"
 ```
+
+If `python3` is older than 3.11, create the environment with a newer one
+(for example `python3.11 -m venv .venv`). Upgrading pip first matters on older
+systems: pip before 25.1 checks the Python version only after downloading
+every other dependency.
 
 Always **quote** the path when adding extras — unquoted `python/[gui]` is a
 glob in zsh and fails before pip runs.
@@ -61,8 +68,8 @@ glob in zsh and fails before pip runs.
 | `[notebooks]` | jupyterlab, nbconvert, … | running the tutorials |
 | `[test]` | pytest, httpx2 | the test suite |
 
-**Licences of the extras.** The extras install other projects' software under
-those projects' own licences; evie contains none of it, and pip fetches it.
+**Licenses of the extras.** The extras install other projects' software under
+those projects' own licenses; evie contains none of it, and pip fetches it.
 Two extras bring in GPL-3.0 code:
 
 - `[ebsd]`: orix is GPL-3.0-or-later.
@@ -71,15 +78,15 @@ Two extras bring in GPL-3.0 code:
   (GPL-3.0). The rest of what evie uses from GUDHI is MIT.
 
 The core install and the other extras are permissive. If you redistribute
-evie together with these packages, for example in a container image, that
-bundle must follow their licences. `python/pyproject.toml` records each
-extra's licences beside it.
+evie together with these packages, for example in a container image, the
+combined distribution must comply with their licenses. `python/pyproject.toml`
+records each extra's licenses beside it.
 
 ```bash
 pip install -e "python/[gui,test]"      # a typical working set
 ```
 
-`pyproject.toml` is the single source of dependency truth; there is no
+`python/pyproject.toml` is the only list of dependencies; there is no
 `requirements.txt`.
 
 ## Quick start
@@ -137,7 +144,7 @@ mmdG2Image
 
 `data/MPEG7` (20 apples, 20 bats) contrasts by shape *class* instead, so its
 answer is knowable — a fast check that the machinery runs. It is **fetched, not
-shipped**: no licence accompanies the CE-Shape-1 benchmark, so this repository
+shipped**: no license accompanies the CE-Shape-1 benchmark, so this repository
 does not redistribute it and the script pulls it from the author's server.
 
 ```bash
@@ -176,8 +183,8 @@ removes that, for the same reason the CI workflows pin actions to a commit SHA.
 Nothing else is loaded — `require.js`, which is for interactive widgets these
 notebooks do not use, is dropped.
 
-Reading offline, the pages and all their figures work; only typeset mathematics
-(a handful of expressions in notebook 06) needs the network.
+Offline, the pages and all their figures still work; only the typeset
+mathematics (a handful of expressions in notebook 06) needs the network.
 
 The `.ipynb` files themselves have their outputs stripped, which keeps the clone
 small and the diffs readable. Run them yourself with `pip install -e
@@ -194,13 +201,13 @@ figure with a different one.
 | [`REVIEWING.md`](REVIEWING.md) | **evaluating evie** — read the tutorials without installing, then run, then check; where the deliberate design decisions are argued |
 | [`docs/rendered/`](docs/rendered/index.html) | the seven notebooks, rendered with figures |
 | [`python/evie/README.md`](python/evie/README.md) | **the detailed user guide** — the terminal UI, the dashboard, EBSD input, workflows, saved results, configuration |
-| [`examples/README.md`](examples/README.md) | **worked examples**, one per processing step of both workflows, on both surfaces |
-| [`examples/VERIFYING.md`](examples/VERIFYING.md) | **how to check this works** — the test suite, the nine cross-surface parity gates, and what they do *not* cover |
+| [`examples/README.md`](examples/README.md) | **worked examples**, one per processing step of both workflows, in both languages |
+| [`examples/VERIFYING.md`](examples/VERIFYING.md) | **how to check this works** — the test suite, the twelve parity tests, and what they do *not* cover |
 | [`docs/modules.md`](docs/modules.md) | per-directory function listings, MATLAB and Python |
 | [`docs/python-components.md`](docs/python-components.md) | the `evie.*` module inventory |
 | [`docs/reparameterization.md`](docs/reparameterization.md) | the closure convention and the O(h⁴) accuracy claim |
 | [`docs/mmd-conventions.md`](docs/mmd-conventions.md) | MMD scaling and p-value conventions |
-| [`matlab/octave_compat/QUICK_START.md`](matlab/octave_compat/QUICK_START.md) | running the MATLAB surface under Octave |
+| [`matlab/octave_compat/QUICK_START.md`](matlab/octave_compat/QUICK_START.md) | running the MATLAB code under Octave |
 | [`SECURITY.md`](SECURITY.md) | the security posture, and how to report a vulnerability |
 
 ## How it works
@@ -211,7 +218,7 @@ EBSD   ─┼─► segmentation ─► SRQD ─► PGA on Gr(d,n) × SPD(d) ─
 curves ─┘                                                       statistics
 ```
 
-**SRQD** reparameterises curves of differing length to a common landmark count
+**SRQD** reparameterizes curves of differing length to a common landmark count
 by arc length, then separates each into a Grassmannian factor (shape) and an
 SPD factor (scale and anisotropy). **PGA** finds the intrinsic mean and
 principal geodesic directions of the resulting ensemble. **MMD** then tests
@@ -235,7 +242,7 @@ both are deliberate and both will surprise you otherwise:
 the closure boundary is not meaningful, so an ensemble mixing the two is
 refused rather than averaged.
 
-**Selecting a rank *r* is a modelling claim.** The reported distance from the
+**Selecting a rank *r* is a modeling claim.** The reported distance from the
 mean is the radius *in the model you chose*, not in the full ambient tangent
 space. Only the cut-locus validity test uses the full-rank distance, because a
 validity test that depended on *r* would be circular.
@@ -252,7 +259,7 @@ validity test that depended on *r* would be circular.
 GIS input has no MATLAB counterpart, deliberately: shapefiles there require a
 proprietary toolbox with no Octave equivalent, and putting a paid dependency on
 the critical path for an input *format* is the wrong trade. Convert to CSV or
-the packed format — both surfaces read those, and a parity gate covers them.
+the packed format — both languages read those, and a parity test covers them.
 
 A caution the reader inherits from geography rather than from us: shape
 analysis on unprojected latitude/longitude measures degrees, which are not an
@@ -272,33 +279,36 @@ pytest python/tests -q
 python python/scripts/engine_parity_check.py    # must print PASS, max|diff|=0.0
 ```
 
-The MATLAB surface has its own gates, runnable from MATLAB or Octave. Each
-prints `PASS` or raises:
+The parity tests run in MATLAB or Octave. Each prints `PASS` or raises an
+error:
 
 ```matlab
 cd matlab;  setup();          % once: paths, and the Octave shims under Octave
 check_reparam_convergence     % O(h^4) rate, and the closure convention
 check_srqd_traversal          % traversal and mirror invariance vs Python
 check_sst_pdist_parity        % chart-free distances vs Python
+check_pooled_sst_parity       % several ensembles in one shared chart vs Python
+check_tpca_cut                % cut-locus removal in two-sample runs
 check_gmmd_parity             % gated MMD vs Python
 check_decision_land_parity    % decision landscapes vs Python
 check_witness_cell_parity     % which test cell a witness belongs to
 check_pmmd_pval               % p-values agree with their decisions
+check_watershed_border        % 'watershed' boundaries vs scikit-image
 check_sweep_mask_parity       % mask replay; skips without data/MPEG7
 check_curve_io_parity         % curve I/O vs Python; needs its fixture first
 ```
 
-The expected values in these gates come from the Python surface, generated by
-the `gen_*_fixture.py` scripts in `python/scripts/`. `check_curve_io_parity`
+Their expected values come from Python, generated by the `gen_*_fixture.py`
+scripts in `python/scripts/`. `check_curve_io_parity`
 is a round trip and needs `gen_curve_io_fixture.py` run first;
 [`examples/VERIFYING.md`](examples/VERIFYING.md) has the three steps. P-values
-are not compared across the two surfaces by default, because the two seed
+are not compared between the two languages by default, because the two seed
 independently; every deterministic quantity is.
 
 ## Data
 
 `data/` ships only small, documented, redistributable datasets. Each directory
-holds a README recording source, licence and required attribution — including
+holds a README recording source, license and required attribution — including
 the directories whose data is fetched rather than committed.
 
 | Dataset | Contents |
@@ -316,7 +326,7 @@ distinction matters:
   (CC BY 4.0) and simply too large to commit; the script echoes the required
   attribution at fetch time.
 - **Terms.** The MPEG-7 CE-Shape-1 silhouettes are tiny, but the benchmark was
-  released with no stated licence and no grant of redistribution — the archive
+  released with no stated license and no grant of redistribution — the archive
   carries no copyright notice and the author's download page no terms. Rather
   than pass them on without a right to, the script fetches them from the origin
   so the copy on your disk comes from the author.
@@ -328,10 +338,10 @@ Issues and pull requests are welcome. CI runs the test suite on Python 3.11 and
 repository is generated from a private development repository, so an accepted
 change is made there and arrives here with the next release.
 
-Please note that this project's Python and MATLAB surfaces are intended to stay
-in parity. A change adding a new Python primitive that replaces a MATLAB one
-should update both, or say explicitly why it does not — `docs/modules.md`
-records the agreed exceptions and their reasoning.
+The Python and MATLAB implementations are meant to stay equivalent. A change
+that adds a Python primitive replacing a MATLAB one should update both, or say
+explicitly why it does not; `docs/modules.md` records the agreed exceptions
+and the reasons for them.
 
 To report a security issue, see [SECURITY.md](SECURITY.md). Please do not open
 a public issue for a vulnerability.
@@ -369,7 +379,7 @@ use and licensing; see
 
 Datasets under `data/` are not covered by the software statement and carry
 their own terms; each dataset directory holds a README recording its source,
-licence and required attribution. [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)
+license and required attribution. [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)
 collects them, with the terms of what the software installs or fetches.
 
 ## Version history
@@ -415,8 +425,8 @@ is in [`CITATION.cff`](CITATION.cff) (Citation File Format 1.2.0).
 above is the full account, and [`docs/`](docs/) holds the conventions the
 numbers depend on.
 
-**Quality assurance.** The automated test suite, the cross-surface parity
-gates and the worked examples are described in
+**Quality assurance.** The automated test suite, the parity tests and the
+worked examples are described in
 [Verifying an install](#verifying-an-install) and
 [`examples/VERIFYING.md`](examples/VERIFYING.md), which also says what they do
 not cover. Every push runs the tests on Python 3.11 and 3.12, and audits the
@@ -426,7 +436,7 @@ dependencies for known advisories.
 
 ## Acknowledgements
 
-Developed in the Mathematical Modeling and Analysis Group of the Applied and
+Developed in the Mathematical Analysis and Modeling Group of the Applied and
 Computational Mathematics Division, Information Technology Laboratory, NIST.
 
 Nicholas Fisher and Andrew Glaws are co-authors of the paper above. Jeanie

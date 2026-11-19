@@ -12,7 +12,7 @@ function e02_joint_chart()
 %   coordinates would not be comparable, and any distance between them would be
 %   meaningless while looking perfectly well-typed.
 %
-%   ⚠ PARITY: this surface returns SIX outputs (SST1, SST2, X0, U_r, P0, L_r);
+%   ⚠ PARITY: MATLAB returns SIX outputs (SST1, SST2, X0, U_r, P0, L_r);
 %   the Python twin returns the same six from sst_tPCA but its shapemmd returns
 %   NINE where this one returns ELEVEN -- P0 and L_r are dropped there.
 %
@@ -35,15 +35,15 @@ function e02_joint_chart()
             mat2str(size(X0)));
     fprintf('  U_r  %-14s ONE tangent basis\n', mat2str(size(U_r)));
     fprintf('  P0   %-14s ONE SPD mean\n', mat2str(size(P0)));
-    fprintf('\n  %-8s T %-12s S %s\n', names{1}, mat2str(size(SST1.T)), ...
-            mat2str(size(SST1.S)));
-    fprintf('  %-8s T %-12s S %s\n', names{2}, mat2str(size(SST2.T)), ...
-            mat2str(size(SST2.S)));
+    fprintf('\n  %-8s gr_coords %-12s spd_coords %s\n', names{1}, ...
+            mat2str(size(SST1.gr_coords)), mat2str(size(SST1.spd_coords)));
+    fprintf('  %-8s gr_coords %-12s spd_coords %s\n', names{2}, ...
+            mat2str(size(SST2.gr_coords)), mat2str(size(SST2.spd_coords)));
     fprintf(['\n  Both halves are expressed in the SAME basis. That is the only\n' ...
              '  reason a distance between them means anything.\n']);
 
-    d1 = sqrt(sum(SST1.T.^2, 1)); s1 = sqrt(sum(SST1.S.^2, 1));
-    d2 = sqrt(sum(SST2.T.^2, 1)); s2 = sqrt(sum(SST2.S.^2, 1));
+    d1 = sqrt(sum(SST1.gr_coords.^2, 1)); s1 = sqrt(sum(SST1.spd_coords.^2, 1));
+    d2 = sqrt(sum(SST2.gr_coords.^2, 1)); s2 = sqrt(sum(SST2.spd_coords.^2, 1));
     fprintf('\n  %-10s %13s %14s\n', '', 'dGr median', 'dSPD median');
     fprintf('  %-10s %13.4f %14.4f\n', names{1}, median(d1), median(s1));
     fprintf('  %-10s %13.4f %14.4f\n', names{2}, median(d2), median(s2));
@@ -55,13 +55,15 @@ function e02_joint_chart()
     subplot(1,2,1); hold on;
     plot(d1, s1, 'o', 'MarkerSize', 4, 'Color', [0.22 0.53 0.90]);
     plot(d2, s2, 'o', 'MarkerSize', 4, 'Color', [0.90 0.40 0.40]);
-    xlabel('||T||  undulation radius'); ylabel('||S||  scaling radius');
+    xlabel('||gr\_coords||  undulation radius'); ylabel('||spd\_coords||  scaling radius');
     title('Both ensembles in the shared chart'); legend(names, 'Location','best');
     grid on;
 
     subplot(1,2,2); hold on;
-    plot(SST1.T(1,:), SST1.T(2,:), 'o', 'MarkerSize', 4, 'Color', [0.22 0.53 0.90]);
-    plot(SST2.T(1,:), SST2.T(2,:), 'o', 'MarkerSize', 4, 'Color', [0.90 0.40 0.40]);
+    plot(SST1.gr_coords(1,:), SST1.gr_coords(2,:), 'o', 'MarkerSize', 4, ...
+         'Color', [0.22 0.53 0.90]);
+    plot(SST2.gr_coords(1,:), SST2.gr_coords(2,:), 'o', 'MarkerSize', 4, ...
+         'Color', [0.90 0.40 0.40]);
     xlabel('PGA mode 1'); ylabel('PGA mode 2');
     title('First two Grassmannian normal coordinates'); grid on;
     print(f, fullfile(S.out_dir, 'matlab_mmd_02_joint_chart.png'), '-dpng');

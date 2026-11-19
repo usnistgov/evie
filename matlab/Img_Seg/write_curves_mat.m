@@ -15,7 +15,7 @@ function write_curves_mat(fpath, curves, closed, labels, meta)
 %   authoritative and overrides what the coordinates look like.
 %
 %   LAYOUT -- the same logical layout as the Python .npz twin, so the two
-%   surfaces describe an ensemble identically:
+%   languages describe an ensemble identically:
 %
 %     format  - char    'evie-curves-1'
 %     xy      - (M x D) every point, concatenated
@@ -27,10 +27,10 @@ function write_curves_mat(fpath, curves, closed, labels, meta)
 %   Offsets are 0-based on disk, matching the Python side exactly; the +1 in
 %   the slice above is the only MATLAB-side adjustment.  Storing 1-based
 %   offsets would make the same file mean different things to the two
-%   surfaces, which is precisely the class of bug parity exists to prevent.
+%   languages, which is precisely the class of bug parity exists to prevent.
 %
 %   Python twin: evie.curve_io.write_curves_npz.  Python reads and writes this
-%   .mat form too (via scipy.io), so an ensemble can cross between surfaces
+%   .mat form too (via scipy.io), so an ensemble can cross between the languages
 %   without conversion.  MATLAB does not read .npz.
 %
 %   See also: read_curves_mat, read_curve_csv, split_by_closure

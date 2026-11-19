@@ -155,8 +155,8 @@ end
 
 % Plot 2D marginals (MATLAB only - gplotmatrix not available in Octave)
 if ~is_octave
-    T = [SST1.T SST2.T];
-    S = [SST1.S SST2.S];
+    T = [SST1.gr_coords SST2.gr_coords];
+    S = [SST1.spd_coords SST2.spd_coords];
     group1 = cat(1,repcell(lbl{1},N1,1),repcell(lbl{2},N2,1));
     figure; gplotmatrix(T(1:min(10,size(T,1)),:)',[],group1);
     figure; gplotmatrix(S(1:3,:)',[],group1);

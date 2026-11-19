@@ -51,6 +51,7 @@ params.alpha      = 0.01;               % significance level
 params.version    = 'custom';           % MMD test version: 'custom' or 'matlab'
 params.stnd       = false;              % standardize normal coordinates?
 params.test       = 'both';               % test type: 'gr', 'spd', or 'both'
+params.cut        = false;              % drop shapes past pi/4 from the pooled ensembles (see sst_tPCA)
 
 % Octave does not have the default 'fastsquaredeuclidean'
 if is_octave
@@ -59,7 +60,7 @@ end
 
 %% Segmentation parameters
 img_params.type    = 'morph';   % segmentation method (see grey_seg)
-% min_arc = 5 is the default on both surfaces: small, so nothing is discarded
+% min_arc = 5 is the default in both languages: small, so nothing is discarded
 % before you have seen it.  On 2048^2 solar frames that keeps many short
 % contours alongside the coronal-hole and active-region boundaries; raise it
 % (e.g. 200, as examples/matlab/temporal_params.m does) to compare only the
@@ -105,7 +106,7 @@ nre_vals = 500;
 %
 % MPEG7 (apples vs bats) contrasts by shape CLASS instead, so the answer is
 % knowable -- useful as a fast check that the machinery runs.  It is fetched
-% rather than shipped (./scripts/fetch_mpeg7.sh): no licence accompanies
+% rather than shipped (./scripts/fetch_mpeg7.sh): no license accompanies
 % CE-Shape-1, so we do not redistribute it.  It needs two settings changed,
 % and each one matters:
 %     img_params.type = 'mask'; img_params.keep_border = true;
@@ -186,7 +187,7 @@ for scl = scales
     % groups are used only when exactly two exist, and anything ambiguous is an
     % error rather than a silent pick.  The previous grp{1}/grp{2} discarded any
     % further groups without a word and -- because loose top-level images are
-    % labelled 'root' when subfolders exist -- turned a single-subfolder
+    % labeled 'root' when subfolders exist -- turned a single-subfolder
     % directory into a two-sample test of subfolder-vs-root.
     grp = unique(labels, 'stable');
     if numel(grp) < 2
@@ -314,7 +315,7 @@ end
 %  needs the raw grids.)
 
 % =========================================================================
-%  Smoothing-study visualisations  (active only when length(scales) > 1)
+%  Smoothing-study visualizations  (active only when length(scales) > 1)
 % =========================================================================
 n_lvl = 1; Nr = length(r_vals); Nn = length(nre_vals);
 
@@ -350,7 +351,7 @@ if length(scales) > 1
     MMD_min  = MMD_mean; MMD_max = MMD_mean;
 
     for i = 1:length(scales)
-        % 'all' flag unavailable in Octave – use (:) linearisation
+        % 'all' flag unavailable in Octave – use (:) linearization
         tst_MMD = MMD(:,:,tst,i);
         MMD_mean(i) = mean(tst_MMD(:));
         MMD_min(i)  = min(tst_MMD(:));

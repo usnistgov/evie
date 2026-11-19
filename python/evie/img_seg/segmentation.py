@@ -780,10 +780,9 @@ def _segment(img: np.ndarray, img_f: np.ndarray, params: SegParams) -> np.ndarra
         BW = segmentation.find_boundaries(labels, mode='thick')
         return BW
 
-    # -- SLIC superpixels (replaces MATLAB 'super') --
-    # Raw SLIC produces spatially regular tiles; merge similar neighbours
-    # via a Region Adjacency Graph so boundaries follow intensity edges
-    # (mirrors MATLAB's adaptive superpixels behaviour).
+    # -- SLIC superpixels (Python-only for now; see docs/modules.md) --
+    # Raw SLIC produces spatially regular tiles; merge similar neighbors
+    # via a Region Adjacency Graph so boundaries follow intensity edges.
     if seg == 'slic':
         try:
             from skimage.graph import rag_mean_color, cut_threshold
@@ -797,7 +796,7 @@ def _segment(img: np.ndarray, img_f: np.ndarray, params: SegParams) -> np.ndarra
             channel_axis=None,  # grayscale
             start_label=0,
         )
-        # Build RAG on mean intensity and merge similar neighbours
+        # Build RAG on mean intensity and merge similar neighbors
         rag = rag_mean_color(img_f, labels)
         labels = cut_threshold(labels, rag, thresh=params.slic_rag_thresh)
         labels = _maybe_clear_border(labels, params)

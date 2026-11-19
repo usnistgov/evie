@@ -131,7 +131,7 @@ def segmented(img_dir: Path | None = None, **overrides: Any):
 
 
 def srqd_result(bnd=None, *, n_re: int | None = None):
-    """Stage 2 — SRQD, the standardisation that makes curves comparable.
+    """Stage 2 — SRQD, the standardization that makes curves comparable.
 
     ``ref_shp`` is left at its default, so the reference is the **first curve of
     the ensemble**. That is deterministic but order-dependent: the same shapes
@@ -201,7 +201,7 @@ def mmd_ensembles(img_dir: Path | None = None, **overrides: Any):
 
 
 def product_distances(T: np.ndarray, S: np.ndarray):
-    """Stage 5 — the two radii and their normalised product distance.
+    """Stage 5 — the two radii and their normalized product distance.
 
     ``dGr = ‖T‖`` is the **rank-r model radius**, by design: choosing ``r`` *is*
     the claim that the retained modes carry the structure. It is not the same

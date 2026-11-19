@@ -8,7 +8,7 @@ function e03_srqd()
 %     b      translation   -- where the shape is
 %     R      rotation      -- how it is oriented
 %     P      2x2 SPD       -- its size and anisotropic scaling
-%     Xstnd  standardised  -- its undulation, with the other three divided out
+%     Xstnd  standardized  -- its undulation, with the other three divided out
 %
 %   The rotation is a SEPARATE factor, not folded into P: P is symmetric
 %   positive-definite and carries only stretch. That is why sst_approx has to
@@ -24,9 +24,9 @@ function e03_srqd()
     fprintf('\n%s\ng2image/e03  SRQD\n%s\n', repmat('=',1,72), repmat('=',1,72));
     fprintf('input : %d curves of varying length\n', numel(S.bnd));
     fprintf('n_re  : %d landmarks each\n\n', S.n_re);
-    fprintf('  Xre    %-16s reparameterised, still physical\n', ...
+    fprintf('  Xre    %-16s reparameterized, still physical\n', ...
             mat2str(size(SST.Xre)));
-    fprintf('  Xstnd  %-16s standardised (the Grassmannian part)\n', ...
+    fprintf('  Xstnd  %-16s standardized (the Grassmannian part)\n', ...
             mat2str(size(SST.Xstnd)));
     fprintf('  P      %-16s 2x2 SPD scaling per shape\n', mat2str(size(SST.P)));
     fprintf('  R      %-16s rotation per shape\n', mat2str(size(S.R)));
@@ -45,7 +45,7 @@ function e03_srqd()
     end
     fprintf('\nXre = Xstnd*P*R'' + b   worst error over all %d shapes: %.2e\n', ...
             N, max(errs));
-    fprintf('  The factorisation is exact -- it loses nothing, it only sorts.\n');
+    fprintf('  The factorization is exact -- it loses nothing, it only sorts.\n');
     fprintf('\ndrop the R'' and the error becomes image-scale:\n');
     fprintf('  median %.1f   worst %.1f pixels\n', median(no_rot), max(no_rot));
     fprintf('  shape 1 is the Procrustes reference, so R = I there and its\n');
@@ -72,7 +72,7 @@ function e03_srqd()
         subplot(2, 5, 5 + j);
         plot(SST.Xstnd(:,1,idx(j)), SST.Xstnd(:,2,idx(j)), ...
              'Color', [0.43 0.64 0.38]);
-        axis equal off; title('standardised');
+        axis equal off; title('standardized');
     end
     print(f, fullfile(S.out_dir, 'matlab_g2image_03_srqd.png'), '-dpng');
     close(f);

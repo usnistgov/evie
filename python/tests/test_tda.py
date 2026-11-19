@@ -23,7 +23,7 @@ def _circle_cloud(n: int = 80, noise: float = 0.05) -> np.ndarray:
 
 
 def _disk_scalar(size: int = 30) -> np.ndarray:
-    """2-D scalar field: distance from the centre of a square grid."""
+    """2-D scalar field: distance from the center of a square grid."""
     yy, xx = np.ogrid[:size, :size]
     centre = size / 2
     return np.sqrt((xx - centre) ** 2 + (yy - centre) ** 2)

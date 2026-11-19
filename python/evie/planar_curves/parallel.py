@@ -53,7 +53,7 @@ _MULTIPROCESS_THRESHOLD_N: int = _BUNDLED_DEFAULT_THRESHOLD
 # the flag is already ``True`` and the lazy load is a no-op.  Standalone
 # scripts (``evie-mmd-g2image`` and the like) that bypass
 # EVIE's app startup hit the lazy path on their first SRQD call so the
-# override is honoured uniformly.
+# override is honored uniformly.
 _threshold_autoloaded = False
 
 
@@ -132,7 +132,7 @@ def select_backend(
         Ensemble size that the caller will dispatch.  When supplied under
         ``preferred='auto'``, multiprocess is only chosen once
         ``n_curves >= _MULTIPROCESS_THRESHOLD_N``.  Default ``None`` keeps the
-        legacy "always multiprocess when n_jobs > 1" behaviour for callers
+        legacy "always multiprocess when n_jobs > 1" behavior for callers
         that don't pass the ensemble size.
 
     Returns
@@ -156,7 +156,7 @@ def select_backend(
     elif n_jobs <= 0:
         n_jobs = 1
 
-    # Honour any ``.evierc [performance] srqd_mp_threshold`` override before
+    # Honor any ``.evierc [performance] srqd_mp_threshold`` override before
     # we read the threshold below.  No-op after the first call per process.
     _ensure_threshold_loaded()
 

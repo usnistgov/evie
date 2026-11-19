@@ -38,7 +38,7 @@ that later, once there is real segment output to judge it against.
 
 The ensemble is mixed, and not only when combined with grains
 --------------------------------------------------------------
-A grain enclosed entirely by one neighbour -- an island -- has a boundary loop
+A grain enclosed entirely by one neighbor -- an island -- has a boundary loop
 with **no triple point on it**. That segment is closed. So even the segment set
 on its own contains both open and closed curves, and any consumer has to handle
 per-curve closure rather than assuming one flag for the ensemble.
@@ -86,7 +86,7 @@ class TriplePoints:
     def n_quadruple(self) -> int:
         """Junctions of order >= 4.
 
-        On a square lattice these are usually a **discretisation artifact**: two
+        On a square lattice these are usually a **discretization artifact**: two
         triple points closer together than one scan step collapse onto a shared
         corner. Genuine quadruple junctions are thermodynamically unstable in
         most polycrystals, so a large count here means the scan is
@@ -192,7 +192,7 @@ def fill_background(
         if not target.any():
             return grain_id
 
-    # Nearest *labelled* pixel for every pixel we intend to fill.
+    # Nearest *labeled* pixel for every pixel we intend to fill.
     _, idx = ndimage.distance_transform_edt(bg, return_indices=True)
     nearest = grain_id[tuple(idx)]
     out = grain_id.copy()
@@ -323,7 +323,7 @@ def boundary_segments(
 
     Each returned curve is the wall between exactly two grains, running from
     one junction to the next. Island loops -- a grain fully enclosed by a
-    single neighbour, so its boundary carries no junction -- come back
+    single neighbor, so its boundary carries no junction -- come back
     **closed**, which is why ``SegmentSet.closed`` is per curve.
 
     Parameters
@@ -459,7 +459,7 @@ def boundary_segments(
             endpoints.append((start_k, end_k))
 
     # ---- closed segments: whatever is left forms island loops ------------
-    # A grain enclosed by a single neighbour has no junction on its boundary,
+    # A grain enclosed by a single neighbor has no junction on its boundary,
     # so the walk above never reaches those edges.
     for kind, used, arr in (("v", v_used, vedge), ("h", h_used, hedge)):
         rem_i, rem_j = np.nonzero(arr & ~used)

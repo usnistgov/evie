@@ -9,13 +9,13 @@ separately, each ensemble gets
     closed curves, its seam, so the ensembles sit in different charts;
   * its own Karcher means ``X0`` / ``P0`` and PGA bases, so a distance is
     "how unusual for THIS ensemble";
-  * its own max-normalisation of ``dProd``, so ``dProd = 0.5`` means half of
+  * its own max-normalization of ``dProd``, so ``dProd = 0.5`` means half of
     this ensemble's largest distance, not a fixed amount of shape difference.
 
 :func:`pooled_sst` removes all three: one reference shape for every curve,
 one mean and one PGA basis on each factor, computed from the pooled samples,
-and one normalisation.  It is :func:`evie.mmd.sst_tPCA`'s two-ensemble
-construction generalised to any number of ensembles and without the MMD
+and one normalization.  It is :func:`evie.mmd.sst_tPCA`'s two-ensemble
+construction generalized to any number of ensembles and without the MMD
 parameters.
 
 Author: Zach Grey, NIST/ITL/ACMD, zachary.grey@nist.gov
@@ -49,15 +49,15 @@ class PooledSST:
         default, the pool's first curve).
     X0, P0 : ndarray
         Pooled Grassmannian and SPD intrinsic means.
-    T : ndarray, shape (r, N)
-        Grassmannian PGA coordinates in the pooled basis.
-    S : ndarray, shape (d(d+1)/2, N)
+    gr_coords : ndarray, shape (r, N)
+        Grassmannian normal coordinates in the pooled basis.
+    spd_coords : ndarray, shape (d(d+1)/2, N)
         SPD normal coordinates at ``P0`` (full rank).
     dist : ndarray, shape (N,)
         Full geodesic distance of each shape from ``X0`` (``PGAResult.dist``):
         the quantity to check against the convexity radius pi/4.
     dGr, dSPD : ndarray, shape (N,)
-        ``||T||`` and ``||S||``: radii in the retained models.
+        ``||gr_coords||`` and ``||spd_coords||``: radii in the retained models.
     dProd : ndarray, shape (N,)
         ``sqrt((dGr / max dGr)^2 + (dSPD / max dSPD)^2)`` with both maxima taken
         over the POOL, so one value means the same thing in every ensemble.
@@ -67,8 +67,8 @@ class PooledSST:
     ref_shape: Optional[np.ndarray]
     X0: np.ndarray
     P0: np.ndarray
-    T: np.ndarray
-    S: np.ndarray
+    gr_coords: np.ndarray
+    spd_coords: np.ndarray
     dist: np.ndarray
     dGr: np.ndarray
     dSPD: np.ndarray
@@ -97,7 +97,7 @@ def pooled_sst(
     ensembles : sequence of sequences of ndarray
         Each element is one ensemble's curves, as ``srqd`` takes them.
     n_re : int
-        Landmarks per curve after reparameterisation.
+        Landmarks per curve after reparameterization.
     r : int
         Grassmannian PGA rank (capped at what the pooled data supports).
     stype : {'periodic', 'natural', 'clamped'}
@@ -143,7 +143,7 @@ def pooled_sst(
     if ref_shape is not None:
         ref_shape = np.asarray(ref_shape, dtype=float)
     elif stype == 'periodic':
-        # Same construction as sst_tPCA: the first curve, reparameterised at
+        # Same construction as sst_tPCA: the first curve, reparameterized at
         # n_re + 1 points and centered.
         ref_re, _, _, _ = arc_length_reparam(n_re + 1, curves[0], stype)
         C = np.eye(n_re + 1) - np.ones((n_re + 1, n_re + 1)) / (n_re + 1)
@@ -158,13 +158,14 @@ def pooled_sst(
     P0 = SPD_intrinsicmean(res.P, verbose=verbose)
     spd = SPD_PGA(P0, res.P, d * (d + 1) // 2, verbose=verbose)
 
-    dGr = np.sqrt(np.sum(gr.T ** 2, axis=0))
-    dSPD = np.sqrt(np.sum(spd.T ** 2, axis=0))
+    dGr = np.sqrt(np.sum(gr.gr_coords ** 2, axis=0))
+    dSPD = np.sqrt(np.sum(spd.spd_coords ** 2, axis=0))
     dProd = np.sqrt((dGr / max(float(np.max(dGr)), 1e-12)) ** 2
                     + (dSPD / max(float(np.max(dSPD)), 1e-12)) ** 2)
 
     return PooledSST(
         srqd=res, group=group, ref_shape=ref_shape,
-        X0=X0, P0=P0, T=gr.T, S=spd.T, dist=gr.dist,
+        X0=X0, P0=P0, gr_coords=gr.gr_coords, spd_coords=spd.spd_coords,
+        dist=gr.dist,
         dGr=dGr, dSPD=dSPD, dProd=dProd,
     )

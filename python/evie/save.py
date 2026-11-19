@@ -12,7 +12,7 @@ from rich.prompt import Confirm, Prompt
 
 _SST_FIELDS = [
     "Xre", "Xstnd", "P", "b", "evals",
-    "T", "S", "dGr", "dSPD", "dProd", "Xapprx", "labels",
+    "gr_coords", "spd_coords", "dGr", "dSPD", "dProd", "Xapprx", "labels",
     "touches_border", "frame_frac",
 ]
 

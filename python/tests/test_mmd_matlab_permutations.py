@@ -147,7 +147,7 @@ def test_shapemmd_passes_the_stream_and_can_return_matlabs_tthresh():
     _, _, tth, SST1, SST2, *_ = shapemmd([4], [24], X1, X2, params,
                                          ref_shape=chiral_reference,
                                          tthresh='thresh')
-    ref = pmmd(SST1.T[:4], SST1.S, SST2.T[:4], SST2.S, shuff=40,
+    ref = pmmd(SST1.gr_coords[:4], SST1.spd_coords, SST2.gr_coords[:4], SST2.spd_coords, shuff=40,
                permutations='matlab', verbose=False)
     assert tth[0, 0, 0] == ref['gr'].thresh
     assert tth[0, 0, 1] == ref['spd'].thresh

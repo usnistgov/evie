@@ -21,7 +21,7 @@ function [MMD, rslt, tThresh, SST1, SST2, X0, U_r, P0, L_r, wit1, wit2, pVal] = 
 %                  .shuff     - Number of bootstrap permutations.
 %                  .alpha     - Significance level.
 %                  .version   - 'custom' or 'matlab'.
-%                  .stnd      - Standardise coordinates (logical).
+%                  .stnd      - Standardize coordinates (logical).
 %                  .test      - Which sub-test to run ('gr', 'spd',
 %                               or omit for both).
 %                  .i_PGA     - Optional logical vector selecting which
@@ -109,18 +109,25 @@ for n_re = nre_vals
     i_r = 1;
     % Gr(d, n_re) horizontal-space dimension caps the number of PGA modes.
     r_cap = d*(n_re - d);
-    % check feasibility
-    if (min([r_cap, max(r_vals)]) <= N1+N2)
+    N = N1 + N2;
+    % One PGA per column, sized for the largest r the column can serve: r may
+    % exceed neither d(n_re - d) nor the N shapes.  Cells above either limit
+    % are skipped one by one below and the rest are tested; the leading PGA
+    % directions do not depend on how many are computed, so a tested cell
+    % gets the answer it would get with no larger r in the grid.  (Until
+    % 2026-11-18 one r above N skipped the whole column, small r included.)
+    % Mirrors evie/mmd/shapemmd.py.
+    if any(r_vals <= min(r_cap, N))
         % Learn fixed product submanifold once
-        [SST1, SST2, X0, U_r, P0, L_r] = sst_tPCA(min([r_cap, max(r_vals)]), ...
+        [SST1, SST2, X0, U_r, P0, L_r] = sst_tPCA(min([r_cap, max(r_vals), N]), ...
                                                   n_re, X1, X2, params, stype);
         for r = r_vals
             if show_bar
                 waitbar((i-1)/(length(r_vals)*length(nre_vals)), hWaitbar, ...
                         sprintf('Calculating r = %d, n = %d',r,n_re))
             end
-                % check dimensionality constraint
-                if r <= r_cap
+                % check the dimension and sample-size limits
+                if r <= r_cap && r <= N
                     disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
                     disp(['                         (r = ',num2str(r), ', n = ',num2str(n_re),')'])
                     disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
@@ -128,11 +135,16 @@ for n_re = nre_vals
                     % run hypothesis test
                     [rslt(i_r,i_nre,:), MMD(i_r,i_nre,:), tThresh(i_r,i_nre,:), wit1, wit2, ...
                      pVal(i_r,i_nre,:)] = ...
-                            pMMD(SST1.T(1:r, :), SST1.S, SST2.T(1:r, :), SST2.S, params);
+                            pMMD(SST1.gr_coords(1:min(r, end), :), SST1.spd_coords, ...
+                                 SST2.gr_coords(1:min(r, end), :), SST2.spd_coords, params);
 
                 else
                     disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
-                    disp(['SKIPPING CASE!     (r = ',num2str(r), ') > (d*(n-d) = ',num2str(r_cap),')'])
+                    if r > r_cap
+                        disp(['SKIPPING CASE!     (r = ',num2str(r), ') > (d*(n-d) = ',num2str(r_cap),')'])
+                    else
+                        disp(['SKIPPING CASE!     (r = ',num2str(r), ') > (N = ',num2str(N),')'])
+                    end
                     disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
                     MMD(i_r,i_nre,:) = NaN;
                     tThresh(i_r,i_nre,:) = NaN;
@@ -145,7 +157,7 @@ for n_re = nre_vals
         end
     else
         disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
-        disp(['INSUFFICIENT SAMPLE SIZE!     (min(d*(n-d), r) = ',num2str(min([r_cap, max(r_vals)])), ') > (N = ',num2str(N1+N2),')'])
+        disp(['SKIPPING n = ',num2str(n_re),': no r in the grid is at most min(d*(n-d), N) = ',num2str(min(r_cap, N))])
         disp('%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%')
         MMD(i_r,i_nre,:) = NaN;
         tThresh(i_r,i_nre,:) = NaN;

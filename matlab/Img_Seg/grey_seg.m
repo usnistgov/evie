@@ -21,7 +21,6 @@ function [bnd, diff_x, diff_y, BW] = grey_seg(img, img_params)
 %                    .type    - String specifying the segmentation method:
 %                                 'morph'      - Morphological top-hat + erosion.
 %                                 'watershed'  - Watershed on the complement.
-%                                 'super'      - Superpixel segmentation.
 %                                 'mask'       - Direct mask input (no processing).
 %                                 'adapt'      - Adaptive thresholding.
 %                                 'edge'       - Canny edge detection.
@@ -53,7 +52,7 @@ diff_x = 0; diff_y = 0;
 
 % keep_border (default false): when true, shapes touching the image frame are
 % retained (clear_border is skipped) and closed frame-hugging via a 1-px pad
-% before tracing.  Default false keeps the historical behaviour bit-identical.
+% before tracing.  Default false keeps the historical behavior bit-identical.
 keep_border = isfield(img_params,'keep_border') && img_params.keep_border;
 
 % Empty counts as "no crop", not as a crop of nothing: the field being
@@ -85,14 +84,10 @@ if strcmpi(img_params.type,'morph')
 elseif strcmpi(img_params.type, 'watershed')
     gimg = imcomplement(img);
     L = watershed(gimg);
-    BW = boundarymask(L);
-    if ~keep_border; BW = imclearborder(BW); end
-
-elseif strcmpi(img_params.type, 'super')
-    L = superpixels(img, img_params.pixel_n);
-    BW = boundarymask(L);
-    BW = bwboundaries(BW); 
-    if ~keep_border; BW = imclearborder(BW); end
+    % Clear the border-touching REGIONS first, then draw their boundaries,
+    % as Python does.  imclearborder on the boundary mask removed the whole
+    % boundary network, which always touches the frame: no shapes at all.
+    BW = label_boundaries(L, keep_border);
 
 % if reading a mask, assign data without morphology
 elseif strcmpi(img_params.type,'mask')
@@ -117,13 +112,15 @@ elseif strcmpi(img_params.type,'edge')
 else
     % 'TF' (l1 trend-filtering) was removed 2026-08-30.  It wrapped verbatim
     % third-party code (Stanford l1_trend_filtering v0.7, Koh/Kim/Boyd 2007)
-    % carrying no copyright or licence notice, had exactly one caller and no
-    % Python twin.  Naming the valid types here means an old script asking for
-    % 'TF' gets this message rather than an undefined-variable error ten lines
-    % further down -- which is what any unrecognized type used to produce.
+    % carrying no copyright or license notice, had exactly one caller and no
+    % Python twin.  'super' was removed 2026-11-18: it never worked (its mask
+    % became a cell array the steps below cannot take) and needed an
+    % undocumented pixel_n.  Naming the valid types here means an old script
+    % asking for either gets this message rather than an undefined-variable
+    % error further down.
     error('grey_seg:unknownType', ...
           ['Unrecognized img_params.type ''%s''.  Valid types are: ' ...
-           'morph, watershed, super, mask, adapt, edge.'], img_params.type);
+           'morph, watershed, mask, adapt, edge.'], img_params.type);
 end
 
 % Border handling: when keep_border, pad the mask with a 1-px background ring

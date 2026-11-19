@@ -7807,7 +7807,7 @@ Jeanie Schreiber (unpublished).</p>
 <h2 id="What-the-method-does">What the method does<a class="anchor-link" href="#What-the-method-does">¶</a></h2><p>Given an EBSD grain microstructure:</p>
 <ol>
 <li><strong>SST analysis</strong> — compute product-manifold shape distances <code>dProd</code> for
-every grain (normalised combination of Grassmannian and SPD distances).</li>
+every grain (normalized combination of Grassmannian and SPD distances).</li>
 <li><strong>Sublevel sweep</strong> — at each threshold <code>lvl</code>, take the grain centroids
 where <code>dProd ≤ lvl</code>.  This selects grains that are <em>close to the
 population mean shape</em>.</li>
@@ -7994,8 +7994,8 @@ components — the same algorithm MTEX <code>calcGrains</code> uses.</p>
 <h2 id="Step-2-%E2%80%94-Compute-grain-centroids">Step 2 — Compute grain centroids<a class="anchor-link" href="#Step-2-%E2%80%94-Compute-grain-centroids">¶</a></h2><p>The bifiltration operates on grain <em>centroids</em> — one (x, y) coordinate
 per grain.  We compute them from the boundary curves using the polygon
 centroid formula (same as the MATLAB code's <code>polyshape/centroid</code>).</p>
-<p><strong>Note:</strong> Centroids are in physical units (micrometres for <code>.ctf</code> data).
-The Rips radius ε is therefore also in micrometres — keep that in mind
+<p><strong>Note:</strong> Centroids are in physical units (micrometers for <code>.ctf</code> data).
+The Rips radius ε is therefore also in micrometers — keep that in mind
 when interpreting the surface.</p>
 <p><strong>Why fewer curves than grains?</strong> <code>grain_boundaries</code> drops grains whose
 extracted boundary is shorter than <code>min_arc</code> or degenerate, so the curve
@@ -8082,7 +8082,7 @@ y: 31 – 4048 µm
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="Step-3-%E2%80%94-SST-shape-analysis:-compute-dProd">Step 3 — SST shape analysis: compute dProd<a class="anchor-link" href="#Step-3-%E2%80%94-SST-shape-analysis:-compute-dProd">¶</a></h2><p>We run the full SST pipeline (SRQD → Grassmannian PGA → SPD PGA) on the
-grain boundary curves to get <code>dProd</code> — the normalised product-manifold
+grain boundary curves to get <code>dProd</code> — the normalized product-manifold
 shape distance for each grain from the population mean shape.</p>
 <p><strong>About dProd:</strong><br/>
 <code>dProd[i] = sqrt( (dGr[i]/max(dGr))² + (dSPD[i]/max(dSPD))² )</code></p>
@@ -8111,7 +8111,7 @@ directly, not <code>shapemmd</code> (which requires two ensembles).</p>
 <span class="n">n_re</span> <span class="o">=</span> <span class="mi">500</span>  <span class="c1"># landmarks per curve</span>
 <span class="n">stype</span> <span class="o">=</span> <span class="s1">'periodic'</span>
 
-<span class="c1"># Reparametrise and standardise curves via SRQD</span>
+<span class="c1"># Reparametrize and standardize curves via SRQD</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Running SRQD on </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">boundaries</span><span class="p">)</span><span class="si">}</span><span class="s2"> curves (n_re=</span><span class="si">{</span><span class="n">n_re</span><span class="si">}</span><span class="s2">)..."</span><span class="p">)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">srqd</span><span class="p">(</span><span class="n">boundaries</span><span class="p">,</span> <span class="n">n_re</span><span class="p">,</span> <span class="n">stype</span><span class="p">,</span> <span class="n">ref_shp</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
@@ -8195,7 +8195,7 @@ SRQD: Processing 1337 curves with backend='multiprocess', n_jobs=32
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Computing Gr PGA (r=</span><span class="si">{</span><span class="n">r</span><span class="si">}</span><span class="s2">)..."</span><span class="p">)</span>
 <span class="n">gr_pga</span> <span class="o">=</span> <span class="n">Gr_PGA</span><span class="p">(</span><span class="n">X0</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">Xstnd</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">T</span> <span class="o">=</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">T</span>          <span class="c1"># (r, N) Grassmannian normal coordinates</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">gr_pga</span><span class="o">.</span><span class="n">gr_coords</span>          <span class="c1"># (r, N) Grassmannian normal coordinates</span>
 <span class="n">dGr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">T</span><span class="p">[:</span><span class="n">r</span><span class="p">,</span> <span class="p">:]</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>  <span class="c1"># (N,)</span>
 
 <span class="c1"># SPD PGA  (d=2 planar curves → SPD(2), 3-dim tangent vectors)</span>
@@ -8205,10 +8205,10 @@ SRQD: Processing 1337 curves with backend='multiprocess', n_jobs=32
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Computing SPD PGA..."</span><span class="p">)</span>
 <span class="n">spd_dim</span> <span class="o">=</span> <span class="mi">3</span>  <span class="c1"># d*(d+1)/2 for d=2</span>
 <span class="n">spd_pga</span> <span class="o">=</span> <span class="n">SPD_PGA</span><span class="p">(</span><span class="n">P0</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">P</span><span class="p">,</span> <span class="n">spd_dim</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">S</span> <span class="o">=</span> <span class="n">spd_pga</span><span class="o">.</span><span class="n">T</span>         <span class="c1"># (3, N) SPD normal coordinates</span>
+<span class="n">S</span> <span class="o">=</span> <span class="n">spd_pga</span><span class="o">.</span><span class="n">spd_coords</span>         <span class="c1"># (3, N) SPD normal coordinates</span>
 <span class="n">dSPD</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">S</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>  <span class="c1"># (N,)</span>
 
-<span class="c1"># Normalised product distance</span>
+<span class="c1"># Normalized product distance</span>
 <span class="n">dGr_max</span>  <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">dGr</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="mf">1e-12</span><span class="p">)</span>
 <span class="n">dSPD_max</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">dSPD</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="mf">1e-12</span><span class="p">)</span>
 <span class="n">dProd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">dGr</span> <span class="o">/</span> <span class="n">dGr_max</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">dSPD</span> <span class="o">/</span> <span class="n">dSPD_max</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
@@ -8545,7 +8545,7 @@ Grid points affected: 109 of 600
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="Step-7-%E2%80%94-Per-sublevel-persistence-diagrams">Step 7 — Per-sublevel persistence diagrams<a class="anchor-link" href="#Step-7-%E2%80%94-Per-sublevel-persistence-diagrams">¶</a></h2><p>The <code>intervals</code> stored in <code>BifiltrationResult</code> can be passed directly to
-<code>gudhi.plot_persistence_diagram</code> or visualised manually.  Here we show the
+<code>gudhi.plot_persistence_diagram</code> or visualized manually.  Here we show the
 H₁ diagrams for the first, middle, and last sublevel.</p>
 </div>
 </div>
@@ -8615,7 +8615,7 @@ overlaid on the active grains at a chosen <code>(ε, lvl)</code> pair.</p>
 <li><strong>Early sublevel</strong> (few grains, spatially clustered): low and high ε</li>
 <li><strong>Late sublevel</strong> (most grains included): low and high ε</li>
 </ul>
-<p>Active grain centroids are shown in colour; edges connect centroids within
+<p>Active grain centroids are shown in color; edges connect centroids within
 the Rips radius.  The β₁ count at each panel is annotated.</p>
 </div>
 </div>

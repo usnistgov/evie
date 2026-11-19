@@ -22,7 +22,7 @@ For each sublevel i:
   1. Select centroids where dProd <= lvls[i].
   2. Compute Vietoris-Rips persistence on those centroids (gudhi, dim=1).
   3. Extract H₁ intervals (birth, death), KEEPING right-infinite bars.
-  4. Vectorise the counting: alive[j] = #{(b,d) : b <= eps[j] <= d}.
+  4. Vectorize the counting: alive[j] = #{(b,d) : b <= eps[j] <= d}.
 
 Stack counts into (H, L) matrix → betti_surface.
 
@@ -44,7 +44,7 @@ of the choice can be shown.
 A bar is counted alive iff ``eps >= birth and eps <= death``, with an
 unclosed cycle carried as ``[birth, inf]`` — see :func:`_count_alive`.
 
-Parameterisation
+Parameterization
 ----------------
 - The sublevel grid is percentile-controlled; there is no fixed offset.
 - The Betti cap is a parameter, so saturation is visible rather than silent.
@@ -178,7 +178,7 @@ def _h1_intervals(
 def _count_alive(intervals: np.ndarray, eps: np.ndarray) -> np.ndarray:
     """Count intervals alive at each ε value.
 
-    Vectorised: no Python loops over intervals or ε values.
+    Vectorized: no Python loops over intervals or ε values.
 
     Args:
         intervals: (K, 2) array of (birth, death) pairs.
@@ -251,7 +251,7 @@ def betti_count_surface(
     centroids : ndarray, shape (N, 2)
         Grain centroid coordinates.
     dProd : ndarray, shape (N,)
-        Product-manifold shape distances (normalised combination of
+        Product-manifold shape distances (normalized combination of
         Grassmannian and SPD distances from SST analysis).  Must align
         with ``centroids`` row-for-row.
     lvls : ndarray, shape (n_lvls,), optional
@@ -533,7 +533,7 @@ class BettiScore:
         The area ``score_per_area`` divides by, as passed in.
     score_per_area : float or None
         ``score / area`` when an area was given: topological content per unit
-        of (say) analysed grain area, so samples whose fields of view differ in
+        of (say) analyzed grain area, so samples whose fields of view differ in
         size can be compared.  ``None`` otherwise.
     """
     score: float

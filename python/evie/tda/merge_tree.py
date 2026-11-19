@@ -92,7 +92,7 @@ def persistence_profile(
 
     Replaces the original ``topopy``-based ``generate_profile``.  The output
     format is identical: a list of basin segments, each a list of
-    ``[x, y]`` coordinate pairs suitable for line-plot visualisation.
+    ``[x, y]`` coordinate pairs suitable for line-plot visualization.
 
     The input is always ravelled to 1-D before processing — the profile
     captures the 1-D topology of the value distribution, not 2-D grid

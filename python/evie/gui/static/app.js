@@ -1699,6 +1699,13 @@ function pickClustBasis(v){
 }
 { const cb=document.getElementById('clustBasis');
   if(cb) cb.addEventListener('change',e=>pickClustBasis(e.target.value)); }
+/* A basis restored from a saved session or the URL is used only if the
+   selector offers it, so the picker always shows what the server clusters on
+   (the server refuses a basis it does not know). */
+function knownClustBasis(v){
+  const cb=document.getElementById('clustBasis');
+  return !!cb && Array.from(cb.options).some(o=>o.value===v);
+}
 /* ---------- clustering method + quick docs ----------
    Methods come from the server registry, so adding one to
    evie/engine/clustering.py surfaces it here -- with its caveat -- without
@@ -1742,7 +1749,7 @@ function showClustDocs(){
     +`<p class="side-note"><b>Scope.</b> A tangent space is Euclidean — normal `
     +`coordinates have flattened the manifold, so these methods are not `
     +`violating anything. The log map is a <i>radial isometry</i>, so distance `
-    +`from the mean is exact. Note d_Gr and ‖T‖ are radii <i>in the rank-r `
+    +`from the mean is exact. Note d_Gr and ‖gr_coords‖ are radii <i>in the rank-r `
     +`model</i> — by design: choosing r is the claim that the retained modes `
     +`carry the structure, so the radius follows that choice rather than the `
     +`full ambient tangent. What flattening distorts is `
@@ -1989,7 +1996,7 @@ if (hashFlag('clust')){
   const ck=hashOpt('clustk');            // headless smoke: pick k
   if (ck) S.clustK=clamp(parseInt(ck,10)||4,2,CLUST_MAX);
   const cbTok=hashOpt('clustbasis');     // headless smoke: pick basis
-  if (cbTok) S.clustBasis=cbTok;
+  if (cbTok && knownClustBasis(cbTok)) S.clustBasis=cbTok;
   document.querySelectorAll('#viewCtl button').forEach(x=>x.classList.toggle('on',x.dataset.view==='fill'));
   const fb=document.getElementById('fillBy'); fb.hidden=false; fb.value='clust';
   syncFillCtls();
@@ -2320,7 +2327,7 @@ if (LIVE) (function(){
       LIVEDATA.clustPending=false;
       if (LIVEAPI.renderClustLegend) LIVEAPI.renderClustLegend();   // reflect actual n_clusters
       drawAll();
-      const bLabel={joint:'(d_Gr, d_SPD)',spd:'d_SPD',gr:'d_Gr',t:`T (≤r=${rSel})`,s:'S'}[res.basis]||res.basis;
+      const bLabel={joint:'(d_Gr, d_SPD)',spd:'d_SPD',gr:'d_Gr',gr_coords:`gr_coords (≤r=${rSel})`,spd_coords:'spd_coords'}[res.basis]||res.basis;
       llog('ok', `clustered into ${res.n_clusters} groups over ${bLabel}`);
     }).catch(e=>{ LIVEDATA.clustPending=false;
                   llog('warn','clustering failed: '+e.message); });
@@ -2871,7 +2878,7 @@ if (LIVE) (function(){
     refreshActBtn();
     drawAll();                           // repaint everything as banners NOW
   }
-  /* After a saved set runs, record the segmentation it was analysed with, so
+  /* After a saved set runs, record the segmentation it was analyzed with, so
      reopening it later restores those settings rather than reverting to
      defaults.  Membership is never touched.  Best-effort: a failure here must
      never affect a completed run, so it only logs. */
@@ -2901,7 +2908,7 @@ if (LIVE) (function(){
       chipState(`✓ ${esc(curWorkflow)} · finished — results ready`, false);
       llog('ok', 'run complete — all results loaded (use 🗑 clear results to reset)');
       setPills(true);
-      persistSavedSetSeg();   // the set remembers how it was just analysed
+      persistSavedSetSeg();   // the set remembers how it was just analyzed
     }
     else if (kind==='RunFailed'){ chipState(`✕ ${esc(curWorkflow)} · failed`, false);
       llog('err', ev.error||'run failed'); }
@@ -3278,7 +3285,7 @@ if (LIVE) (function(){
   /* action button: cancel while running, clear-results (with unsaved-results
      warning, TUI-style save offer) when idle with results */
   const actBtn=document.querySelector('.cancel');
-  /* declared before refreshActBtn reads it: `let` has no hoisted initialiser,
+  /* declared before refreshActBtn reads it: `let` has no hoisted initializer,
      so an early refresh would hit the temporal dead zone */
   let cancelPending=false, cancelTimer=null;
   function refreshActBtn(){
@@ -3667,7 +3674,7 @@ if (LIVE) (function(){
   }
 
   /* A saved set is self-describing: it stores the segmentation each ensemble
-     was analysed with, so reopening it restores those settings instead of
+     was analyzed with, so reopening it restores those settings instead of
      silently reverting to defaults.  Falls back to the normal .evierc pre-fill
      when the set predates stored settings. */
   async function prefillFromSavedSet(path){
@@ -3998,7 +4005,7 @@ if (LIVE) (function(){
     if (db.view) S.view=db.view;
     if (db.fillBy) S.fillBy=db.fillBy;
     if (db.clustK) S.clustK=db.clustK;
-    if (db.clustBasis) S.clustBasis=db.clustBasis;
+    if (db.clustBasis && knownClustBasis(db.clustBasis)) S.clustBasis=db.clustBasis;
     if (db.witCol!=null) S.witCol=db.witCol;
     if (db.dlandScale!=null) S.dlandScale=db.dlandScale;
     if (db.cmap) for (const k in S.cmap)
@@ -4126,7 +4133,7 @@ if (LIVE) (function(){
     /* EBSD: an orientation map carries a crystal orientation per point, not an
        intensity, so the grayscale methods are meaningless on it.  The method
        selector and method-parameter block are replaced rather than merely
-       disabled — a greyed-out control still reads as "this applies here". */
+       disabled — a grayed-out control still reads as "this applies here". */
     if (isEbsd()){
       let rows=`<div class="form-sub">${esc(title)} · orientation map</div>`;
       rows+=fld('misorientation_threshold',pfx+'misor',st.misorientation_threshold)

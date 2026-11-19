@@ -274,7 +274,7 @@ def _reconstruct_seg_kw(data: dict) -> dict:
 def prompt_load(console: Console, search_dir: Optional[str] = None) -> Optional[str]:
     """Show discovered result files and let user pick one.
 
-    Returns the selected file path, or None if cancelled.
+    Returns the selected file path, or None if canceled.
     """
     results = discover_results(search_dir)
 
@@ -463,7 +463,7 @@ def offer_reseg(console: Console, data: dict) -> None:
     """Offer to re-segment and display image overlays using saved params.
 
     Uses the segmentation parameters stored in the .npz file — does NOT
-    prompt for new parameters.  Honours per-subdirectory methods when the
+    prompt for new parameters.  Honors per-subdirectory methods when the
     save was produced from a per-subdir run.
 
     Standalone helper retained for tests and backward compatibility.  The

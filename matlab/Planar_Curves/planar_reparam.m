@@ -1,5 +1,5 @@
 function [Xre, L, nml, kappa, gauge, c, xfun, yfun, tre, srvf] = planar_reparam(X, n, CONDS, varargin)
-%PLANAR_REPARAM  Re-parameterise a planar curve by arclength using splines.
+%PLANAR_REPARAM  Re-parameterize a planar curve by arclength using splines.
 %
 %   [XRE, L, NML, KAPPA, GAUGE, C, XFUN, YFUN, TRE, SRVF] =
 %   PLANAR_REPARAM(X, N, CONDS) takes an M-by-2 array X of sampled
@@ -19,7 +19,7 @@ function [Xre, L, nml, kappa, gauge, c, xfun, yfun, tre, srvf] = planar_reparam(
 %             space curves).  The arc-length engine is generic in d; the
 %             geometric outputs nml/kappa/srvf are planar (d=2) quantities
 %             and are returned empty for d>2.  The 'cheb' path is d=2 only.
-%     n     - Desired number of landmarks after re-parameterisation.
+%     n     - Desired number of landmarks after re-parameterization.
 %     CONDS - String specifying the spline end-condition.
 %               csape types: 'complete','not-a-knot','periodic','second',
 %                            'variational'
@@ -36,7 +36,7 @@ function [Xre, L, nml, kappa, gauge, c, xfun, yfun, tre, srvf] = planar_reparam(
 %                arc-length — the correct measure for quadrature.
 %
 %   Outputs:
-%     Xre   - n-by-d matrix of re-parameterised points (length-normalised).
+%     Xre   - n-by-d matrix of re-parameterized points (length-normalized).
 %     L     - Total arc-length of the spline (scalar).
 %     nml   - n-by-2 array of unit normal vectors (planar; [] for d>2).
 %     kappa - Curvature values at each landmark (n-by-1; [] for d>2).
@@ -57,13 +57,13 @@ function [Xre, L, nml, kappa, gauge, c, xfun, yfun, tre, srvf] = planar_reparam(
 %
 %   Notes:
 %     - Arc-length pipeline (non-chebfun):
-%       1. Build csape/interp1 spline g(t) from chordal pre-parameterisation
+%       1. Build csape/interp1 spline g(t) from chordal pre-parameterization
 %       2. Compute arc-length function Xi_inv(t) = integral_0^t ||g'(s)|| ds
 %          via Gauss-Legendre quadrature (order 3, exact for cubics)
 %       3. Invert to get Xi: [0,1] -> [0,1] via PCHIP (arc-length -> param)
 %       4. Evaluate Xre = g(Xi(tre)) where tre are arc-length-space nodes
 %     - The chebfun path is preserved for CONDS = 'cheb'/'chebfun'.
-%       Chebfun handles its own parameterisation; geometric outputs are
+%       Chebfun handles its own parameterization; geometric outputs are
 %       computed from chebfun's diff().
 %
 %   Example:
@@ -139,7 +139,7 @@ gauge = max(dt);
 t0 = cumsum(dt);
 L_lin = max(t0);
 
-% initialise optional outputs
+% initialize optional outputs
 xfun = []; yfun = [];
 
 %% ---- Chebfun path -------------------------------------------------------
@@ -153,7 +153,7 @@ if max(strcmpi(CONDS, {'cheb','chebfun'})) == 1
         error('PLANAR_REPARAM:chebPlanarOnly', ...
             'The ''cheb'' path is implemented for planar curves (p=2) only; got p=%d.', p);
     end
-    % Chebfun handles its own parameterisation
+    % Chebfun handles its own parameterization
     c_cheb = chebfun(X, 'equi');
     tre = linspace(-1, 1, n)';
 
@@ -208,7 +208,7 @@ end
 xfun = funs{1};
 if p >= 2, yfun = funs{2}; else, yfun = []; end
 
-% Vectorised evaluators over all p coordinates -> (numel(s) x p).
+% Vectorized evaluators over all p coordinates -> (numel(s) x p).
 pp_eval  = @(s) cell2mat(cellfun(@(f) ppval(f, s),        funs, 'UniformOutput', false));
 dpp_eval = @(s) cell2mat(cellfun(@(f) ppval(fnder(f), s), funs, 'UniformOutput', false));
 
@@ -248,7 +248,7 @@ end
 % Map arc-length nodes through inverse: tre -> parameter space
 t_param = ppval(Xi, tre);
 
-% Evaluate reparameterised curve (length-normalised)
+% Evaluate reparameterized curve (length-normalized)
 Xre = (1/L) * pp_eval(t_param);
 
 % ---- Step 4: Geometric outputs via chain rule ----------------------------

@@ -33,8 +33,8 @@ def fake_sst():
         P=np.random.randn(2, 2, N),
         b=np.random.randn(N, 2),
         evals=np.random.randn(N, 2),
-        T=np.random.randn(r, N),
-        S=np.random.randn(3, N),
+        gr_coords=np.random.randn(r, N),
+        spd_coords=np.random.randn(3, N),
         dGr=np.random.randn(N),
         dSPD=np.random.randn(N),
         dProd=np.random.randn(N),
@@ -53,8 +53,8 @@ def fake_sst_partial():
         P=np.random.randn(2, 2, N),
         b=np.random.randn(N, 2),
         evals=np.random.randn(N, 2),
-        T=None,
-        S=None,
+        gr_coords=None,
+        spd_coords=None,
         dGr=None,
         dSPD=None,
         dProd=None,
@@ -89,7 +89,7 @@ class TestBuildSaveDictG2:
     def test_all_keys_present(self, g2_kwargs):
         d = build_save_dict_g2(**g2_kwargs)
         expected = {
-            "Xre", "Xstnd", "P", "b", "evals", "T", "S",
+            "Xre", "Xstnd", "P", "b", "evals", "gr_coords", "spd_coords",
             "dGr", "dSPD", "dProd", "Xapprx", "labels",
             "X0", "P0", "U_r", "Sigma",
             "r", "n_re", "cut", "seg_type", "scale", "min_arc", "img_dir",
@@ -100,7 +100,7 @@ class TestBuildSaveDictG2:
     def test_none_fields_excluded(self, fake_sst_partial, g2_kwargs):
         g2_kwargs["SST"] = fake_sst_partial
         d = build_save_dict_g2(**g2_kwargs)
-        for key in ["T", "S", "dGr", "dSPD", "dProd", "Xapprx"]:
+        for key in ["gr_coords", "spd_coords", "dGr", "dSPD", "dProd", "Xapprx"]:
             assert key not in d
 
     def test_rmse_result_fields(self, g2_kwargs):

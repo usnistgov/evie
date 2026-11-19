@@ -11,8 +11,9 @@ precisely, the log map at the Karcher mean is a **radial isometry**: ``‖v‖``
 equals the geodesic distance from the mean *exactly* (Gauss lemma).
 
 **The isometry applies to the full log map, not to a truncated coordinate
-vector** (clarified 2026-08-26).  ``T = U_r.T @ Delta`` keeps only the ``r``
-retained principal directions, so ``‖T‖`` — and hence ``dGr`` — is a radius **in
+vector** (clarified 2026-08-26).  ``gr_coords = U_r.T @ Delta`` keeps only the
+``r`` retained principal directions, so ``‖gr_coords‖`` — and hence ``dGr`` — is
+a radius **in
 the rank-r PGA model**, which coincides with the manifold distance only at full
 rank.
 
@@ -29,7 +30,7 @@ The manifold distance is a *different* quantity, wanted for a different
 question: whether a shape lies inside the region where this model is valid at
 all (the cut locus).  ``Gr_PGA`` returns it as ``.dist``.  That test must not
 depend on ``r``, since pruning changes the surviving population, hence the
-mean, hence the basis, hence ``T`` itself.
+mean, hence the basis, hence ``gr_coords`` itself.
 
 What flattening does cost is **non-radial** structure: separation *between* two
 points that are not radially related, and angles, are distorted increasingly
@@ -97,7 +98,7 @@ def _radial_annuli(data: np.ndarray, k: int) -> np.ndarray:
         arr = arr.reshape(len(np.asarray(data)), -1)
     rho = np.linalg.norm(arr, axis=1)
     cent, lab = kmeans2(rho[:, None], k, minit="++", seed=0, missing="warn")
-    # relabel by centre radius so 0 = innermost shell
+    # relabel by center radius so 0 = innermost shell
     order = np.argsort(np.asarray(cent).ravel())
     remap = {int(c): i for i, c in enumerate(order)}
     return np.array([remap[int(x)] + 1 for x in lab], dtype=int)

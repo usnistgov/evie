@@ -13,7 +13,7 @@ function [curves, closed, labels, meta] = read_curves_mat(fpath)
 %   happens to hold.
 %
 %   Python twin: evie.curve_io.read_curves_mat.  Offsets on disk are 0-based on
-%   both surfaces; the +1 below is the MATLAB indexing adjustment.
+%   both languages; the +1 below is the MATLAB indexing adjustment.
 %
 %   Only the variables the packed format defines are loaded, and only when
 %   each has the type the format gives it.  A .mat file can hold more than

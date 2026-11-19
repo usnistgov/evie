@@ -78,14 +78,14 @@ class TestLabelMapRendering:
         return np.array(Image.open(io.BytesIO(png)).convert("RGB"))
 
     def test_renders_rgb_not_greyscale(self):
-        """Grain IDs are categorical; a grey ramp over them invents an order."""
+        """Grain IDs are categorical; a gray ramp over them invents an order."""
         rgb = self.decode(_label_map_png(self.checkerboard()))
         assert rgb.ndim == 3 and rgb.shape[2] == 3
         flat = rgb.reshape(-1, 3)
         assert not np.all(flat[:, 0] == flat[:, 1]), "output is greyscale"
 
     def test_no_two_adjacent_grains_share_a_hue(self):
-        """The whole point of the colouring: every boundary must be visible."""
+        """The whole point of the coloring: every boundary must be visible."""
         lab = self.checkerboard()
         rgb = self.decode(_label_map_png(lab))
         for a, b, ra, rb in (

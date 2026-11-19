@@ -96,7 +96,7 @@ def main() -> None:
           f"replay {t_seg + t_replay:5.2f}s"
           f"   ({t_full / max(t_seg + t_replay, 1e-9):.1f}x)")
     print("\n  The saving grows with the number of scales, because the one-off")
-    print("  segmentation is amortised over the whole sweep.")
+    print("  segmentation is amortized over the whole sweep.")
 
     # ---- figure -----------------------------------------------------------
     # Draw the CROPPED image, not the full frame: grey_seg applies sub_reg

@@ -95,7 +95,7 @@ class TestLoopbackInvariant:
         assert "host=args.allow_external" not in src
 
     def test_non_localhost_host_header_rejected(self, client):
-        """Defence in depth behind the bind: DNS-rebinding style Host values."""
+        """Defense in depth behind the bind: DNS-rebinding style Host values."""
         r = client.get("/api/health", headers={**_hdr(), "host": "evil.example"})
         assert r.status_code == 403      # rejected even with a valid token
 
@@ -132,6 +132,57 @@ class TestClusterMethods:
         means = [d[lab == c].mean() for c in sorted(set(lab.tolist()))]
         assert means == sorted(means), f"shells not inner→outer: {means}"
 
+    def test_every_basis_clusters_and_an_unknown_one_is_refused(self, client,
+                                                                img_dir):
+        """Each basis the store offers clusters every sample.  Any other name
+        is refused: falling back to the joint basis would cluster on a
+        different feature than the one the request named."""
+        from evie.engine.store import CLUSTER_BASES
+        term, _ = run_to_completion(client, {
+            "workflow": "g2image", "img_dir": img_dir,
+            "seg_kw": {"seg_type": "mask", "scale": 0, "min_arc": 10},
+            "r": 3, "n_re": 40, "execution": "thread"})
+        assert term == "RunCompleted"
+        n = len(client.get("/api/store/samples", headers=_hdr()).json()["dGr"])
+        for basis in CLUSTER_BASES:
+            r = client.get("/api/store/clusters", headers=_hdr(),
+                           params={"k": 2, "basis": basis, "r": 2})
+            assert r.status_code == 200, (basis, r.text)
+            assert len(r.json()["labels"]) == n
+        r = client.get("/api/store/clusters", headers=_hdr(),
+                       params={"k": 2, "basis": "t"})
+        assert r.status_code == 422
+        assert "gr_coords" in r.json()["detail"]
+
+    def test_a_coordinate_basis_without_coordinates_is_refused(self):
+        from evie.engine.store import ResultStore
+        from evie.planar_curves import SSTResult
+        n = 6
+        sst = SSTResult(Xre=np.zeros((5, 2, n)), b=np.zeros((n, 2)),
+                        Xstnd=np.zeros((5, 2, n)), P=np.zeros((2, 2, n)),
+                        evals=np.zeros((n, 2)), dGr=np.arange(n, dtype=float),
+                        dSPD=np.arange(n, dtype=float)[::-1].copy())
+        store = ResultStore()
+        store.sink("reconstruct", {"SST": sst})
+        assert store.clusters(k=2, basis="gr").shape == (n,)
+        for basis in ("gr_coords", "spd_coords"):
+            with pytest.raises(RuntimeError, match=basis):
+                store.clusters(k=2, basis=basis)
+
+    def test_the_selector_offers_exactly_the_store_bases(self):
+        """An option the store does not know would be refused; a basis the
+        store has but the selector lacks could never be picked."""
+        import re
+        from evie.engine.store import CLUSTER_BASES
+        from evie.gui import STATIC_DIR
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        sel = re.search(r'<select[^>]*id="clustBasis"[^>]*>(.*?)</select>',
+                        html, re.S)
+        assert sel, "the clusters-over selector is gone from index.html"
+        offered = re.findall(r'<option value="([^"]+)"', sel.group(1))
+        assert sorted(offered) == sorted(CLUSTER_BASES)
+        assert len(offered) == len(set(offered))
+
     def test_every_method_carries_its_caveat(self, client):
         """The caveat is not optional — it states the scope a result supports."""
         methods = client.get("/api/store/cluster_methods",
@@ -167,7 +218,7 @@ class TestClusterMethods:
         assert r.status_code == 422
 
     def test_default_is_unchanged(self, client, img_dir):
-        """'average' stays the default so existing behaviour is preserved."""
+        """'average' stays the default so existing behavior is preserved."""
         run_to_completion(client, {
             "workflow": "g2image", "img_dir": img_dir,
             "seg_kw": {"seg_type": "mask", "scale": 0, "min_arc": 10},

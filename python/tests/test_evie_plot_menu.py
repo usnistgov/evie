@@ -442,7 +442,7 @@ class TestBuildG2PlotOptions:
 # ---------------------------------------------------------------------------
 
 # Canonical category tags shared by live and loaded menus.  Order matches
-# the construction order in both builders so a failure is easy to localise.
+# the construction order in both builders so a failure is easy to localize.
 _MMD_CATEGORIES = (
     "Segmented image overlays",
     "Distance scatter (Gr vs SPD)",
@@ -503,7 +503,7 @@ class TestMenuParity:
 
         # Loaded menu — fully populated saved data.  Witness arrays are
         # NOT in the save dict (recomputed on load); the closures need
-        # ``sst1_T``/``sst2_T``/``sst1_S``/``sst2_S`` plus ``sig``/``stnd``
+        # ``sst{1,2}_gr_coords``/``sst{1,2}_spd_coords`` plus ``sig``/``stnd``
         # to reconstruct them, per the SST-as-compression contract.
         r_max = 20
         data = {
@@ -518,10 +518,10 @@ class TestMenuParity:
             "sst2_b": np.random.randn(n, 2),
             "sst1_dProd": np.random.rand(n),
             "sst2_dProd": np.random.rand(n),
-            "sst1_T": np.random.randn(r_max, n),
-            "sst2_T": np.random.randn(r_max, n),
-            "sst1_S": np.random.randn(3, n),
-            "sst2_S": np.random.randn(3, n),
+            "sst1_gr_coords": np.random.randn(r_max, n),
+            "sst2_gr_coords": np.random.randn(r_max, n),
+            "sst1_spd_coords": np.random.randn(3, n),
+            "sst2_spd_coords": np.random.randn(3, n),
             "sig": np.array(-1.0),
             "stnd": np.array(False),
         }

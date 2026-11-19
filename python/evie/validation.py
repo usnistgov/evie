@@ -1,6 +1,6 @@
 """Input validation utilities for EVIE.
 
-This module centralises validation of user-supplied paths, segmentation
+This module centralizes validation of user-supplied paths, segmentation
 parameters, pipeline parameters and image files. The functions raise
 ``ValueError`` with clear messages when a validation check fails.
 """
@@ -81,7 +81,7 @@ def _is_network_form(path_str: str, os_name: Optional[str] = None) -> bool:
     That is a UNC share (``\\server\share``) or a device path (``\\?\``,
     ``\\.\``).  Merely asking whether a UNC path exists makes Windows connect
     to the server it names and offer it the user's credentials, so these are
-    recognised from the text alone.  Elsewhere a leading ``//`` is an ordinary
+    recognized from the text alone.  Elsewhere a leading ``//`` is an ordinary
     local path, and this is always False.  (*os_name* is for tests; it
     defaults to this machine's.)
     """
@@ -550,7 +550,7 @@ def validate_pipeline_params(r: int, n_re: int, cut: bool) -> Tuple[int, int, bo
     """Validate high-level pipeline parameters.
 
     * ``r`` -- reduced-basis dimension. Must be an integer between 1 and 500.
-    * ``n_re`` -- number of re-parameterisation landmarks. Must be between 10 and 2000.
+    * ``n_re`` -- number of re-parameterization landmarks. Must be between 10 and 2000.
     * ``cut`` -- boolean flag for cut-locus handling.
     """
     if not isinstance(r, int):
@@ -697,6 +697,17 @@ def validate_curve_file(file_path: Path) -> None:
             "(raise EVIE_MAX_CURVE_DECODED_BYTES if it is legitimately larger)")
 
 
+#: The formats evie decodes, by Pillow's names.  Pillow chooses a decoder from a
+#: file's CONTENT, not its name, so without this list a file named ``scan.png``
+#: that holds EPS, WebP or JPEG 2000 would reach that decoder, and EPS makes
+#: Pillow start Ghostscript where it is installed.  With it, any other content
+#: is refused before a decoder runs.  The list applies across the formats, not
+#: per extension: a JPEG saved as ``.png`` still opens, as it always has.
+#: Only names Pillow registers an opener for belong here (a camera JPEG holding
+#: several pictures, "MPO", opens through "JPEG"; listing "MPO" raises KeyError).
+_IMAGE_FORMATS = ("PNG", "JPEG", "TIFF", "BMP", "GIF")
+
+
 def validate_image_file(file_path: Path) -> int:
     """Validate an individual image file before it is decoded.
 
@@ -710,6 +721,8 @@ def validate_image_file(file_path: Path) -> int:
         * File exists and is a regular file.
         * Extension is one of the supported image types.
         * File size does not exceed the configurable limit (default 20 MiB).
+        * The content is a PNG, JPEG, TIFF, BMP or GIF image, whatever the
+          file's name says (``_IMAGE_FORMATS``).
         * Pillow header verification succeeds.
         * Pixel counts from the header, before any decode: each page below
           ``EVIE_MAX_PIXELS`` (default 100 MP), and all pages of a multi-page
@@ -738,9 +751,10 @@ def validate_image_file(file_path: Path) -> int:
 
     # Header check + dimension read using Pillow only (no scikit-image decode).
     # Read size before verify() since verify() can invalidate the image object.
+    # Only the formats evie reads may open: see _IMAGE_FORMATS.
+    from PIL import Image, UnidentifiedImageError
     try:
-        from PIL import Image
-        with Image.open(file_path) as img:
+        with Image.open(file_path, formats=_IMAGE_FORMATS) as img:
             width, height = img.size
             # Pillow counts pages by walking the page chain; it stops on a
             # chain that loops back on itself (checked 2026-11-18).
@@ -748,6 +762,11 @@ def validate_image_file(file_path: Path) -> int:
             if pages > 1:
                 img.seek(0)
             img.verify()
+    except UnidentifiedImageError:
+        raise ValueError(
+            f"Unable to read image header for {file_path}: it is not a PNG, JPEG, "
+            "TIFF, BMP or GIF image, whatever its name says; evie decodes only "
+            "those formats") from None
     except Exception as exc:
         raise ValueError(f"Unable to read image header for {file_path}: {exc}")
 

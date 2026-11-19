@@ -11,7 +11,7 @@ function SST_sub = sst_subset(SST, idx)
 %
 %     3-D arrays (n x m x N)  — indexed along dim 3  (Xre, Xstnd, P, Xapprx)
 %     2-D arrays (N x m)      — indexed along dim 1  (b, evals)
-%     2-D arrays (m x N)      — indexed along dim 2  (T, S)
+%     2-D arrays (m x N)      — indexed along dim 2  (gr_coords, spd_coords)
 %     Column vectors (N x 1)  — indexed along dim 1  (dGr, dSPD, dProd)
 %     Scalars / other          — copied unchanged     (clsd_cond, etc.)
 %
@@ -69,7 +69,8 @@ for f = 1:numel(fields)
         SST_sub.(fn) = val(idx,:);
 
     elseif ismatrix(val) && size(val, 2) == N && size(val, 1) < N
-        % 2-D array with N columns: sample dimension is dim 2 (e.g. T, S)
+        % 2-D array with N columns: sample dimension is dim 2 (e.g. gr_coords,
+        % spd_coords)
         SST_sub.(fn) = val(:,idx);
 
     elseif isvector(val) && numel(val) == N

@@ -236,10 +236,10 @@ def main():
                 ax.set_title(f'Extracted {N} boundaries')
                 plt.tight_layout()
         else:
-            # No sub_reg: the solar frame is analysed whole, as in G2Image.m.
+            # No sub_reg: the solar frame is analyzed whole, as in G2Image.m.
             # The battery crop used to be applied here too, left over from when
             # battery imagery was the default, so the default run silently
-            # analysed a 700x1000 corner of the 2048x2048 frame.
+            # analyzed a 700x1000 corner of the 2048x2048 frame.
             bnd, labels, img_info = import_and_segment(img_dir, img_params)
             N = len(bnd)
 
@@ -294,7 +294,7 @@ def main():
         # Use dual-mode Gr_PGA with SST + cut-locus removal
         gr_pga = Gr_PGA(X0, SST, r, verbose=True, cut=True)
         U_r = gr_pga.U_r
-        T = gr_pga.T
+        T = gr_pga.gr_coords
         SST = gr_pga.SST   # pruned SST
         X0 = gr_pga.X0     # updated mean
         r = U_r.shape[1]
@@ -303,22 +303,22 @@ def main():
     else:
         gr_pga = Gr_PGA(X0, SST.Xstnd, r, verbose=True)
         U_r = gr_pga.U_r
-        T = gr_pga.T
+        T = gr_pga.gr_coords
         print(f"Finished Grassmannian PGA with r={r} components")
 
     # Assign Grassmannian coordinates
-    SST.T = T[:r, :]
+    SST.gr_coords = T[:r, :]
     N = SST.N
 
     # SPD statistics
     print("\nRunning SPD Principal Geodesic Analysis...")
     P0 = SPD_intrinsicmean(SST.P, verbose=True)
     spd_pga = SPD_PGA(P0, SST.P, 3, verbose=True)
-    S = spd_pga.T
+    S = spd_pga.spd_coords
     print("Finished SPD PGA")
 
     # Assign SPD coordinates
-    SST.S = S
+    SST.spd_coords = S
 
     # Approximate shapes with r-dim
     print(f"\nComputing SST r = {r} dim. approximations...")
@@ -379,9 +379,9 @@ def main():
         for i in range(n_modes):
             for j in range(n_modes):
                 if i != j:
-                    axes[i, j].scatter(SST.T[j, :], SST.T[i, :], s=2, alpha=0.5)
+                    axes[i, j].scatter(SST.gr_coords[j, :], SST.gr_coords[i, :], s=2, alpha=0.5)
                 else:
-                    axes[i, j].hist(SST.T[i, :], bins=20, alpha=0.7)
+                    axes[i, j].hist(SST.gr_coords[i, :], bins=20, alpha=0.7)
                 axes[i, j].set_xticks([])
                 axes[i, j].set_yticks([])
         plt.tight_layout()
@@ -392,9 +392,9 @@ def main():
         for i in range(3):
             for j in range(3):
                 if i != j:
-                    axes[i, j].scatter(SST.S[j, :], SST.S[i, :], s=5, alpha=0.5)
+                    axes[i, j].scatter(SST.spd_coords[j, :], SST.spd_coords[i, :], s=5, alpha=0.5)
                 else:
-                    axes[i, j].hist(SST.S[i, :], bins=20, alpha=0.7)
+                    axes[i, j].hist(SST.spd_coords[i, :], bins=20, alpha=0.7)
                 axes[i, j].set_xticks([])
                 axes[i, j].set_yticks([])
         plt.tight_layout()
@@ -511,8 +511,8 @@ def main():
             Xstnd=SST.Xstnd,
             P=SST.P,
             evals=SST.evals,
-            T=SST.T,
-            S=SST.S,
+            gr_coords=SST.gr_coords,
+            spd_coords=SST.spd_coords,
             dGr=SST.dGr,
             dSPD=SST.dSPD,
             dProd=SST.dProd,

@@ -16,7 +16,7 @@ each, too large to keep in a git repository. Fetch them with:
 > polycrystalline pure water ice samples deformed at high homologous
 > temperatures.* figshare. Dataset. https://doi.org/10.6084/m9.figshare.13456550
 
-**Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).** Attribution
+**License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).** Attribution
 is a condition of use — cite the dataset in any figure, talk or paper derived from
 it, not just this repository.
 
@@ -117,10 +117,10 @@ against them would silently filter on grain IDs and look like it worked.
 The dataset's own MTEX snippet declares
 `crystalSymmetry('6/mmm', [4.5113 4.5113 7.3463], 'X||a*', 'Y||b', 'Z||c*')` and
 does **not** call `convertSpatial2EulerReferenceFrame`. The `a` vs `a*` choice is
-a 30° rotation about **c**, which lies in the normaliser of `6/mmm` and so cannot
+a 30° rotation about **c**, which lies in the normalizer of `6/mmm` and so cannot
 change the misorientation reduction. Grain reconstruction is therefore unaffected;
 **absolute** orientations remain convention-dependent. That argument is specific
-to `6/mmm` and does not generalise to lower-symmetry phases.
+to `6/mmm` and does not generalize to lower-symmetry phases.
 
 ## Running it
 

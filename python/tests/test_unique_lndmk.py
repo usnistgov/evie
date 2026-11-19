@@ -2,7 +2,7 @@
 
 The default method changed from 'pairwise' to 'arc' and the pairwise
 implementation was rewritten to stream against the kept set rather than
-materialise an O(M^2) distance matrix.  These tests pin both behaviours.
+materialize an O(M^2) distance matrix.  These tests pin both behaviors.
 """
 
 import sys

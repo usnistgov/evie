@@ -492,10 +492,10 @@ def _build_loaded_mmd_plot_options(
     # cache so picking both only prompts for ``r`` once.  Marked
     # ``interactive=True`` because the prompt would otherwise be masked
     # by the outer Rich Progress live display.
-    sst1_T = _get_array(data, "sst1_T")
-    sst2_T = _get_array(data, "sst2_T")
-    sst1_S = _get_array(data, "sst1_S")
-    sst2_S = _get_array(data, "sst2_S")
+    sst1_T = _get_array(data, "sst1_gr_coords")
+    sst2_T = _get_array(data, "sst2_gr_coords")
+    sst1_S = _get_array(data, "sst1_spd_coords")
+    sst2_S = _get_array(data, "sst2_spd_coords")
     sst1_Xapprx = _get_array(data, "sst1_Xapprx")
     sst2_Xapprx = _get_array(data, "sst2_Xapprx")
     sst1_P = _get_array(data, "sst1_P")

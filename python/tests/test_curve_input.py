@@ -109,7 +109,7 @@ class TestPacked:
             write_curves_npz(tmp_path / "x.npz", [_closed()], [])
 
     def test_a_generic_npz_is_refused(self, tmp_path):
-        """.npz is a container, not a format. Refuse what we do not recognise
+        """.npz is a container, not a format. Refuse what we do not recognize
         rather than guessing at someone's unrelated arrays."""
         p = tmp_path / "junk.npz"
         np.savez(p, foo=np.arange(5), bar=np.eye(3))
@@ -146,11 +146,11 @@ class TestPacked:
 
 
 class TestMatlabTwin:
-    """The .mat packed form -- same layout, so an ensemble crosses surfaces.
+    """The .mat packed form -- same layout, so an ensemble crosses between the languages.
 
     MATLAB does not read .npz (unzipping and parsing .npy from Octave is a
     liability nobody needs), so .mat is the exchange format and Python reads
-    and writes it too. The full cross-surface gate is
+    and writes it too. The full parity test is
     ``matlab/Img_Seg/check_curve_io_parity.m`` plus
     ``scripts/gen_curve_io_fixture.py --verify``; these cover the Python half.
     """
@@ -169,7 +169,7 @@ class TestMatlabTwin:
         assert ens.labels == ["A", "A", "B"]
 
     def test_offsets_are_zero_based_on_disk(self, tmp_path):
-        """The sharpest cross-surface trap.
+        """The sharpest trap between the languages.
 
         MATLAB adds the 1 when slicing. If either side stored 1-based offsets
         the same file would mean two different things -- every curve shifted

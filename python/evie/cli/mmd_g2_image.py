@@ -132,7 +132,7 @@ def main():
         # MPEG7 (apples vs bats) contrasts by shape CLASS instead, so the
         # answer is knowable -- useful as a fast check that the machinery runs.
         # It is fetched rather than shipped (./scripts/fetch_mpeg7.sh): no
-        # licence accompanies CE-Shape-1, so we do not redistribute it.
+        # license accompanies CE-Shape-1, so we do not redistribute it.
         # It needs two flags, and each one matters:
         #     --data-path data/MPEG7 --seg-type mask --keep-border
         # 'morph' is a top-hat, a TEXTURE operator; these silhouettes are
@@ -150,7 +150,7 @@ def main():
         # data/battery_images/README.md).  sun_temporal stays the default
         # because its contrast is physical and its answer genuinely open.  The
         # sub-region crop below still keys on 'battery' in the path, so
-        # `--data-path data/battery_images` restores the old behaviour exactly.
+        # `--data-path data/battery_images` restores the old behavior exactly.
         BAT_DATA = os.path.join(DATA_PATH, "sun_temporal")
 
     print("=" * 70)
@@ -202,7 +202,7 @@ def main():
     # than passed in (the battery crop) -- a run you cannot reproduce from its
     # own log is not much of a result.  The same values are saved with
     # --output.  Note alpha/shuffles here differ from the engine and the
-    # dashboard (0.05 / 200); this script favours more permutations.
+    # dashboard (0.05 / 200); this script favors more permutations.
     print(f"\nParameters:")
     print(f"  data     = {BAT_DATA}")
     print(f"  groups   = {args.groups if args.groups else 'inferred (exactly two subfolders)'}")
@@ -237,7 +237,7 @@ def _choose_groups(unique_labels, requested):
     Same rules as the engine and matlab/EBC/mmdG2Image.m: an explicit choice
     wins, and two groups are inferred only when exactly two subfolders exist.
     Taking the first two of three would quietly discard the rest, and because
-    loose top-level images are labelled 'root', a single subfolder beside stray
+    loose top-level images are labeled 'root', a single subfolder beside stray
     files would become a subfolder-vs-root test.  Either answers a question
     nobody asked, so neither is guessed -- the run stops and says why.
     """

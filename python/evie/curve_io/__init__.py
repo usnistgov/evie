@@ -6,7 +6,7 @@ Named ``curve_io`` rather than ``curves`` on purpose. This package is an
 :mod:`evie.ebsd`, each of which owns its own reader. It is not a sibling of
 :mod:`evie.planar_curves`, which is the *pipeline stage* every modality feeds
 into: images, EBSD grains and supplied curves all arrive as the same boundary
-form and then go through SRQD, reparameterisation and Procrustes alignment
+form and then go through SRQD, reparameterization and Procrustes alignment
 there. ``curves`` next to ``planar_curves`` read as a subset relationship;
 this reads as what it is.
 

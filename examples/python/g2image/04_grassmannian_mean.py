@@ -1,9 +1,9 @@
 """G2Image step 4 — the intrinsic (Karcher) mean shape.
 
-The standardised shapes are points on a Grassmannian, which is curved. You
+The standardized shapes are points on a Grassmannian, which is curved. You
 cannot average them by adding coordinates and dividing: the arithmetic mean of
 points on a sphere is not on the sphere. The Karcher mean is the point that
-minimises the sum of squared *geodesic* distances, found by iterating
+minimizes the sum of squared *geodesic* distances, found by iterating
 
     move to the tangent space at the current guess -> average there -> step back
 
@@ -70,7 +70,7 @@ def main() -> None:
     axes[0].plot(X0[:, 0], X0[:, 1], color="#d55181", lw=2.5,
                  label="intrinsic mean")
     axes[0].set_aspect("equal")
-    axes[0].set_title(f"{len(idx)} standardised shapes and their Karcher mean")
+    axes[0].set_title(f"{len(idx)} standardized shapes and their Karcher mean")
     axes[0].legend()
 
     axes[1].semilogy(range(1, len(history) + 1), history, "o-", color="#3987e5")

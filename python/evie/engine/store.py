@@ -26,7 +26,7 @@ def _decimate(poly: np.ndarray, max_pts: int) -> np.ndarray:
 #: Categorical identity hues, mirrored from ``gui/static/tokens.css``
 #: (``--clust-1..8``, dark steps).  Source of truth is the CSS; this copy exists
 #: because the PNG is rendered server-side.  Validated CVD-safe, ordered to
-#: maximise adjacent-pair CVD ΔE.
+#: maximize adjacent-pair CVD ΔE.
 _LABEL_HUES = (
     (0x39, 0x87, 0xe5), (0x19, 0x9e, 0x70), (0xc9, 0x85, 0x00), (0x00, 0x83, 0x00),
     (0x90, 0x85, 0xe9), (0xe6, 0x67, 0x67), (0xd5, 0x51, 0x81), (0xd9, 0x59, 0x26),
@@ -34,13 +34,13 @@ _LABEL_HUES = (
 
 
 def _label_map_png(labels: np.ndarray, max_px: int = 1400) -> bytes:
-    """PNG-encode an integer label map with categorical colours.
+    """PNG-encode an integer label map with categorical colors.
 
-    Grain IDs are arbitrary labels, so the colouring must not imply an order.
+    Grain IDs are arbitrary labels, so the coloring must not imply an order.
     Eight hues cannot uniquely identify hundreds of grains, and they are not
     asked to: the job is to make *adjacent* grains distinguishable so boundaries
-    read.  Assignment is greedy over the label's own neighbours — a cheap graph
-    colouring on the adjacency we can read straight off the raster — which
+    read.  Assignment is greedy over the label's own neighbors — a cheap graph
+    coloring on the adjacency we can read straight off the raster — which
     guarantees touching grains differ whenever the local degree allows.
 
     Label ``0`` (unassigned / non-indexed) renders as transparent-looking dark,
@@ -54,7 +54,7 @@ def _label_map_png(labels: np.ndarray, max_px: int = 1400) -> bytes:
         raise ValueError(f"label map must be 2-D; got shape {lab.shape}")
     lab = lab.astype(np.int64, copy=False)
 
-    # Adjacency from horizontal/vertical neighbour disagreements.
+    # Adjacency from horizontal/vertical neighbor disagreements.
     adj: Dict[int, set] = {}
     for a, b in ((lab[:, :-1].ravel(), lab[:, 1:].ravel()),
                  (lab[:-1, :].ravel(), lab[1:, :].ravel())):
@@ -63,7 +63,7 @@ def _label_map_png(labels: np.ndarray, max_px: int = 1400) -> bytes:
             adj.setdefault(x, set()).add(y)
             adj.setdefault(y, set()).add(x)
 
-    # Greedy colouring, largest-degree first so the hardest grains pick early.
+    # Greedy coloring, largest-degree first so the hardest grains pick early.
     order = sorted(adj, key=lambda k: -len(adj[k]))
     colour_of: Dict[int, int] = {}
     for node in order:
@@ -84,7 +84,7 @@ def _label_map_png(labels: np.ndarray, max_px: int = 1400) -> bytes:
     im = Image.fromarray(rgb, mode="RGB")
     if max(im.size) > max_px:
         scale = max_px / max(im.size)
-        # NEAREST, never a smoothing filter: interpolating between label colours
+        # NEAREST, never a smoothing filter: interpolating between label colors
         # would fabricate hues that correspond to no grain.
         im = im.resize((max(1, round(im.width * scale)),
                         max(1, round(im.height * scale))), Image.NEAREST)
@@ -131,6 +131,11 @@ def seg_scale(seg_kw: Optional[Dict[str, Any]],
             return {k: (None if v is None else float(v)) for k, v in per.items()}
         base = next(iter(vals))
     return None if base is None else float(base)
+
+
+#: The features :meth:`ResultStore.clusters` can run on.  The dashboard's
+#: "clusters over" selector offers exactly these (a test pins the two together).
+CLUSTER_BASES = ("joint", "spd", "gr", "gr_coords", "spd_coords")
 
 
 class ResultStore:
@@ -208,7 +213,7 @@ class ResultStore:
         arr = np.asarray(infos[image_id].img)
 
         # An EBSD "image" is a grain-ID map: the values are arbitrary labels
-        # from union-find, NOT intensities.  Rescaling them to grey would draw a
+        # from union-find, NOT intensities.  Rescaling them to gray would draw a
         # gradient that reads as an ordinal quantity and invents structure that
         # is not there.  Render categorically instead.
         if getattr(infos[image_id], "method_used", "") == "ebsd":
@@ -257,7 +262,7 @@ class ResultStore:
         if sst is None:
             raise RuntimeError("sample table not available before PGA stage")
         n = sst.N
-        k = min(k_coords, sst.T.shape[0]) if sst.T is not None else 0
+        k = min(k_coords, sst.gr_coords.shape[0]) if sst.gr_coords is not None else 0
         table: Dict[str, Any] = {
             "idx": list(range(n)),
             "label": [str(x) for x in (sst.labels if sst.labels is not None
@@ -267,10 +272,10 @@ class ResultStore:
             v = getattr(sst, name, None)
             table[name] = (np.asarray(v, dtype=np.float32).tolist()
                            if v is not None else None)
-        table["t"] = (np.asarray(sst.T[:k, :].T, dtype=np.float32).tolist()
+        table["t"] = (np.asarray(sst.gr_coords[:k, :].T, dtype=np.float32).tolist()
                       if k else None)
-        table["s"] = (np.asarray(sst.S.T, dtype=np.float32).tolist()
-                      if sst.S is not None else None)
+        table["s"] = (np.asarray(sst.spd_coords.T, dtype=np.float32).tolist()
+                      if sst.spd_coords is not None else None)
         if sst.touches_border is not None:
             table["touches_border"] = np.asarray(
                 sst.touches_border).astype(bool).tolist()
@@ -301,7 +306,7 @@ class ResultStore:
         rslt = self._d.get("rslt")
         if any(x is None for x in (sst1, sst2, r_vals, nre_vals, rslt)):
             return None
-        if sst1.T is None or sst2.T is None:
+        if sst1.gr_coords is None or sst2.gr_coords is None:
             return None
         r_vals = [int(v) for v in np.asarray(r_vals).ravel()]
         nre_vals = [int(v) for v in np.asarray(nre_vals).ravel()]
@@ -393,8 +398,9 @@ class ResultStore:
         for k, ch in enumerate(chans):
             key = (ch, r if ch == "gr" else None)
             if key not in cache:
-                cache[key] = channel_witness(ch, sst1.T, sst1.S, sst2.T,
-                                             sst2.S, r, sig=sig, stnd=stnd)
+                cache[key] = channel_witness(
+                    ch, sst1.gr_coords, sst1.spd_coords,
+                    sst2.gr_coords, sst2.spd_coords, r, sig=sig, stnd=stnd)
             out[idx1, k], out[idx2, k] = cache[key]
         cols = np.asarray(out, dtype=np.float32)
         return {"wit_cols": cols.tolist(),                 # (N, n_cols)
@@ -410,7 +416,7 @@ class ResultStore:
         for a stable display order.  Cached per (method, basis, k, r).
 
         ``method`` selects the algorithm from :mod:`evie.engine.clustering`
-        (default ``'average'`` — the historical hardcoded behaviour, so
+        (default ``'average'`` — the historical hardcoded behavior, so
         existing callers are unchanged).
 
         ``basis`` selects the feature the linkage runs on:
@@ -420,23 +426,31 @@ class ResultStore:
         - ``'joint'`` — ``[dGr, dSPD]``, each **z-standardized** so the
           larger-magnitude SPD distance does not dominate (the raw
           ``column_stack`` used before was effectively SPD-only);
-        - ``'T'``     — the first ``r`` Grassmannian normal coordinates
-          ``T[:r]``, tying clustering to the r-dimension slider (a change
-          in r re-clusters);
-        - ``'S'``     — the SPD scale coordinates ``S``.
+        - ``'gr_coords'``  — the first ``r`` Grassmannian normal coordinates
+          ``gr_coords[:r]``, tying clustering to the r-dimension slider (a
+          change in r re-clusters);
+        - ``'spd_coords'`` — the SPD normal coordinates ``spd_coords``.
+
+        Any other basis raises ``ValueError`` rather than quietly clustering
+        on a different feature; so does a coordinate basis whose coordinates
+        the store does not hold (``RuntimeError``).
         """
         sst = self._d.get("SST")
         if sst is None or sst.dGr is None:
             raise RuntimeError("clusters not available before distances")
         n = len(sst.dGr)
         basis = str(basis).lower()
-        n_modes = sst.T.shape[0] if sst.T is not None else n
+        if basis not in CLUSTER_BASES:
+            raise ValueError(f"unknown clustering basis {basis!r}; "
+                             f"one of {', '.join(CLUSTER_BASES)}")
+        n_modes = sst.gr_coords.shape[0] if sst.gr_coords is not None else n
         r_eff = max(1, int(r) if r is not None else n_modes)
         from evie.engine.clustering import get as _get_method
         meth = _get_method(method)
-        # only the T basis depends on r; keep the cache key stable otherwise
+        # only the gr_coords basis depends on r; keep the cache key stable
+        # otherwise
         key = (f"_clusters_{meth.key}_{basis}_{int(k)}_"
-               f"{r_eff if basis == 't' else 0}")
+               f"{r_eff if basis == 'gr_coords' else 0}")
         if key not in self._d:
             k_eff = int(max(1, min(int(k), n)))
             if n < 2 or k_eff < 2:
@@ -466,11 +480,14 @@ class ResultStore:
             return dSPD[:, None]
         if basis == "gr":
             return dGr[:, None]
-        if basis == "t" and sst.T is not None:
-            r_use = min(int(r_eff), sst.T.shape[0])
-            return np.asarray(sst.T, dtype=float)[:r_use, :].T        # (N, r)
-        if basis == "s" and sst.S is not None:
-            return np.asarray(sst.S, dtype=float).T                   # (N, d(d+1)/2)
+        if basis in ("gr_coords", "spd_coords"):
+            coords = getattr(sst, basis)
+            if coords is None:
+                raise RuntimeError(f"no {basis} in this result to cluster on")
+            if basis == "gr_coords":
+                r_use = min(int(r_eff), coords.shape[0])
+                return np.asarray(coords, dtype=float)[:r_use, :].T     # (N, r)
+            return np.asarray(coords, dtype=float).T           # (N, d(d+1)/2)
         # 'joint' (default): z-standardize each column so neither dominates
         M = np.column_stack([dGr, dSPD])
         sd = M.std(axis=0)
@@ -480,9 +497,9 @@ class ResultStore:
     def coords(self, mode_indices: Sequence[int]) -> np.ndarray:
         """Page in specific normal-coordinate rows (axis picker beyond k)."""
         sst = self._d.get("SST")
-        if sst is None or sst.T is None:
+        if sst is None or sst.gr_coords is None:
             raise RuntimeError("normal coordinates not available yet")
-        return np.asarray(sst.T)[list(mode_indices), :]
+        return np.asarray(sst.gr_coords)[list(mode_indices), :]
 
     # -- spectra / curves -----------------------------------------------------
 
@@ -500,8 +517,8 @@ class ResultStore:
         if sigma is not None:
             return np.asarray(sigma)
         sst = self._d.get("SST")
-        if sst is not None and sst.T is not None:
-            T = np.asarray(sst.T, dtype=float)
+        if sst is not None and sst.gr_coords is not None:
+            T = np.asarray(sst.gr_coords, dtype=float)
             return (np.std(T, axis=1, ddof=1) if T.shape[1] > 1
                     else np.zeros(T.shape[0]))
         raise RuntimeError("spectrum not available before PGA stage")
@@ -519,10 +536,10 @@ class ResultStore:
             return self._d["_rmse_computed"]
         sst = self._d.get("SST")
         X0, U_r = self._d.get("X0"), self._d.get("U_r")
-        if sst is None or X0 is None or U_r is None or sst.T is None:
+        if sst is None or X0 is None or U_r is None or sst.gr_coords is None:
             return None
         from evie.planar_curves import sst_rmse
-        rmse = sst_rmse(sst, X0, U_r, sst.T)
+        rmse = sst_rmse(sst, X0, U_r, sst.gr_coords)
         self._d["_rmse_computed"] = rmse
         return rmse
 
@@ -593,28 +610,28 @@ class ResultStore:
         Returns a family of standardized shapes: the mean X0 pushed along the
         k-th PGA direction ``U_r[:, k]`` at ``n_steps`` values of ``t`` that
         span the *observed* range of that normal coordinate,
-        ``[min, max]`` of ``T[k, :]``.
+        ``[min, max]`` of ``gr_coords[k, :]``.
 
         This is exact, not an invented amplitude: the single-mode tangent for
-        sample i is ``T[k, i] * U_r[:, k]`` (unflattened), and because
+        sample i is ``gr_coords[k, i] * U_r[:, k]`` (unflattened), and because
         ``Gr_exp(t, X0, V) == Gr_exp(1, X0, t*V)`` (t scales the singular
-        values inside cos/sin), evaluating at ``t = T[k, i]`` reproduces that
-        sample's mode-only contribution.  The sweep is therefore the
-        ensemble's genuine deformation envelope for mode k.  The reshape
+        values inside cos/sin), evaluating at ``t = gr_coords[k, i]``
+        reproduces that sample's mode-only contribution.  The sweep is therefore
+        the ensemble's genuine deformation envelope for mode k.  The reshape
         (``order='F'``) matches ``sst_approx`` exactly so the geometry is the
         same the reconstruction pipeline uses.
         """
         from evie.grassmannian import Gr_exp
         sst = self._d.get("SST")
         X0, U_r = self._d.get("X0"), self._d.get("U_r")
-        if sst is None or X0 is None or U_r is None or sst.T is None:
+        if sst is None or X0 is None or U_r is None or sst.gr_coords is None:
             raise RuntimeError("mode sweep not available before PGA stage")
         r = U_r.shape[1]
         k = int(np.clip(mode, 0, r - 1))
         X0 = np.asarray(X0)
         n_re, p = X0.shape
         Vk = U_r[:, k].reshape((n_re, p), order="F")   # unflatten, col-major
-        Tk = np.asarray(sst.T)[k, :]
+        Tk = np.asarray(sst.gr_coords)[k, :]
         t_lo, t_hi = float(np.min(Tk)), float(np.max(Tk))
         ts = np.linspace(t_lo, t_hi, int(max(2, n_steps)))
         curves = [_decimate(np.asarray(Gr_exp(float(t), X0, Vk)),
@@ -641,7 +658,7 @@ class ResultStore:
         """
         sst = self._d.get("SST")
         X0, U_r = self._d.get("X0"), self._d.get("U_r")
-        if sst is None or X0 is None or U_r is None or sst.T is None:
+        if sst is None or X0 is None or U_r is None or sst.gr_coords is None:
             raise RuntimeError("reconstruction not available before PGA stage")
         rr = int(np.clip(r, 1, U_r.shape[1]))
         from evie.planar_curves.sst_approx import _approx_single_shape
@@ -650,7 +667,7 @@ class ResultStore:
         for i in sample_ids:
             i = int(i)
             res = _approx_single_shape(
-                sst.T[:rr, i], sst.Xstnd[:, :, i], sst.P[:, :, i],
+                sst.gr_coords[:rr, i], sst.Xstnd[:, :, i], sst.P[:, :, i],
                 sst.Xre[:, :, i], sst.b[i, :], X0, U_r[:, :rr], n_re, i,
             )
             xa = res["Xapprx"]

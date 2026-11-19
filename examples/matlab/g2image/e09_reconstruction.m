@@ -8,24 +8,24 @@ function e09_reconstruction()
 %   This is the step that keeps the analysis honest. A distance computed at
 %   r = 20 is meaningless if r = 20 cannot reproduce the shapes it describes,
 %   and the only way to know is to reconstruct and look -- at the aggregate
-%   error AND at the WORST shape, because a good mean hides a badly-modelled
+%   error AND at the WORST shape, because a good mean hides a badly-modeled
 %   minority.
 %
 %   Twin of examples/python/g2image/09_reconstruction.py.
 
     S = shared_setup('pga');
     SST = S.SST;
-    SST.T = S.T;
-    SST.S = S.Sc;
+    SST.gr_coords = S.gr_coords;
+    SST.spd_coords = S.spd_coords;
 
     fprintf('\n%s\ng2image/e09  Reconstruction and error analysis\n%s\n', ...
             repmat('=',1,72), repmat('=',1,72));
 
     SST = sst_approx(SST, S.X0, S.U_r);
-    R = sst_rmse(SST, S.X0, S.U_r, S.T);
+    R = sst_rmse(SST, S.X0, S.U_r, S.gr_coords);
 
     N = size(SST.Xapprx, 3);
-    r = size(S.T, 1);
+    r = size(S.gr_coords, 1);
     fprintf('reconstructed %d shapes at r = %d\n\n', N, r);
     fprintf('RMSE over the ensemble:\n');
     fprintf('  mean   %10.4f\n', mean(R.err));

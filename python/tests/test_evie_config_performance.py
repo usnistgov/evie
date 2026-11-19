@@ -6,7 +6,7 @@ multiprocess auto-dispatch threshold).  These tests cover:
 1. :func:`evie.config.load_config` parses the section.
 2. :func:`evie.config.apply_performance_overrides` mutates the parallel module.
 3. :func:`evie.config.save_performance_setting` round-trips through TOML.
-4. :func:`evie.planar_curves.parallel.select_backend` honours an override via
+4. :func:`evie.planar_curves.parallel.select_backend` honors an override via
    the lazy autoload, so standalone scripts pick it up without explicit wiring.
 """
 

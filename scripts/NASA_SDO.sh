@@ -10,7 +10,7 @@
 # default to the repo-relative ./data/sun/ directory so downloads stay inside
 # the project tree.
 #
-# Credit (requested, not a licence condition — NASA imagery is generally not
+# Credit (requested, not a license condition — NASA imagery is generally not
 # copyrighted): "NASA/SDO and the AIA, EVE, and HMI science teams."
 #   https://sdo.gsfc.nasa.gov/   ·   https://www.nasa.gov/nasa-brand-center/images-and-media/
 #

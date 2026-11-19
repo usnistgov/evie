@@ -1,7 +1,7 @@
 """Saved custom ensembles — a hand-built dataset stored as a manifest.
 
 A *saved ensemble set* is a directory ``<name>.ensemble/`` containing a single
-``manifest.json``.  It defines two or more labelled ensembles whose images may
+``manifest.json``.  It defines two or more labeled ensembles whose images may
 live in several different directories.
 
 Why a directory rather than a loose file: ``validate_path`` requires a
@@ -251,7 +251,7 @@ def resolve(path: Union[str, Path], *,
 
 def update_seg(path: Union[str, Path],
                seg_by_label: Dict[str, Optional[Dict[str, Any]]]) -> str:
-    """Record the segmentation each ensemble was analysed with.
+    """Record the segmentation each ensemble was analyzed with.
 
     Membership is left untouched — this only rewrites the ``seg`` blocks — so
     a set's *definition* cannot drift as a side effect of changing how it is

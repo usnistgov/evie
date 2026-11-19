@@ -10,7 +10,7 @@
 #
 # WHY THIS IS FETCHED RATHER THAN SHIPPED
 #   CE-Shape-1 was released as an MPEG-7 core-experiment dataset under no
-#   stated licence, and no grant of redistribution accompanies it: the archive
+#   stated license, and no grant of redistribution accompanies it: the archive
 #   contains no LICENSE, README or copyright notice of any kind, and the
 #   author's download page carries no terms. So this repository does not
 #   redistribute the images. This script downloads them from the author's own

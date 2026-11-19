@@ -151,7 +151,7 @@ class TestClosureConvention:
     state. ``planar_reparam.m:93-131`` has enforced this deliberately for a
     while; the Python twin used to reach the same answers by accident, closing
     only ``if conds == 'periodic'`` and only after dedup, with no ``raw_closed``
-    concept and no post-condition. These pin the convention on this surface.
+    concept and no post-condition. These pin the convention in Python.
     """
 
     def test_seam_survives_dedup(self):
@@ -195,7 +195,7 @@ class TestClosureConvention:
         straight chord between the endpoints -- the periodic spline returns
         along a smooth segment that bulges past it. ``gauge`` is chordal and
         does see the 2.0 diameter; ``L`` follows the spline, giving 5.560
-        against 5.142 for a chord. Both surfaces agree here to 12 figures.
+        against 5.142 for a chord. Both languages agree here to 12 figures.
         """
         ta = np.linspace(0, np.pi, 40)
         arc = np.column_stack([np.cos(ta), np.sin(ta)])
@@ -207,7 +207,7 @@ class TestClosureConvention:
         assert L_closed > np.pi + 2.0          # a chord would be the minimum
 
     def test_gauge_includes_the_seam_segment(self):
-        """Cross-surface parity, verified against Octave.
+        """Parity between the languages, verified against Octave.
 
         planar_reparam.m takes ``gauge = max(dt)`` at L138, AFTER its closure
         block, so the seam segment counts. Python used to take it before

@@ -255,7 +255,7 @@ def print_segmentation_summary(
     img_info,
     requested_method: Union[str, Dict[str, str]],
 ) -> None:
-    """Print a Rich table summarising what segmentation actually ran.
+    """Print a Rich table summarizing what segmentation actually ran.
 
     Aggregates the per-image ``ImageInfo`` records by ``(method_used,
     label)``, counts images and total boundaries per group, and tags
@@ -426,7 +426,7 @@ def collect_frame_warnings(console):
 # Both the live workflows (g2_image, mmd_g2_image) and the load path
 # (evie.load._reseg_and_plot_segimg) need the same UX for "which images
 # do you want overlays for?" — an enumerated table plus index-selection
-# prompt.  This helper centralises that UX so the two paths can't drift.
+# prompt.  This helper centralizes that UX so the two paths can't drift.
 # See feedback_evie_live_load_parity.md for the rule.
 # ---------------------------------------------------------------------------
 

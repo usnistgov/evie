@@ -4,7 +4,7 @@ The MATLAB twins (SRQD.m's 'Traversal', chiral_reference.m) are held to the
 Python reference (evie.planar_curves.srqd's ``traversal``,
 evie.planar_curves.chiral_reference) by a fixture gate.  This script prints
 the literals that gate embeds.  Every quantity is deterministic, so the two
-surfaces must agree to rounding -- including which traversal each curve keeps.
+languages must agree to rounding -- including which traversal each curve keeps.
 
 Part A is chiral_reference itself.  Part B runs a closed-form ensemble of
 closed curves with no mirror symmetry through SRQD under 'either', against
@@ -13,7 +13,7 @@ pairwise chart-free distances (sst_pdist), which see both the undulation and
 the scale factor.
 
 Re-run it and update the literals only when the definition changes; a diff
-that is NOT a definition change means one of the two surfaces has drifted.
+that is NOT a definition change means one of the two languages has drifted.
 
 Usage
 -----

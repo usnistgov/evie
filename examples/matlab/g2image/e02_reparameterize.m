@@ -1,5 +1,5 @@
 function e02_reparameterize()
-%E02_REPARAMETERIZE  G2Image step 2 -- a common arc-length parameterisation.
+%E02_REPARAMETERIZE  G2Image step 2 -- a common arc-length parameterization.
 %
 %   Segmentation returns curves of different lengths with points wherever the
 %   contour tracer happened to land. Nothing can be compared in that state.
@@ -26,7 +26,7 @@ function e02_reparameterize()
 
     S = shared_setup('seg');
 
-    fprintf('\n%s\ng2image/e02  Arc-length reparameterisation\n%s\n', ...
+    fprintf('\n%s\ng2image/e02  Arc-length reparameterization\n%s\n', ...
             repmat('=',1,72), repmat('=',1,72));
 
     % ---- a real curve from the ensemble ------------------------------------
@@ -35,11 +35,11 @@ function e02_reparameterize()
     raw = S.bnd{k};
     % NOTE the argument order: MATLAB is planar_reparam(X, n, conds) while the
     % Python twin is arc_length_reparam(n_re, X, conds) -- the curve and the
-    % landmark count are swapped between the surfaces.
+    % landmark count are swapped between the languages.
     Xre = planar_reparam(raw, S.n_re, 'periodic');
 
     fprintf('raw curve      : %d points, unevenly spaced\n', size(raw,1));
-    fprintf('reparameterised: %d points, equal arc length\n', size(Xre,1));
+    fprintf('reparameterized: %d points, equal arc length\n', size(Xre,1));
 
     cv = @(c) std(sqrt(sum(diff(c,1,1).^2, 2))) / mean(sqrt(sum(diff(c,1,1).^2, 2)));
 
@@ -96,7 +96,7 @@ function e02_reparameterize()
     axis equal; title(sprintf('raw contour (%d pts, uneven)', size(raw,1)));
     subplot(1,2,2);
     plot(Xre(:,1), Xre(:,2), '.-', 'Color', [0.43 0.64 0.38], 'MarkerSize', 5);
-    axis equal; title(sprintf('reparameterised (%d pts)', size(Xre,1)));
+    axis equal; title(sprintf('reparameterized (%d pts)', size(Xre,1)));
     print(f, fullfile(S.out_dir, 'matlab_g2image_02_reparameterize.png'), '-dpng');
     close(f);
 

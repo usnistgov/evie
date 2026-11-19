@@ -32,7 +32,7 @@ from evie.grassmannian import Gr_PGA, Gr_exp, Gr_intrinsicmean  # noqa: E402
 
 
 def main() -> None:
-    sh.header("g2image/07", "Visualising the principal geodesic modes")
+    sh.header("g2image/07", "Visualizing the principal geodesic modes")
 
     bnd, labels, _ = sh.segmented()
     sst = sh.sst_from(sh.srqd_result(bnd), labels)

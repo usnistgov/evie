@@ -5,7 +5,7 @@ The planar (d=2) pipeline historically hard-coded the ambient dimension in a
 handful of preallocations and reshapes.  These tests exercise the d=3 path
 (open space curves, e.g. geodesic segments traced on a surface) end-to-end
 through SRQD -> Grassmannian PGA -> SPD PGA -> reconstruction, and pin the
-d=2 behaviour so the generalisation stays backward compatible.
+d=2 behavior so the generalization stays backward compatible.
 
 The underlying math (affine_trans, Gr_log/exp, SPD(d)) was already
 dimension-generic; only the array bookkeeping needed to follow d.
@@ -72,11 +72,11 @@ def test_grassmannian_pga_d3_basis_shape():
     # Tangent vectors live in R^{p*n_re}; basis is (p*n_re, r) with p=3.
     assert X0.shape == (n_re, 3)
     assert gr.U_r.shape == (3 * n_re, r)
-    assert gr.T.shape == (r, N)
+    assert gr.gr_coords.shape == (r, N)
 
 
 def test_spd3_pga_vec_dimension():
-    # SPD(3) tangent vectors vectorise to 3*4/2 = 6 components.
+    # SPD(3) tangent vectors vectorize to 3*4/2 = 6 components.
     n_re, N = 80, 14
     curves = _space_curve_ensemble(N=N)
     res = srqd(curves, n_re, stype='natural', n_jobs=1, verbose=False)
@@ -85,7 +85,7 @@ def test_spd3_pga_vec_dimension():
 
     assert P0.shape == (3, 3)
     assert spd.U_r.shape[0] == 6
-    assert spd.T.shape == (6, N)
+    assert spd.spd_coords.shape == (6, N)
 
 
 def test_sst_approx_d3_shape_and_convergence():
@@ -95,7 +95,7 @@ def test_sst_approx_d3_shape_and_convergence():
     SST = SSTResult(Xre=res.Xre, b=res.b, Xstnd=res.Xstnd, P=res.P, evals=res.evals)
     X0 = Gr_intrinsicmean(SST.Xstnd, verbose=False)
     gr = Gr_PGA(X0, SST.Xstnd, r, verbose=False)
-    SST.T = gr.T[:r, :]
+    SST.gr_coords = gr.gr_coords[:r, :]
 
     SST = sst_approx(SST, X0, gr.U_r, n_jobs=1)
     assert SST.Xapprx.shape == (n_re, 3, N)
@@ -103,7 +103,7 @@ def test_sst_approx_d3_shape_and_convergence():
 
     # Reconstruction error must be non-increasing from r=1 to full r
     # (more modes never hurt the mean fit).
-    _, err_by_dim = compute_reconstruction_errors(SST, X0, gr.U_r, gr.T)
+    _, err_by_dim = compute_reconstruction_errors(SST, X0, gr.U_r, gr.gr_coords)
     mean_curve = err_by_dim.mean(axis=1)
     assert mean_curve[-1] <= mean_curve[0] + 1e-9
 
@@ -137,8 +137,8 @@ def test_shapemmd_d3_end_to_end():
         [5, 10], [n_re], X1, X2, params, stype='natural')
 
     d = 3
-    assert SST1.S.shape[0] == d * (d + 1) // 2        # SPD(3) -> 6 coords
-    assert U_r.shape[0] == d * n_re                    # Gr(3, n_re) basis rows
+    assert SST1.spd_coords.shape[0] == d * (d + 1) // 2   # SPD(3) -> 6 coords
+    assert U_r.shape[0] == d * n_re                       # Gr(3, n_re) basis rows
     computed = MMD[~np.isnan(MMD)]
     assert computed.size > 0 and np.all(np.isfinite(computed))
 

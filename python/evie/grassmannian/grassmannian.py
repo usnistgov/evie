@@ -76,7 +76,7 @@ def Gr_log(X: np.ndarray, Y: np.ndarray, align: bool = True) -> Tuple[np.ndarray
     # Projection to horizontal space:
     #   Delta = (I - X X.T) Y = Y - X (X.T Y)
     # The right-hand form keeps the n x n projector implicit, replacing an
-    # O(n^2) materialisation + (n,n)@(n,p) matmul with two O(n*p^2) matmuls
+    # O(n^2) materialization + (n,n)@(n,p) matmul with two O(n*p^2) matmuls
     # via the Gram-style intermediate X.T @ Y_aligned (p x p, p=2 here).
     Delta = Y_aligned - X @ (X.T @ Y_aligned)
 
@@ -147,7 +147,7 @@ def _batched_Gr_log(
     U, S, Vt = np.linalg.svd(Delta, full_matrices=False)
     S = np.clip(S, -1.0, 1.0)
 
-    # H_k = U_k diag(arcsin S_k) Vt_k, vectorised:
+    # H_k = U_k diag(arcsin S_k) Vt_k, vectorized:
     arcsinS = np.arcsin(S)                            # (N, p)
     H = (U * arcsinS[:, None, :]) @ Vt                # (N, n, p)
 
@@ -246,7 +246,7 @@ def Gr_parallel_trans(
     Parameters
     ----------
     t : float
-        Distance travelled along the geodesic.
+        Distance traveled along the geodesic.
     Y : ndarray, shape (n, p)
         Base point (Stiefel representative) on Gr(p, n).
     H : ndarray, shape (n, p)
@@ -301,7 +301,7 @@ def Gr_intrinsicmean(
         When True, also return the per-iteration mean-tangent Frobenius norm
         ``‖V‖_F`` (the gradient-descent convergence trace). Default
         False, in which case the numerical path and return value are exactly
-        as before (the parity gate relies on this). Mirrors the optional
+        as before (the parity test relies on this). Mirrors the optional
         second output ``[X0, Vhist]`` of the MATLAB ``Gr_intrinsicmean``.
 
     Returns
@@ -321,7 +321,7 @@ def Gr_intrinsicmean(
     # Initialize with first sample
     X0 = X[:, :, 0].copy()
 
-    # Batch axis first for vectorised log maps: (n, p, N) -> (N, n, p).
+    # Batch axis first for vectorized log maps: (n, p, N) -> (N, n, p).
     # ascontiguousarray ensures the per-iteration einsum/SVD see a clean
     # C-contiguous layout instead of a strided view.
     X_batch = np.ascontiguousarray(np.moveaxis(X, -1, 0))
@@ -365,20 +365,21 @@ class PGAResult:
     """Result container for Principal Geodesic Analysis."""
     U_r: np.ndarray        # Principal directions (p*n x r; p*n = 2n for planar)
     Sigma: np.ndarray      # Singular values
-    T: np.ndarray          # Normal coordinates (r x N)
+    gr_coords: np.ndarray  # Grassmannian normal coordinates t_q (r x N)
     SST: Optional[object] = None   # Pruned SSTResult (populated when SST input + cut used)
     X0: Optional[np.ndarray] = None  # Updated intrinsic mean (populated when cut used)
     kept: Optional[np.ndarray] = None
     # Boolean mask over the ORIGINAL samples, True where the shape survived
     # cut-locus removal.  Populated whenever cut=True, in both array and SST
-    # mode.  Without it an array-mode caller gets a T with fewer columns than
-    # it passed in and no way to tell which inputs they correspond to -- a
+    # mode.  Without it an array-mode caller gets gr_coords with fewer columns
+    # than it passed in and no way to tell which inputs they correspond to -- a
     # silent misalignment of exactly the kind the cut locus exists to prevent.
     dist: Optional[np.ndarray] = None
     # Per-sample GEODESIC distance from the intrinsic mean, ||Delta||_F, one
-    # entry per column of T.  Always populated.
+    # entry per column of gr_coords.  Always populated.
     #
-    # This is deliberately NOT sqrt(sum(T**2)).  T = U_r.T @ Delta keeps only
+    # This is deliberately NOT sqrt(sum(T**2)), where T = gr_coords.
+    # T = U_r.T @ Delta keeps only
     # the r retained principal directions, and since U_r has orthonormal
     # columns ||U_r.T @ d|| <= ||d||, with equality only when the tangent lies
     # wholly in span(U_r).  So the norm of T is a PROJECTED norm that
@@ -432,10 +433,11 @@ def Gr_PGA(
     Supports two input modes (mirroring the MATLAB dual-mode convention):
 
     **Array mode** — ``X_or_SST`` is an ``(n, p, N)`` ndarray of shape
-    matrices.  Returns a ``PGAResult`` with ``U_r``, ``Sigma``, ``T``.
+    matrices.  Returns a ``PGAResult`` with ``U_r``, ``Sigma``,
+    ``gr_coords``.
 
     **SST mode** — ``X_or_SST`` is an ``SSTResult`` object (detected via
-    ``hasattr(X_or_SST, 'Xstnd')``).  The standardised shapes are
+    ``hasattr(X_or_SST, 'Xstnd')``).  The standardized shapes are
     extracted automatically.  When ``cut=True``, shapes whose geodesic
     distance from the mean exceeds ``pi/4`` are iteratively removed.  The
     returned ``PGAResult`` then also carries the pruned ``SST`` and
@@ -493,12 +495,14 @@ def Gr_PGA(
     Returns
     -------
     result : PGAResult
-        Contains U_r, Sigma, T and ``dist`` always; X0 and ``kept`` whenever
-        cut-locus removal ran; and SST additionally when the input was an
-        SSTResult. ``kept`` is a boolean mask over the *original* samples --
-        needed to map the columns of T back to the inputs after pruning.
-        ``dist`` is the exact per-sample geodesic distance from the mean, one
-        entry per column of T (so post-pruning when cut ran).
+        Contains U_r, Sigma, ``gr_coords`` (the normal coordinates
+        T = U_r' Delta, written t_q in the paper) and ``dist`` always; X0 and
+        ``kept`` whenever cut-locus removal ran; and SST additionally when the
+        input was an SSTResult. ``kept`` is a boolean mask over the *original*
+        samples -- needed to map the columns of ``gr_coords`` back to the
+        inputs after pruning. ``dist`` is the exact per-sample geodesic
+        distance from the mean, one entry per column of ``gr_coords`` (so
+        post-pruning when cut ran).
     """
     # Detect SST struct mode
     is_sst = hasattr(X_or_SST, 'Xstnd')
@@ -606,7 +610,7 @@ def Gr_PGA(
             print(f"After cut-locus removal: {N} shapes, r = {r_eff}")
 
         # SST is None in array mode; X0 is the (possibly recomputed) mean in both.
-        return PGAResult(U_r=U_r, Sigma=Sigma, T=T, SST=SST, X0=X0,
+        return PGAResult(U_r=U_r, Sigma=Sigma, gr_coords=T, SST=SST, X0=X0,
                          kept=kept_mask, dist=dist)
 
-    return PGAResult(U_r=U_r, Sigma=Sigma, T=T, dist=dist)
+    return PGAResult(U_r=U_r, Sigma=Sigma, gr_coords=T, dist=dist)

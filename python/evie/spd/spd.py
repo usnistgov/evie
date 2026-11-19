@@ -63,7 +63,7 @@ def spd_vec(P: np.ndarray) -> np.ndarray:
 
 
 def spd_unvec(vec: np.ndarray, n: int) -> np.ndarray:
-    """Reconstruct a symmetric matrix (or stack of them) from vectorised form.
+    """Reconstruct a symmetric matrix (or stack of them) from vectorized form.
 
     Inverse of :func:`spd_vec`.  Both per-sample (1-D) and batched (2-D)
     inputs are accepted so external callers that produce normal coordinates
@@ -88,7 +88,7 @@ def spd_unvec(vec: np.ndarray, n: int) -> np.ndarray:
     if vec.ndim == 1:
         P = np.zeros((n, n), dtype=vec.dtype)
         P[rows, cols] = vec
-        # Symmetrise — mirror upper triangle into the lower
+        # Symmetrize — mirror upper triangle into the lower
         P[cols, rows] = vec
         return P
     if vec.ndim == 2:
@@ -192,7 +192,7 @@ def _batched_SPD_log(P0: np.ndarray, D_batch: np.ndarray) -> np.ndarray:
     Returns
     -------
     S_batch : ndarray, shape (N, n, n)
-        Tangent vectors at P0 pointing toward each D[k], symmetrised.
+        Tangent vectors at P0 pointing toward each D[k], symmetrized.
     """
     # Once-only SVD of P0 (was redundantly recomputed N times in the loop).
     Up, Lam, _ = np.linalg.svd(P0)
@@ -203,7 +203,7 @@ def _batched_SPD_log(P0: np.ndarray, D_batch: np.ndarray) -> np.ndarray:
     # Transform every target to the identity:  Y_k = G_inv D_k G_inv.T
     # (n,n) @ (N,n,n) @ (n,n) broadcasts cleanly.
     Y = G_inv @ D_batch @ G_inv.T
-    Y = 0.5 * (Y + Y.transpose(0, 2, 1))              # symmetrise
+    Y = 0.5 * (Y + Y.transpose(0, 2, 1))              # symmetrize
 
     # Batched SVD of the (N, n, n) transformed targets.
     V, Sigma, _ = np.linalg.svd(Y)                    # V: (N,n,n), Sigma: (N,n)
@@ -212,7 +212,7 @@ def _batched_SPD_log(P0: np.ndarray, D_batch: np.ndarray) -> np.ndarray:
     # S0_k = (G V_k) diag(log Sigma_k) (G V_k).T  -- per-sample
     GV = G @ V                                        # (N, n, n) via broadcast on G
     S0 = (GV * log_sigma[:, None, :]) @ GV.transpose(0, 2, 1)
-    S = 0.5 * (S0 + S0.transpose(0, 2, 1))            # symmetrise
+    S = 0.5 * (S0 + S0.transpose(0, 2, 1))            # symmetrize
 
     return S
 
@@ -344,7 +344,7 @@ def SPD_intrinsicmean(
     # Initialize with identity
     P0 = np.eye(n)
 
-    # Batch axis first for vectorised log maps: (n, n, N) -> (N, n, n).
+    # Batch axis first for vectorized log maps: (n, n, N) -> (N, n, n).
     X_batch = np.ascontiguousarray(np.moveaxis(X, -1, 0))
 
     if verbose:
@@ -356,7 +356,7 @@ def SPD_intrinsicmean(
 
     while V_norm >= tol and iter_count < max_iter:
         # Batched log map: replaces a Python for-loop of N SPD_log calls and
-        # also amortises the once-per-iter SVD of P0 across all samples.
+        # also amortizes the once-per-iter SVD of P0 across all samples.
         Log_batch = _batched_SPD_log(P0, X_batch)     # (N, n, n)
 
         # Mean tangent vector (average over the batch axis)
@@ -386,7 +386,7 @@ class SPD_PGAResult:
     """Result container for SPD Principal Geodesic Analysis."""
     U_r: np.ndarray        # Principal directions
     Sigma: np.ndarray      # Singular values
-    T: np.ndarray          # Normal coordinates (r x N)
+    spd_coords: np.ndarray # SPD normal coordinates l_q (r x N)
     PGA_matrix: np.ndarray # Scaled PGA matrix
 
 
@@ -419,7 +419,7 @@ def SPD_PGA(
         Contains:
         - U_r: Principal directions
         - Sigma: Singular values
-        - T: Normal coordinates (r x N)
+        - spd_coords: Normal coordinates (r x N), written l_q in the paper
         - PGA_matrix: Scaled PGA matrix
 
     Notes
@@ -467,4 +467,4 @@ def SPD_PGA(
     # Normal coordinates for all samples
     T = U_r.T @ Delta
 
-    return SPD_PGAResult(U_r=U_r, Sigma=Sigma, T=T, PGA_matrix=PGA_matrix)
+    return SPD_PGAResult(U_r=U_r, Sigma=Sigma, spd_coords=T, PGA_matrix=PGA_matrix)

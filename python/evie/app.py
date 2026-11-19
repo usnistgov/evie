@@ -144,7 +144,7 @@ def _offer_replay(console: Console, config,
     Reloads the session log on each call so a run completed earlier in this
     same session shows up.  Returns the workflow's ``saved`` flag (so the
     caller can update its ``last_run_saved`` warning), or ``None`` when the
-    user cancelled or no replayable sessions exist.
+    user canceled or no replayable sessions exist.
 
     *allow_external* is this launch's setting.  A session recorded under
     ``--allow-external-paths`` replays only when launched with it again.

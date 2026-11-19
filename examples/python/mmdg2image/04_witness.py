@@ -8,7 +8,7 @@ sign says which ensemble a shape looks like; its magnitude says how strongly.
 This is the step that turns a hypothesis test into something a domain expert can
 argue with. "The distributions differ, p = 0.005" invites trust. "These eleven
 shapes are what makes them differ, here they are" invites a scientist to look at
-them and say whether the difference is real or an artefact of segmentation.
+them and say whether the difference is real or an artifact of segmentation.
 
 ⚠ **No shipped example of this existed.** Notebook 06 unpacks `wit1`/`wit2` from
 `shapemmd` and then never uses them.

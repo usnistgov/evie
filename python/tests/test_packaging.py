@@ -16,7 +16,7 @@ These tests read the declared configuration rather than building a wheel:
 building is slow, needs network on a cold cache, and would make the suite
 depend on `build`/`setuptools` internals. The declaration is the thing that was
 wrong, so the declaration is the thing pinned. `pyproject.toml:12-15` and the
-release workflow's install-and-import step cover the built artefact.
+release workflow's install-and-import step cover the built artifact.
 
 Author: Claude Code
 """
@@ -101,7 +101,7 @@ class TestProjectMetadata:
         assert (REPO_PY / proj["readme"]).is_file()
 
     def test_license_is_the_nist_software_statement(self):
-        """Fails the day the declared licence drifts from the LICENSE text.
+        """Fails the day the declared license drifts from the LICENSE text.
 
         LICENSE carries the NIST Software Licensing Statement (owner,
         2026-11-02), whose SPDX identifier is `NIST-Software`. A change to

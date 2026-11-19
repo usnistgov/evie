@@ -1,4 +1,4 @@
-"""G2Image step 2 — put every curve on a common, arc-length parameterisation.
+"""G2Image step 2 — put every curve on a common, arc-length parameterization.
 
 Segmentation returns curves of *different lengths* with points spaced however
 the contour tracer happened to land. Nothing can be compared in that state. This
@@ -42,7 +42,7 @@ EXACT_PERIMETER = 9.688448220547675
 
 
 def main() -> None:
-    sh.header("g2image/02", "Arc-length reparameterisation")
+    sh.header("g2image/02", "Arc-length reparameterization")
 
     # ---- 1. a real curve from the ensemble --------------------------------
     bnd, _, _ = sh.segmented()
@@ -51,7 +51,7 @@ def main() -> None:
     Xre = out[0] if isinstance(out, tuple) else out.Xre
 
     print(f"raw curve      : {raw.shape[0]} points, unevenly spaced")
-    print(f"reparameterised: {Xre.shape[0]} points, equal arc length")
+    print(f"reparameterized: {Xre.shape[0]} points, equal arc length")
 
     def spacing(c):
         """Coefficient of variation of the chord lengths between landmarks."""
@@ -100,7 +100,7 @@ def main() -> None:
         print(f"\n  The first ratios sit near 16, which is O(h^4); O(h^3) would"
               f"\n  give 8. The last one runs high because the error has reached"
               f"\n  ~1e-12 and is now dominated by floating-point noise, not by"
-              f"\n  discretisation -- a refinement study stops meaning anything"
+              f"\n  discretization -- a refinement study stops meaning anything"
               f"\n  once it hits machine precision.")
         print(f"\n  ratios: {', '.join(f'{x:.1f}' for x in ratios)}")
 
@@ -121,7 +121,7 @@ def main() -> None:
     axes[0].plot(raw[:, 0], raw[:, 1], ".-", ms=2, lw=0.4, color="#888")
     axes[0].set_title(f"raw contour ({raw.shape[0]} pts, uneven)")
     axes[1].plot(Xre[:, 0], Xre[:, 1], ".-", ms=3, lw=0.6, color="#6ea262")
-    axes[1].set_title(f"reparameterised ({Xre.shape[0]} pts, equal arc length)")
+    axes[1].set_title(f"reparameterized ({Xre.shape[0]} pts, equal arc length)")
     for ax in axes:
         ax.set_aspect("equal")
     path = sh.save_figure(fig, "g2image_02_reparameterize")

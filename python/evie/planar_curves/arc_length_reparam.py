@@ -151,7 +151,7 @@ def arc_length_reparam(
     # after and left `gauge` stale, so a curve closed by a periodic request
     # reported a gauge that excluded the very segment closure had just added.
     # Nothing in the repo consumes `gauge` (it is exposed on ReparamResult for
-    # callers), so no downstream number moves -- but the two surfaces now
+    # callers), so no downstream number moves -- but the two languages now
     # agree, and the value is the one the docstring describes.
     dX = np.diff(X, axis=0)
     dt_chords = np.linalg.norm(dX, axis=1)

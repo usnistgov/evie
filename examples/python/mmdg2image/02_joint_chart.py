@@ -50,16 +50,18 @@ def main() -> None:
     print(f"  X0   {str(X0.shape):14s}  ONE intrinsic mean for both ensembles")
     print(f"  U_r  {str(U_r.shape):14s}  ONE tangent basis")
     print(f"  P0   {str(np.shape(P0)):14s}  ONE SPD mean")
-    print(f"\n  {n1}:  T {str(SST1.T.shape):12s} S {str(SST1.S.shape)}")
-    print(f"  {n2}:  T {str(SST2.T.shape):12s} S {str(SST2.S.shape)}")
+    print(f"\n  {n1}:  gr_coords {str(SST1.gr_coords.shape):12s} "
+          f"spd_coords {str(SST1.spd_coords.shape)}")
+    print(f"  {n2}:  gr_coords {str(SST2.gr_coords.shape):12s} "
+          f"spd_coords {str(SST2.spd_coords.shape)}")
     print(f"\n  Both halves are expressed in the SAME basis. That is the only")
     print(f"  reason a distance between them means anything.")
 
     # ---- separation in the shared coordinates -----------------------------
-    d1 = np.linalg.norm(SST1.T, axis=0)
-    d2 = np.linalg.norm(SST2.T, axis=0)
-    s1 = np.linalg.norm(SST1.S, axis=0)
-    s2 = np.linalg.norm(SST2.S, axis=0)
+    d1 = np.linalg.norm(SST1.gr_coords, axis=0)
+    d2 = np.linalg.norm(SST2.gr_coords, axis=0)
+    s1 = np.linalg.norm(SST1.spd_coords, axis=0)
+    s2 = np.linalg.norm(SST2.spd_coords, axis=0)
     print(f"\n  {'':<12}{'dGr median':>13}{'dSPD median':>14}")
     print(f"  {n1:<12}{np.median(d1):13.4f}{np.median(s1):14.4f}")
     print(f"  {n2:<12}{np.median(d2):13.4f}{np.median(s2):14.4f}")
@@ -70,15 +72,15 @@ def main() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
     axes[0].scatter(d1, s1, s=22, alpha=0.7, label=n1, color="#3987e5")
     axes[0].scatter(d2, s2, s=22, alpha=0.7, label=n2, color="#e66767")
-    axes[0].set_xlabel(r"$\|T\|$  undulation radius")
-    axes[0].set_ylabel(r"$\|S\|$  scaling radius")
+    axes[0].set_xlabel("||gr_coords||  undulation radius")
+    axes[0].set_ylabel("||spd_coords||  scaling radius")
     axes[0].set_title("Both ensembles in the shared chart")
     axes[0].legend()
     axes[0].grid(alpha=0.3)
 
-    axes[1].scatter(SST1.T[0], SST1.T[1], s=22, alpha=0.7, label=n1,
+    axes[1].scatter(SST1.gr_coords[0], SST1.gr_coords[1], s=22, alpha=0.7, label=n1,
                     color="#3987e5")
-    axes[1].scatter(SST2.T[0], SST2.T[1], s=22, alpha=0.7, label=n2,
+    axes[1].scatter(SST2.gr_coords[0], SST2.gr_coords[1], s=22, alpha=0.7, label=n2,
                     color="#e66767")
     axes[1].set_xlabel("PGA mode 1")
     axes[1].set_ylabel("PGA mode 2")

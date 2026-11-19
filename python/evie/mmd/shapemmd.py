@@ -63,7 +63,7 @@ def sst_tPCA(
         qualifies. That is how a grid over several landmark counts gets one
         reference per count, which a single array cannot provide.
 
-        Default None reproduces the historical behaviour: for ``'periodic'``
+        Default None reproduces the historical behavior: for ``'periodic'``
         the reference is built from ``X1[0]`` — the first curve of the first
         ensemble — which makes the coordinates depend on ensemble order. A
         caller that draws ensembles at random therefore gets a different chart
@@ -74,7 +74,7 @@ def sst_tPCA(
         the worst case) makes the cyclic-Procrustes optimum degenerate, leaving
         the seam to numerical noise.
 
-        Honoured for open curves too, where it replaces ``srqd``'s default
+        Honored for open curves too, where it replaces ``srqd``'s default
         (likewise the first curve, ``X1[0]``).  Under ``traversal='either'``
         it must also lack mirror symmetry;
         :func:`evie.planar_curves.chiral_reference` has neither symmetry.
@@ -95,8 +95,9 @@ def sst_tPCA(
         To *report* exceedance instead of pruning, leave this False and call
         ``Gr_PGA(X0, X_all, r, cut=False)`` directly, reading ``.dist``.
 
-        Do **not** use ``sqrt(sum(T**2, axis=0))`` *for this particular
-        question*. ``T`` is the log map projected onto the ``r`` retained
+        Do **not** use ``sqrt(sum(gr_coords**2, axis=0))`` *for this
+        particular question*. ``gr_coords`` is the log map projected onto the
+        ``r`` retained
         directions, so its norm is a radius in the rank-``r`` model -- the right
         quantity for ``dGr`` and the clustering features, and the wrong one for
         a cut-locus test, whose threshold pi/4 is a property of the manifold.
@@ -135,7 +136,7 @@ def sst_tPCA(
     # which curve happens to be first: callers that draw ensembles at random get
     # a different reference on every call, and the same two ensembles compared
     # twice do not land in the same chart.  Supply ref_shape to fix it.
-    # Passing None preserves the historical behaviour exactly.
+    # Passing None preserves the historical behavior exactly.
     if callable(ref_shape):
         ref_shape = ref_shape(n_re)
     if ref_shape is not None:
@@ -213,9 +214,9 @@ def sst_tPCA(
         step(f"Computing Grassmannian tPCA with all {N1+N2} samples...")
     gr_pga = Gr_PGA(X0, X_all, r, i_PGA, verbose=False, cut=cut)
     U_r = gr_pga.U_r
-    T = gr_pga.T
+    T = gr_pga.gr_coords
 
-    kept1 = kept2 = None                 # None = nothing removed
+    kept1 = kept2 = None                # None = nothing removed
     if gr_pga.kept is not None and not gr_pga.kept.all():
         # Cut-locus removal dropped shapes from the COMBINED ensemble, so every
         # sample-indexed array has to follow before the SPD side runs -- an SPD
@@ -255,7 +256,7 @@ def sst_tPCA(
     spd_dim = d * (d + 1) // 2
     spd_pga = SPD_PGA(P0, P_all, spd_dim, i_PGA, verbose=False)
     L_r = spd_pga.U_r
-    S = spd_pga.T
+    S = spd_pga.spd_coords
 
     if step is not None:
         step(None)  # hide spinner — substeps complete
@@ -276,8 +277,8 @@ def sst_tPCA(
         Xstnd=srqd1.Xstnd,
         P=srqd1.P,
         evals=srqd1.evals,
-        T=T[:r, :N1],
-        S=S[:, :N1],
+        gr_coords=T[:r, :N1],
+        spd_coords=S[:, :N1],
         dGr=dGr[:N1],
         dSPD=dSPD[:N1],
         dProd=dProd[:N1],
@@ -290,8 +291,8 @@ def sst_tPCA(
         Xstnd=srqd2.Xstnd,
         P=srqd2.P,
         evals=srqd2.evals,
-        T=T[:r, N1:],
-        S=S[:, N1:],
+        gr_coords=T[:r, N1:],
+        spd_coords=S[:, N1:],
         dGr=dGr[N1:],
         dSPD=dSPD[N1:],
         dProd=dProd[N1:],
@@ -444,12 +445,21 @@ def shapemmd(
     chunks_per_pmmd = pmmd_chunk_count(params.shuff)
     mmd_skip_advance = num_tst * chunks_per_pmmd
 
+    N = N1 + N2
     for i_nre, n_re in enumerate(nre_vals):
         r_cap = _r_cap(n_re)
-        r_max = min(r_cap, max(r_vals))
+        # One PGA per column, sized for the largest r the column can serve:
+        # r may exceed neither d(n_re - d), the Grassmannian's horizontal
+        # dimension, nor the N shapes.  Cells above either limit are skipped
+        # one by one below, and the rest are tested.  The leading PGA
+        # directions do not depend on how many are computed, so a tested cell
+        # gets the answer it would get with no larger r in the grid.  (Until
+        # 2026-11-18 one r above N skipped the whole column, small r included.)
+        r_max = min(r_cap, max(r_vals), N)
 
-        if r_max > N1 + N2:
-            print(f"INSUFFICIENT SAMPLE SIZE: min(d*(n-d), r) = {r_max} > N = {N1+N2}")
+        if not any(r <= min(r_cap, N) for r in r_vals):
+            print(f"SKIPPING n = {n_re}: no r in the grid is at most "
+                  f"min(d*(n-d), N) = {min(r_cap, N)}")
             continue
 
         # Phase 1: SRQD + Karcher + tPCA — workflow's factory opens a
@@ -467,8 +477,9 @@ def shapemmd(
         # Phase 2: pMMD over the r grid for this n_re.
         with mmd_phase_factory(n_re, n_r) as advance_mmd:
             for i_r, r in enumerate(r_vals):
-                if r > r_cap:
-                    print(f"SKIPPING: r = {r} > d*(n-d) = {r_cap}")
+                if r > r_cap or r > N:
+                    print("SKIPPING: " + (f"r = {r} > d*(n-d) = {r_cap}" if r > r_cap
+                                          else f"r = {r} > N = {N}"))
                     if advance_mmd is not None:
                         advance_mmd(mmd_skip_advance)
                     continue
@@ -478,8 +489,8 @@ def shapemmd(
                 print("=" * 60)
 
                 results = pmmd(
-                    SST1.T[:r, :], SST1.S,
-                    SST2.T[:r, :], SST2.S,
+                    SST1.gr_coords[:r, :], SST1.spd_coords,
+                    SST2.gr_coords[:r, :], SST2.spd_coords,
                     alpha=params.alpha,
                     test=params.test,
                     shuff=params.shuff,
@@ -781,12 +792,16 @@ def shape_gmmd(
     max_passes = N_CHANNELS + (2 if audit else 0)
     skip_advance = max_passes * chunks
 
+    N = N1 + N2
     for i_nre, n_re in enumerate(nre_vals):
         r_cap = _r_cap(n_re)
-        r_max = min(r_cap, max(r_vals))
+        # Sized for the largest r the column can serve, exactly as shapemmd:
+        # cells above d(n_re - d) or N are skipped one by one, the rest tested.
+        r_max = min(r_cap, max(r_vals), N)
 
-        if r_max > N1 + N2:
-            print(f"INSUFFICIENT SAMPLE SIZE: min(d*(n-d), r) = {r_max} > N = {N1+N2}")
+        if not any(r <= min(r_cap, N) for r in r_vals):
+            print(f"SKIPPING n = {n_re}: no r in the grid is at most "
+                  f"min(d*(n-d), N) = {min(r_cap, N)}")
             continue
 
         with srqd_phase_factory(n_re, N1, N2) as (advance_srqd, step):
@@ -800,8 +815,9 @@ def shape_gmmd(
 
         with gated_phase_factory(n_re, n_r) as advance:
             for i_r, r in enumerate(r_vals):
-                if r > r_cap:
-                    print(f"SKIPPING: r = {r} > d*(n-d) = {r_cap}")
+                if r > r_cap or r > N:
+                    print("SKIPPING: " + (f"r = {r} > d*(n-d) = {r_cap}" if r > r_cap
+                                          else f"r = {r} > N = {N}"))
                     if advance is not None:
                         advance(skip_advance)
                     continue
@@ -811,8 +827,8 @@ def shape_gmmd(
                 print("=" * 60)
 
                 out = gmmd(
-                    SST1.T[:r, :], SST1.S,
-                    SST2.T[:r, :], SST2.S,
+                    SST1.gr_coords[:r, :], SST1.spd_coords,
+                    SST2.gr_coords[:r, :], SST2.spd_coords,
                     alpha=params.alpha,          # TOTAL budget; gmmd splits it
                     shuff=params.shuff,
                     stnd=params.stnd,
@@ -850,8 +866,8 @@ def shape_gmmd(
 
                 # Witnesses at the last feasible point, NaN for channels the
                 # tree never consulted.
-                wit1 = np.full((SST1.T.shape[1], N_CHANNELS), np.nan)
-                wit2 = np.full((SST2.T.shape[1], N_CHANNELS), np.nan)
+                wit1 = np.full((SST1.gr_coords.shape[1], N_CHANNELS), np.nan)
+                wit2 = np.full((SST2.gr_coords.shape[1], N_CHANNELS), np.nan)
                 wit1[:, CH_GATE] = gate.wit_x
                 wit2[:, CH_GATE] = gate.wit_y
                 if out['marginals'] is not None:

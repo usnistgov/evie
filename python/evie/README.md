@@ -27,8 +27,8 @@ pip install -e .
 # before pip runs.  Commands on this page assume you are in python/;
 # from the repo root the equivalent is  pip install -e "python/[gui]".
 # Canonical table: ../../README.md
-# Licences: [ebsd] (orix) and part of [tda] install GPL-3.0 code; pyproject.toml
-# records each extra's licences beside it.
+# Licenses: [ebsd] (orix) and part of [tda] install GPL-3.0 code; pyproject.toml
+# records each extra's licenses beside it.
 pip install -e ".[gui]"
 
 # Launch (interactive)
@@ -169,7 +169,7 @@ methods are meaningless on a map of crystal orientations:
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `misorientation_threshold` | `10.0` | Degrees. Neighbouring points join one grain below this symmetry-reduced misorientation angle |
+| `misorientation_threshold` | `10.0` | Degrees. Neighboring points join one grain below this symmetry-reduced misorientation angle |
 | `min_pixels` | `10` | Grains smaller than this are discarded |
 | `ci_floor` | `None` | Quality floor. Direction is format-aware: `.ang` CI is a confidence (high is good), `.ctf` MAD is an error (low is good) |
 | `phase` | `None` | Restrict to a single phase id |
@@ -193,14 +193,14 @@ took a 715x811 scan from 27.4 s to 5.4 s with bit-identical results.
 **Two caveats worth reading before trusting a number.**
 
 - **Hexagonal *grids*** (common in EDAX `.ang`) are reconstructed on their true
-  6-neighbour topology, so no misorientation is ever computed across a resampled
-  point. Only the final integer label map is rasterised for contour tracing, under
+  6-neighbor topology, so no misorientation is ever computed across a resampled
+  point. Only the final integer label map is rasterized for contour tracing, under
   an explicit `HexGridWarning`; boundary geometry is then accurate to about half a
   scan step. Note this is the *scan grid*, a separate question from hexagonal
   *crystal symmetry*, which is exact.
 - **Absolute orientations are convention-dependent.** orix and MTEX do not
   necessarily agree on the spatial/Euler reference frame. Grain reconstruction is
-  unaffected — it uses only misorientation *angles* between neighbouring points in
+  unaffected — it uses only misorientation *angles* between neighboring points in
   a shared frame, which are invariant to a global frame change — but do not treat
   an absolute orientation from `OrientationMap` as frame-resolved until that is
   confirmed against a reference file.
@@ -396,7 +396,7 @@ two tables for mmd workflow files (and the analogous pair for g2 files):
    scale, min arc, sub-region, and method-specific parameters
    (`morph_radius`, `multi_otsu_classes`, `musketeer_methods`, …).
    Per-subdir runs render one row per subdir; single-method runs use a
-   single row labelled `(all)`.
+   single row labeled `(all)`.
 
 When you accept the *"View segmented image overlays?"* prompt, EVIE shows an
 **Available images** Rich table listing every source image with its
@@ -421,7 +421,7 @@ python/evie/
     save.py           # build result dicts, prompt to save .npz
     session.py        # session history persistence (JSON, schema-validated)
     theme.py          # EVIE_THEME (Rich Theme), make_console()
-    validation.py     # centralised input validation (paths, params, images)
+    validation.py     # centralized input validation (paths, params, images)
     load.py           # discover + dispatch saved .npz results
     load_display.py   # display routines for G2Image / MMD / scale-sweep .npz files
     help/             # help corpus: topics/*/*.md pages, loader, Rich reader
@@ -540,8 +540,8 @@ dimensions; the declared size is what is checked.
 | `edge` | Canny edge detection. Finds sharp intensity gradients. |
 | `mask` | Direct binary mask pass-through. Input must be a two-level image. |
 | `chan_vese` | Chan-Vese region-based active contour. Evolves a level-set to separate foreground/background without needing strong edges. |
-| `felzenszwalb` | Felzenszwalb graph-based segmentation. Merges neighbouring pixels by intensity similarity; good for natural images. |
-| `slic` | SLIC superpixels + RAG merge. Over-segments into superpixels, then merges neighbours with similar mean intensity via a Region Adjacency Graph. |
+| `felzenszwalb` | Felzenszwalb graph-based segmentation. Merges neighboring pixels by intensity similarity; good for natural images. |
+| `slic` | SLIC superpixels + RAG merge. Over-segments into superpixels, then merges neighbors with similar mean intensity via a Region Adjacency Graph. |
 | `multi_otsu` | Multi-class Otsu thresholding. Separates the image into N intensity classes and keeps the brightest. |
 | `musketeer` | Multi-method fusion ("all for one"). Runs 2+ user-selected methods and fuses results via **union** (collect all boundaries) or **vote** (majority consensus). Duplicate methods are allowed (e.g. three `morph` instances with different radii). |
 
@@ -556,7 +556,7 @@ Parameters common to **all** methods:
 | `tol_int` | `1e-8` | Self-intersection tolerance for boundary filtering |
 | `min_area` | `0.0` | Minimum enclosed area (0 = no area filter) |
 | `sub_reg` | none | Optional crop region `((y1,y2),(x1,x2))`; auto-set for battery data |
-| `keep_border` | `False` | Keep shapes touching the image frame instead of discarding them. Frame-hugging shapes are closed via pad-and-trace and tagged `SST.touches_border` / `SST.frame_frac`. Default `False` is bit-identical to the `clear_border` behaviour. **Caveat:** the frame edge is synthetic, not material, so kept shapes carry an artificial boundary segment into the SST statistics |
+| `keep_border` | `False` | Keep shapes touching the image frame instead of discarding them. Frame-hugging shapes are closed via pad-and-trace and tagged `SST.touches_border` / `SST.frame_frac`. Default `False` is bit-identical to the `clear_border` behavior. **Caveat:** the frame edge is synthetic, not material, so kept shapes carry an artificial boundary segment into the SST statistics |
 | `frame_frac_warn` | `0.15` | Only with `keep_border`: on-frame arc-length fraction above which a kept shape triggers a warning |
 
 **morph**
@@ -574,7 +574,7 @@ No method-specific parameters. Operates on the complement of the smoothed image.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `adapt_block` | `35` | Local neighbourhood size (pixels) for the adaptive threshold. Must be odd; even values are incremented automatically. Larger blocks smooth out local variation. |
+| `adapt_block` | `35` | Local neighborhood size (pixels) for the adaptive threshold. Must be odd; even values are incremented automatically. Larger blocks smooth out local variation. |
 
 **edge**
 
@@ -598,14 +598,14 @@ No method-specific parameters. The input image must be binary (at most 2 intensi
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `fz_scale` | `100.0` | Free parameter controlling segment coarseness. Larger values merge more aggressively. |
-| `fz_min_size` | `50` | Minimum component size in pixels. Small segments are merged into neighbours. |
+| `fz_min_size` | `50` | Minimum component size in pixels. Small segments are merged into neighbors. |
 
 **slic**
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `slic_n_segments` | `200` | Target number of initial superpixels before RAG merging. |
-| `slic_compactness` | `0.1` | Balances colour proximity vs. spatial proximity. Must be low for grayscale images (scikit-image recommends exploring 0.01–1.0 on a log scale). |
+| `slic_compactness` | `0.1` | Balances color proximity vs. spatial proximity. Must be low for grayscale images (scikit-image recommends exploring 0.01–1.0 on a log scale). |
 | `slic_rag_thresh` | `0.08` | RAG merge threshold on mean-intensity difference. Higher values merge more superpixels, producing coarser regions. |
 
 **multi_otsu**
@@ -654,7 +654,7 @@ full stack, all of it in that file's `dependencies`:
 EVIE validates all user-supplied input before processing. See
 [`SECURITY.md`](../../SECURITY.md) for the full posture statement: the
 validation boundary, parameter bounds, the dashboard's layered controls, the
-deserialisation commitment, and the dependency audit history.
+deserialization commitment, and the dependency audit history.
 
 ---
 

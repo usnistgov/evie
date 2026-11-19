@@ -220,7 +220,7 @@ class TestStore:
         curves = np.asarray(ms["curves"])            # (5, npts, 2)
         assert curves.shape[0] == 5 and curves.shape[2] == 2
         # t spans the observed range of that normal coordinate
-        Tk = np.asarray(handle.store.get("SST").T)[0, :]
+        Tk = np.asarray(handle.store.get("SST").gr_coords)[0, :]
         assert np.isclose(ms["t"][0], Tk.min()) and np.isclose(ms["t"][-1], Tk.max())
         # deformation grows toward the extremes (minimal near the middle step)
         mean = np.asarray(ms["mean"])

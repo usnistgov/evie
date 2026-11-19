@@ -17,7 +17,7 @@ function [SST1, SST2, X0, U_r, P0, L_r] = sst_tPCA(r, n_re, X1, X2, params, styp
 %              where N is the total number of samples in X1 and X2 and d
 %              is the ambient embedding dimension (2 planar, 3 space).
 %     n_re   - Number of landmarks used for spline collocation (curves
-%              are re-parameterised to have exactly n_re points).
+%              are re-parameterized to have exactly n_re points).
 %     X1     - Cell array; each cell contains a K-by-2 matrix of (x,y)
 %              coordinates describing a single curve (first group).
 %     X2     - Cell array; each cell contains a K-by-2 matrix of (x,y)
@@ -42,18 +42,27 @@ function [SST1, SST2, X0, U_r, P0, L_r] = sst_tPCA(r, n_re, X1, X2, params, styp
 %                           of n_re such as @chiral_reference, which serves a
 %                           grid of landmark counts where one array cannot.
 %                           Default: SRQD's own, the first curve of X1.
+%                .cut     - (Optional) true removes shapes past the convexity
+%                           radius pi/4 (Gr_PGA's 'cut') from the POOLED
+%                           ensemble before either factor is fitted, so the
+%                           Grassmannian and SPD factors see one population.
+%                           Default false.  SST1 and SST2 may then hold fewer
+%                           shapes than X1 and X2; each gains a logical .kept
+%                           over its original curves, and an error is raised
+%                           if either side falls below 2 shapes.
 %     stype  - String specifying the cubic-spline type passed to csape.
 %              Use 'periodic' for closed curves or any non-periodic type
 %              such as 'natural' or 'clamped'.
 %
 %   Outputs:
 %     SST1   - Struct produced by SRQD for the first group, augmented
-%              with fields .T, .S (PGA coordinates) and .dGr, .dSPD,
+%              with fields .gr_coords, .spd_coords (PGA normal
+%              coordinates) and .dGr, .dSPD,
 %              .dProd (radii from the intrinsic means, each measured in
 %              its own retained PGA model -- see Notes).
 %     SST2   - Struct produced by SRQD for the second group, augmented
 %              in the same way as SST1.
-%     X0     - Intrinsic (geodesic) mean of all standardised shapes on
+%     X0     - Intrinsic (geodesic) mean of all standardized shapes on
 %              the Grassmannian (output of Gr_intrinsicmean).
 %     U_r    - (n_re*d)-by-r matrix whose columns span the r-dimensional
 %              tangent subspace obtained from Grassmannian PGA.
@@ -65,14 +74,14 @@ function [SST1, SST2, X0, U_r, P0, L_r] = sst_tPCA(r, n_re, X1, X2, params, styp
 %
 %   Notes:
 %     - Reference curve: params.ref_shape when supplied, otherwise SRQD's
-%       default, the first curve of X1, re-parameterised (n_re+1 points
-%       closed, n_re open) and centred.  Open curves use it only under
+%       default, the first curve of X1, re-parameterized (n_re+1 points
+%       closed, n_re open) and centered.  Open curves use it only under
 %       traversal 'either'.
 %     - SRQD is called ONCE on [X1, X2], so both ensembles share that
 %       reference, and the result is split with sst_subset.  SRQD is
 %       per-curve independent, so this equals two calls against one shared
 %       reference (as evie.mmd.sst_tPCA does).
-%     - Grassmannian PGA: all standardised shapes are concatenated,
+%     - Grassmannian PGA: all standardized shapes are concatenated,
 %       their intrinsic mean X0 is computed via Gr_intrinsicmean, and
 %       PGA on Gr(n,2) is performed with Gr_PGA, yielding the basis U_r
 %       and the normal-coordinate matrix T (size r-by-(N1+N2)).
@@ -160,11 +169,43 @@ X0 = Gr_intrinsicmean(cat(3, SST1.Xstnd, SST2.Xstnd));
 % [~,X0] = affine_trans(circ(1:n_re,:));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+do_cut = isfield(params, 'cut') && ~isempty(params.cut) && logical(params.cut);
+
 % compute PGA over Gr(n,2)
 disp('Running Gr(n,2) Principal Geodesic Analysis ...')
-tic; [U_r, ~, T] = Gr_PGA(X0, cat(3, SST1.Xstnd, SST2.Xstnd), r, i_PGA);
+tic;
+if do_cut
+    % Prune the POOLED ensemble.  Every sample carries its index through
+    % Gr_PGA's struct mode (sst_subset prunes it with the rest), so the
+    % survivors can be returned to the side they came from.  Done before the
+    % SPD factor, which must run on the same population.
+    pooled = srqd_part(SST, 1:N1+N2);
+    pooled.sample_id = (1:N1+N2)';
+    [U_r, ~, T, pooled, X0] = Gr_PGA(X0, pooled, r, i_PGA, 'cut', true);
+    kept = false(N1+N2, 1);
+    kept(pooled.sample_id) = true;
+    if ~all(kept)
+        k1 = kept(1:N1); k2 = kept(N1+1:end);
+        if sum(k1) < 2 || sum(k2) < 2
+            error('sst_tPCA:cutTooFew', ...
+                  ['Cut-locus removal left ensemble sizes (%d, %d); a two-sample ' ...
+                   'comparison needs at least 2 shapes per side. The ensembles ' ...
+                   'are too dispersed for the convexity radius pi/4 -- inspect ' ...
+                   'them, or run with params.cut = false.'], sum(k1), sum(k2));
+        end
+        SST1 = rmfield(srqd_part(pooled, find(pooled.sample_id <= N1)), 'sample_id');
+        SST2 = rmfield(srqd_part(pooled, find(pooled.sample_id > N1)), 'sample_id');
+        SST1.kept = k1; SST2.kept = k2;
+        i_PGA = i_PGA(kept);
+        N1 = sum(k1); N2 = sum(k2);
+    end
+else
+    [U_r, ~, T] = Gr_PGA(X0, cat(3, SST1.Xstnd, SST2.Xstnd), r, i_PGA);
+end
 pga_run_time = toc;
 disp(['Finished PGA in ', num2str(pga_run_time),' sec.'])
+% Removal can leave fewer modes than r (Gr_PGA caps the rank at N - 1).
+r = min(r, size(T, 1));
 
 %% SPD coords
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -192,8 +233,8 @@ dSPD = sqrt(sum(S.^2,1))';
 dProd = sqrt(sum([dGr/max(dGr), dSPD/max(dSPD)].^2,2));
 
 %% Partition coordinates
-SST1.T = T(1:r,1:N1); SST2.T = T(1:r,N1+1:end);
-SST1.S = S(:,1:N1); SST2.S = S(:,N1+1:end);
+SST1.gr_coords = T(1:r,1:N1); SST2.gr_coords = T(1:r,N1+1:end);
+SST1.spd_coords = S(:,1:N1); SST2.spd_coords = S(:,N1+1:end);
 
 % assign distances
 SST1.dGr = dGr(1:N1); SST2.dGr = dGr(N1+1:end);
@@ -208,6 +249,9 @@ function S = srqd_part(SST, idx)
 S.Xre = SST.Xre(:,:,idx); S.b = SST.b(idx,:);
 S.Xstnd = SST.Xstnd(:,:,idx); S.P = SST.P(:,:,idx); S.evals = SST.evals(idx,:);
 S.clsd_cond = SST.clsd_cond;
+if isfield(SST, 'sample_id')
+    S.sample_id = SST.sample_id(idx);
+end
 if isfield(SST, 'reversed')
     S.reversed = SST.reversed(idx);
     S.traversal_margin = SST.traversal_margin(idx);

@@ -13,7 +13,7 @@ function [Ur, Sigma, T, varargout] = Gr_PGA(X0, X_or_SST, r, varargin)
 %   When FLAG is true, iteratively removes shapes whose GEODESIC DISTANCE
 %   from the mean exceeds pi/4, recomputes the intrinsic mean and PGA until
 %   no outliers remain, and prunes all SST fields accordingly.  When FLAG is
-%   false the behaviour is identical to the standard single-pass call but
+%   false the behavior is identical to the standard single-pass call but
 %   the pruned (unchanged) SST and X0 are still returned for a uniform
 %   calling convention.
 %
@@ -124,11 +124,19 @@ if do_cut
     % Karcher-uniqueness guarantee silently conditional on r.
     i_cut = (dist >= pi/4);
     Ncut  = 0;
+    N0    = N;
 
     while sum(i_cut) > 0
         disp(['Removing ', num2str(sum(i_cut)), ' shapes beyond cut locus...']);
         Ncut = Ncut + sum(i_cut);
         keep = ~i_cut;
+        if sum(keep) < 3
+            error('Gr_PGA:cutTooFew', ...
+                  ['Cut-locus removal would leave fewer than 3 shapes (%d of %d); ' ...
+                   'the intrinsic mean and PGA are not meaningful on that few. ' ...
+                   'Loosen the threshold toward the injectivity radius pi/2, or ' ...
+                   'inspect the ensemble.'], sum(keep), N0);
+        end
 
         % prune working shape array
         Xdata = Xdata(:,:,keep);
@@ -142,12 +150,12 @@ if do_cut
         X0    = Gr_intrinsicmean(Xdata);
         N_rem = size(Xdata, 3);
 
-        % guard against r exceeding remaining sample count
-        r_adj = r;
-        if r > N_rem
-            r_adj = floor(0.9 * N_rem);
-            disp(['WARNING: r = ', num2str(r), ' exceeds N = ', ...
-                   num2str(N_rem), '. Reducing to r = ', num2str(r_adj)]);
+        % keep the rank within what the survivors support: N - 1 modes, the
+        % rule Python's Gr_PGA uses, so the two prune and refit alike
+        r_adj = min(r, N_rem - 1);
+        if r_adj < r
+            disp(['Note: r = ', num2str(r), ' exceeds N - 1 = ', ...
+                   num2str(N_rem - 1), ' after removal; using r = ', num2str(r_adj)]);
         end
 
         disp('Recomputing Gr(n,2) PGA...')

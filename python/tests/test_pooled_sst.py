@@ -3,12 +3,12 @@
 
 What has to hold for distances to be comparable across ensembles:
 
-* every curve is standardised against the SAME reference shape, so the pooled
+* every curve is standardized against the SAME reference shape, so the pooled
   result for an ensemble equals ``srqd`` of that ensemble alone with that
   reference (SRQD is per-curve);
 * one mean and one PGA basis per factor, from the pool -- a single ensemble
   "pooled" with itself reproduces the direct primitive sequence exactly;
-* ``dProd`` is normalised by maxima over the POOL;
+* ``dProd`` is normalized by maxima over the POOL;
 * with a fixed reference, the order of the ensembles does not change any
   sample's distances (beyond the Karcher iteration's tolerance).
 
@@ -54,9 +54,9 @@ def test_one_ensemble_reproduces_the_direct_sequence():
     got = pooled_sst([curves], N_RE, R, ref_shape=_template(), n_jobs=1)
     s = srqd(curves, N_RE, "periodic", _template(), n_jobs=1)
     X0 = Gr_intrinsicmean(s.Xstnd, verbose=False)
-    T = Gr_PGA(X0, s.Xstnd, R, verbose=False).T
+    T = Gr_PGA(X0, s.Xstnd, R, verbose=False).gr_coords
     P0 = SPD_intrinsicmean(s.P, verbose=False)
-    S = SPD_PGA(P0, s.P, 3, verbose=False).T
+    S = SPD_PGA(P0, s.P, 3, verbose=False).spd_coords
     dGr, dSPD = np.sqrt(np.sum(T ** 2, axis=0)), np.sqrt(np.sum(S ** 2, axis=0))
     dProd = np.sqrt((dGr / dGr.max()) ** 2 + (dSPD / dSPD.max()) ** 2)
     np.testing.assert_array_equal(got.dProd, dProd)
@@ -78,7 +78,7 @@ def test_groups_and_shapes():
     assert isinstance(got, PooledSST)
     n = sum(len(e) for e in ENS)
     assert got.group.tolist() == [0] * 12 + [1] * 9 + [2] * 10
-    assert got.T.shape == (R, n) and got.S.shape == (3, n)
+    assert got.gr_coords.shape == (R, n) and got.spd_coords.shape == (3, n)
     for a in (got.dGr, got.dSPD, got.dProd, got.dist):
         assert a.shape == (n,)
 
@@ -88,7 +88,7 @@ def test_dprod_is_normalised_over_the_pool():
     assert np.max(got.dGr / got.dGr.max()) == 1.0
     np.testing.assert_allclose(
         got.dProd, np.hypot(got.dGr / got.dGr.max(), got.dSPD / got.dSPD.max()))
-    # The largest distance belongs to ONE ensemble; normalising per ensemble
+    # The largest distance belongs to ONE ensemble; normalizing per ensemble
     # would have put a 1 in every ensemble instead.
     per_ens_max = [np.max(got.dGr[got.mask(k)]) for k in range(len(ENS))]
     assert sum(np.isclose(m, got.dGr.max()) for m in per_ens_max) == 1

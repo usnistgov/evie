@@ -29,7 +29,7 @@ class _Payload:
 
 
 def _hostile(path, marker, key="note"):
-    np.savez(path, T=np.zeros((2, 2)),
+    np.savez(path, gr_coords=np.zeros((2, 2)),
              **{key: np.array([_Payload(str(marker))], dtype=object)})
 
 

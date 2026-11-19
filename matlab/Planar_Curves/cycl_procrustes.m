@@ -2,7 +2,7 @@ function [Xmtch, Xp_star, p_star, O_star, obj] = cycl_procrustes(X, Y, varargin)
 %CYCL_PROCRUSTES  Align two matrices by a cyclic row shift and orthogonal rotation.
 %
 %   [XMTCH, XP_STAR, P_STAR, O_STAR, OBJ] = CYCL_PROCRUSTES(X, Y)
-%   finds the cyclic row shift and orthogonal rotation that maximise the
+%   finds the cyclic row shift and orthogonal rotation that maximize the
 %   Schatten-1 (nuclear) norm of X'*Y.  By default, circular
 %   cross-correlations are computed via FFT (O(m^2 n log n)), which is
 %   efficient when the column count m is small and the row count n is large.

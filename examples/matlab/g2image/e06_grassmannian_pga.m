@@ -1,9 +1,9 @@
 function e06_grassmannian_pga()
 %E06_GRASSMANNIAN_PGA  G2Image step 6 -- intrinsic mean, PGA, and the cut locus.
 %
-%   The standardised shapes are points on a Grassmannian, which is curved. The
+%   The standardized shapes are points on a Grassmannian, which is curved. The
 %   arithmetic mean of points on a sphere is not on the sphere, so the anchor
-%   for everything downstream is the KARCHER mean: the point minimising the sum
+%   for everything downstream is the KARCHER mean: the point minimizing the sum
 %   of squared geodesic distances.
 %
 %   PGA is then PCA in the tangent space at that mean. Each shape gets r normal
@@ -11,7 +11,8 @@ function e06_grassmannian_pga()
 %
 %   ⚠ TWO NUMBERS THAT ARE NOT THE SAME THING.
 %
-%     ||T||     the RANK-r MODEL RADIUS. T = U_r'*Delta keeps only the retained
+%     ||T||     the RANK-r MODEL RADIUS. T = U_r'*Delta (the field gr_coords)
+%               keeps only the retained
 %               directions, so it under-reports. That is BY DESIGN: choosing r
 %               IS the claim that those modes carry the structure.
 %     ||Delta|| the FULL-RANK geodesic distance, returned as Gr_PGA's trailing
@@ -31,7 +32,8 @@ function e06_grassmannian_pga()
     fprintf('%d shapes -> PGA with r = %d\n\n', N, S.r_eff);
     fprintf('  U_r    %-14s orthonormal tangent basis\n', mat2str(size(S.U_r)));
     fprintf('  Sigma  %-14s singular values\n', mat2str(size(S.Sigma)));
-    fprintf('  T      %-14s normal coordinates per shape\n', mat2str(size(S.T)));
+    fprintf('  T = gr_coords  %-14s normal coordinates per shape\n', ...
+            mat2str(size(S.gr_coords)));
 
     % ⚠ PARITY: MATLAB's Gr_PGA returns Sigma as the singular value MATRIX
     % straight from svd(); Python's PGAResult.Sigma is already a vector. Treat
@@ -51,7 +53,7 @@ function e06_grassmannian_pga()
     % Ask Gr_PGA for the trailing DIST output: exact geodesic distances from
     % the mean, computed at full rank.
     [~, ~, ~, ~, ~, DIST] = Gr_PGA(S.X0, S.SST, S.r_eff, 'cut', false);
-    proj = sqrt(sum(S.T.^2, 1))';
+    proj = sqrt(sum(S.gr_coords.^2, 1))';
     full = DIST(:);
 
     fprintf('\n||T|| (model radius) vs ||Delta|| (true geodesic distance):\n');

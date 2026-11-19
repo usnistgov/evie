@@ -5,7 +5,7 @@ function [bool,Xint,ind,tp,tq] = selfintersect(X,tol,econ)
 %   discrete planar curve X for self-intersections by solving the linear
 %   system for every pair of non-adjacent segments.  An intersection is
 %   flagged when both local parameters lie strictly within (TOL, 1-TOL).
-%   A rank-deficiency check on the centred data matrix is also performed.
+%   A rank-deficiency check on the centered data matrix is also performed.
 %
 %   Inputs:
 %     X     - n-by-2 discrete planar curve.  For closed curves the last
@@ -35,7 +35,7 @@ function [bool,Xint,ind,tp,tq] = selfintersect(X,tol,econ)
 %     - Intersection coordinates are computed as the affine combination
 %       Xint(p,:) = tp(p)*X(p+1,:) + (1-tp(p))*X(p,:).
 %     - A collinear (rank-deficient) curve is also flagged as
-%       self-intersecting: if the smallest eigenvalue of the centred
+%       self-intersecting: if the smallest eigenvalue of the centered
 %       Gram matrix X_cen'*X_cen is <= 1e-6, bool is set to true.
 %
 %   Example:

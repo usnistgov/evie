@@ -8,7 +8,7 @@ aliases = ["r_vals", "nre_vals", "grid"]
 see_also = ["r", "n_re", "decision_landscape", "ambiguity"]
 sources = ["RunSpec.r_vals", "RunSpec.nre_vals"]
 +++
-A two-sample comparison runs one test for every pair of `r` in `r_vals` and `n_re` in `nre_vals`. Each decision rests on modelling choices, so the grid shows whether the conclusion survives changing them (see [[decision_landscape]]).
+A two-sample comparison runs one test for every pair of `r` in `r_vals` and `n_re` in `nre_vals`. Each decision rests on modeling choices, so the grid shows whether the conclusion survives changing them (see [[decision_landscape]]).
 
 Give either a comma list, `10,50,100`, or a range, `start:step:stop` (`10:20:90` means 10, 30, 50, 70, 90).
 

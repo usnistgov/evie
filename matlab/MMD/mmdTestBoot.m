@@ -20,11 +20,11 @@ function [testStat,thresh,params,pval,witX,witY] = mmdTestBoot(X,Y,alpha,params)
 %                         pooled samples.
 %                .shuff - Number of bootstrap permutations (e.g., 5000).
 %                .stnd  - Logical flag.  When true the columns are
-%                         standardised to zero mean and unit variance
+%                         standardized to zero mean and unit variance
 %                         using X as the reference.
 %                .seed  - Seed for the permutation draws.  Defaults to 42
 %                         when absent, which reproduces the historical
-%                         behaviour.  Give DISTINCT seeds to distinct
+%                         behavior.  Give DISTINCT seeds to distinct
 %                         channels of a multi-test procedure so they do not
 %                         share a permutation stream.
 %
@@ -82,7 +82,7 @@ function [testStat,thresh,params,pval,witX,witY] = mmdTestBoot(X,Y,alpha,params)
 %   Authored: Zach Grey, NIST/ITL/ACMD, zachary.grey@nist.gov
 
 % Seed the permutation draws.  Parametrized via params.seed; 42 is the
-% historical default, so callers that do not set it keep the old behaviour.
+% historical default, so callers that do not set it keep the old behavior.
 % Distinct channels of a multi-test procedure MUST pass distinct seeds --
 % otherwise every channel reuses one permutation stream (see pMMD.m).
 if isfield(params,'seed') && ~isempty(params.seed)

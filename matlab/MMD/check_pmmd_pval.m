@@ -75,6 +75,27 @@ n_fail = n_fail + check('grid: reject exactly when pVal <= alpha', ...
     isequal(R(ran) == 1, P(ran) > alpha));
 n_fail = n_fail + check('grid: p-values on the (1 + b)/(1 + B) grid', on_grid(P(ran), B));
 
+% ---- one large r no longer skips a whole n_re column ---------------------
+% 24 shapes in all.  At n_re = 30, r = 30 exceeds N but not d(n_re - d) = 56,
+% so its cells are skipped one by one while r = 2 and 4 are tested, with the
+% answers they get with no larger r in the grid (the leading PGA directions
+% do not depend on how many are computed).  Until 2026-11-18 the whole column
+% was skipped.  Twin of python/tests/test_feasible_cells.py.
+rb = [2 4 30];  nb = 30;
+Mb = shapemmd(rb, nb, X1, X2, sm, 'periodic');
+Ma = shapemmd([2 4], nb, X1, X2, sm, 'periodic');
+tested = reshape(Mb(1:2, 1, :), [], 1);  alone = reshape(Ma(:, 1, :), [], 1);
+n_fail = n_fail + check('feasible cells: r = 2, 4 tested beside r = 30 > N', ...
+    all(isfinite(tested)) && all(isnan(reshape(Mb(3, 1, :), [], 1))));
+n_fail = n_fail + check('feasible cells: a tested cell keeps its answer', ...
+    max(abs(tested - alone)) <= 1e-9 * max(abs(alone)));
+Gb = shapegMMD(rb, nb, X1, X2, sm, 'periodic');
+Ga = shapegMMD([2 4], nb, X1, X2, sm, 'periodic');
+n_fail = n_fail + check('feasible cells (gMMD): the gate runs beside r = 30 > N', ...
+    all(isfinite(Gb(1:2, 1, 1))) && isnan(Gb(3, 1, 1)));
+n_fail = n_fail + check('feasible cells (gMMD): a tested cell keeps its answer', ...
+    max(abs(Gb(1:2, 1, 1) - Ga(:, 1, 1))) <= 1e-9 * max(abs(Ga(:, 1, 1))));
+
 if n_fail == 0
     fprintf('\nPASS - pMMD and shapemmd return p-values that agree with their decisions\n');
 else

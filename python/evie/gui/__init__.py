@@ -53,7 +53,7 @@ def _holder_is_evie(port: int) -> bool:
     """Does the process holding ``port`` answer as an EVIE dashboard?
 
     Asks for the page title only.  The static shell needs no token, so this
-    reads nothing a browser could not.  http.client, not urllib: urllib honours
+    reads nothing a browser could not.  http.client, not urllib: urllib honors
     proxy settings, and a corporate proxy must never see a loopback request.
     """
     import http.client

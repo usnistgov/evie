@@ -25,7 +25,7 @@ function e07_gated_tree()
 %     CONSTRUCTION, so both marginal tests face a TRUE null and each
 %     false-positives at about alpha/2.
 %
-%   ⚠ p-values are never compared across surfaces -- MATLAB and Python seed
+%   ⚠ p-values are never compared between the languages -- MATLAB and Python seed
 %   independently. What matches is every deterministic quantity and the
 %   categorical leaf, which is what check_gmmd_parity.m gates.
 %
@@ -80,7 +80,7 @@ function e07_gated_tree()
     set(gca, 'XTick', 1:numel(cases), 'XTickLabel', cases);
     set(gca, 'YTick', []);
     title({'Each constructed case reaches its own leaf', ...
-           '(colours are CATEGORICAL -- a name, not a size)'});
+           '(colors are CATEGORICAL -- a name, not a size)'});
     print(f, fullfile(S.out_dir, 'matlab_mmd_07_gated_tree.png'), '-dpng');
     close(f);
 

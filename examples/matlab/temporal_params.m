@@ -12,7 +12,7 @@ function p = temporal_params(S)
 %   coronal-hole and active-region boundaries -- which is what the pipeline
 %   is meant to be comparing.
 %
-%   Measured on this surface: min_arc = 200 gives 100 curves for 2026-08-29
+%   Measured in MATLAB: min_arc = 200 gives 100 curves for 2026-08-29
 %   (two frames) and 39 for 2026-08-30 (one), in about 59 s.  The Python twin
 %   reports 117 and 66 on the same data -- larger because it exposes
 %   morph_radius and the examples set it to 20, where grey_seg.m hard-codes

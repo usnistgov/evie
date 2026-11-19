@@ -26,6 +26,6 @@ The results, one entry per shape:
 | `evals` | the scaling eigenvalues |
 | `reversed`, `traversal_margin` | under traversal `either`: whether it was read backwards, and by how close a margin |
 
-Later steps add `T` and `S` (normal coordinates), `dGr`, `dSPD` and `dProd` (distances), and `Xapprx` (reconstructions).
+Later steps add `gr_coords` and `spd_coords` (normal coordinates), `dGr`, `dSPD` and `dProd` (distances), and `Xapprx` (reconstructions).
 
 A curve that cannot be processed stops the run with an error naming it. It is never silently filled with zeros, which would corrupt the mean of every other shape. An ensemble mixing closed and open curves is refused.

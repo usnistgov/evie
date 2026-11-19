@@ -23,12 +23,12 @@ Consequences, all enforced rather than assumed:
   mode happens to leave the seam alone — it removes *consecutive* duplicates,
   and the seam duplicates the *first* point, not the previous one — but nothing
   in that routine knows the seam is special, so the invariant deliberately does
-  not rest on that behaviour.
+  not rest on that behavior.
 - With `CONDS/stype == 'periodic'`, an open curve is closed automatically.
 - A periodic curve still open after that step **raises**. It is an internal
   inconsistency, not user input to be quietly accepted.
 - `SRQD` derives its `CLSD` / `closed` flag from the same rule, and the periodic
-  test is **not** nested inside the reference-shape guard on either surface.
+  test is **not** nested inside the reference-shape guard in either language.
 - **`gauge` is taken *after* closure**, so the seam segment counts toward the
   maximum chordal length.
 
@@ -47,7 +47,7 @@ spline.**
 ## 2. Order of accuracy: O(h⁴)
 
 Arc length converges at the cubic-spline rate. Refining the sampling of an
-ellipse (a = 1.4, b = 0.5, exact perimeter 6.3088385350476734), both surfaces
+ellipse (a = 1.4, b = 0.5, exact perimeter 6.3088385350476734), both languages
 agree:
 
 | samples m | relerr(L) | ratio |
@@ -77,7 +77,7 @@ genuine and needs no shim.
 
 ## 3. What this means for SST as a representation
 
-Fed the same curves, the two surfaces agree to **~1e-14** on the
+Fed the same curves, the two languages agree to **~1e-14** on the
 `check_gmmd_parity` grid fixture — machine precision.
 
 The honest scope claim, a property of the method rather than of any
@@ -91,20 +91,20 @@ representation. It is not a weakness peculiar to SSTs, and it is not
 ill-posedness: both implementations converge to the same continuum object, which
 is exactly what §2 demonstrates.
 
-Note what that implies about tolerances. If two surfaces disagree at a level a
+Note what that implies about tolerances. If two languages disagree at a level a
 tolerance has to accommodate, the tolerance is describing a difference in the
 mathematics, not in the arithmetic — and it will outlive anyone's memory of why
 it was set. Prefer machine precision and a failing gate.
 
 ### A benign difference that remains
 
-The PGA basis **sign convention** differs between surfaces. This one is
+The PGA basis **sign convention** differs between the languages. This one is
 genuinely inconsequential: both ensembles are expressed in the same basis, so
 flipping a coordinate axis is an isometry of the pair and leaves every distance
 and every MMD unchanged. Do not "fix" it.
 
 ## 4. Related conventions
 
-- Both surfaces default the periodic reference shape to `curves[0]` / `CRV{1}` —
+- Both languages default the periodic reference shape to `curves[0]` / `CRV{1}` —
   the **first** curve, deterministically. It is not sampled at random.
 - The MMD-side scaling conventions live in [`mmd-conventions.md`](mmd-conventions.md).

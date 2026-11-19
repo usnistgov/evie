@@ -55,7 +55,7 @@ def unique_points(P: np.ndarray, tol: float = 1e-10) -> tuple[np.ndarray, int, i
     """
     Remove duplicate points from a planar landmark set (all-pairs).
 
-    Streams candidate points against the kept set rather than materialising
+    Streams candidate points against the kept set rather than materializing
     the full M-by-M distance matrix, so memory is O(M*D) instead of O(M^2).
     Time is O(M*K) where K is the final unique count.  See ``unique_lndmk``
     for an O(M) consecutive-only alternative that is preferable for curve
@@ -123,7 +123,7 @@ def unique_arc(P: np.ndarray, tol: float) -> tuple[np.ndarray, int, int]:
     P : ndarray, shape (M, D)
         Ordered landmarks (D >= 2; arc-length dedup is dimension-generic).
     tol : float
-        Relative tolerance. Segments whose normalised length is <= tol
+        Relative tolerance. Segments whose normalized length is <= tol
         are removed.
 
     Returns

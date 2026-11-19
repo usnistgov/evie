@@ -7,7 +7,7 @@ normal coordinates, and `sst_rmse` measures the residual.
 This is the step that keeps the analysis honest. A distance computed at `r = 20`
 is meaningless if `r = 20` cannot reproduce the shapes it is describing, and the
 only way to know is to reconstruct and look -- both at the aggregate error and at
-the **worst** shape, because a good mean error hides a badly-modelled minority.
+the **worst** shape, because a good mean error hides a badly-modeled minority.
 
 Run:  python examples/python/g2image/09_reconstruction.py
 """
@@ -30,11 +30,11 @@ def main() -> None:
     bnd, labels, _ = sh.segmented()
     sst = sh.sst_from(sh.srqd_result(bnd), labels)
     X0, gr, P0, spd = sh.pga(sst)
-    sst.T, sst.S = gr.T, spd.T
-    r = gr.T.shape[0]
+    sst.gr_coords, sst.spd_coords = gr.gr_coords, spd.spd_coords
+    r = gr.gr_coords.shape[0]
 
     sst = sst_approx(sst, X0, gr.U_r)
-    rmse = sst_rmse(sst, X0, gr.U_r, gr.T)
+    rmse = sst_rmse(sst, X0, gr.U_r, gr.gr_coords)
 
     print(f"reconstructed {sst.Xapprx.shape[2]} shapes at r = {r}\n")
     print(f"RMSE over the ensemble:")

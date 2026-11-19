@@ -2,7 +2,7 @@
 Grain-ID map -> closed boundary curves.
 
 This is the architectural payoff of the whole modality: once grains are
-reconstructed, the grain-ID map *is* a labelled image, so the existing
+reconstructed, the grain-ID map *is* a labeled image, so the existing
 ``img_seg`` tail (binary mask -> Gaussian-smoothed 0.5 level set -> closed
 curve) applies unchanged.  EBSD therefore inherits ``scale``, ``min_arc``,
 ``tol_int``, the self-intersection checks and the scale-sweep machinery for
@@ -27,8 +27,8 @@ def _rasterise_hex(grain_id: np.ndarray) -> np.ndarray:
     """Place a row-staggered hex label map onto a square raster.
 
     Only the **integer label map** is resampled, never the orientations: grain
-    reconstruction has already run on the true 6-neighbour hex topology, so no
-    misorientation is ever computed across a resampled point.  Nearest-neighbour
+    reconstruction has already run on the true 6-neighbor hex topology, so no
+    misorientation is ever computed across a resampled point.  Nearest-neighbor
     placement of labels cannot invent an orientation, which is the failure mode
     that makes silent hex-as-square handling wrong.
 
@@ -42,7 +42,7 @@ def _rasterise_hex(grain_id: np.ndarray) -> np.ndarray:
         shift = 1 if r % 2 else 0
         cols = 2 * np.arange(n_cols) + shift
         out[r, cols] = grain_id[r]
-        # Fill the interleaved gaps from the nearest occupied neighbour so the
+        # Fill the interleaved gaps from the nearest occupied neighbor so the
         # mask is solid rather than striped.
         gaps = np.setdiff1d(np.arange(2 * n_cols), cols)
         left = np.clip(gaps - 1, 0, 2 * n_cols - 1)

@@ -5,7 +5,7 @@ shapes belong to which. The convention is that **subdirectory names are ensemble
 labels**, and it is deliberately rigid:
 
 * **Exactly two groups** are inferred automatically. Three or more raises rather
-  than silently taking the first two -- the older behaviour quietly discarded
+  than silently taking the first two -- the older behavior quietly discarded
   the rest and answered a question nobody asked.
 * **Loose files at the top level become a group called `root`** when
   subdirectories also exist. That combination once became the second ensemble of

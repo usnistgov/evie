@@ -173,7 +173,7 @@ class TestSPDPGANormalCoordinates:
         X, X0 = _ensemble(42)
         n = X.shape[0]
         res = SPD_PGA(X0, X, n * (n + 1) // 2, verbose=False)
-        np.testing.assert_allclose(np.linalg.norm(res.T, axis=0),
+        np.testing.assert_allclose(np.linalg.norm(res.spd_coords, axis=0),
                                    dist_SPD(X0, X), rtol=1e-12)
 
     def test_coordinates_match_an_independent_logm(self):
@@ -187,7 +187,8 @@ class TestSPDPGANormalCoordinates:
         ref = np.stack([spd_svec(np.real(logm(isq @ X[:, :, k] @ isq)))
                         for k in range(N)], axis=1)                    # (m, N)
         # Same frame up to the PGA basis: compare Gram matrices (sign-free).
-        np.testing.assert_allclose(res.T.T @ res.T, ref.T @ ref, atol=1e-10)
+        np.testing.assert_allclose(res.spd_coords.T @ res.spd_coords, ref.T @ ref,
+                                   atol=1e-10)
 
     def test_affine_invariance(self):
         """Congruence X_k -> A X_k A' moves the mean to A X0 A' and leaves every
@@ -199,8 +200,8 @@ class TestSPDPGANormalCoordinates:
         A = np.array([[2.0, 0.3, 0.0], [-0.4, 1.1, 0.2], [0.1, 0.0, 0.6]])
         XA = np.einsum("ij,jkn,lk->iln", A, X, A)
         X0A = SPD_intrinsicmean(XA, verbose=False)
-        G = SPD_PGA(X0, X, m, verbose=False).T
-        GA = SPD_PGA(X0A, XA, m, verbose=False).T
+        G = SPD_PGA(X0, X, m, verbose=False).spd_coords
+        GA = SPD_PGA(X0A, XA, m, verbose=False).spd_coords
         np.testing.assert_allclose(GA.T @ GA, G.T @ G, atol=1e-8)
 
     def test_coordinates_map_back_to_the_matrices(self):
@@ -210,7 +211,7 @@ class TestSPDPGANormalCoordinates:
         n, _, N = X.shape
         m = n * (n + 1) // 2
         res = SPD_PGA(X0, X, m, verbose=False)
-        Delta = res.U_r @ res.T                                         # (m, N)
+        Delta = res.U_r @ res.spd_coords                                # (m, N)
         rows, cols = _upper_tri_indices(n)
         Delta = Delta / np.where(rows == cols, 1.0, np.sqrt(2.0))[:, None]
         W = spd_unvec(Delta.T, n)                                       # whitened logs

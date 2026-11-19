@@ -10,7 +10,7 @@ function e03_mmd_grid()
 %   shapemmd sweeps a GRID rather than answering once, because the answer can
 %   depend on the analysis choices -- the retained rank r and the landmark
 %   count n_re. A test run at a single (r, n_re) cannot tell you whether its
-%   verdict is robust or an artefact of the two numbers you happened to pick.
+%   verdict is robust or an artifact of the two numbers you happened to pick.
 %
 %   ⚠ CONVENTION, and it is easy to invert by accident:
 %       rslt = 1  ->  FAIL TO REJECT the null (the ensembles look alike)

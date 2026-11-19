@@ -11,6 +11,6 @@ Every shape is mapped into the [[tangent_space]] at the [[intrinsic_mean]], and 
 
 The first mode explains the most variation, the second the most of what remains, and so on. The singular values (`Sigma`) say how much each mode carries, and the spectrum plot shows how quickly they fall off.
 
-A shape's coordinates in the first [[r]] modes are its **normal coordinates** `T`. They are what the two-sample tests compare.
+A shape's coordinates in the first [[r]] modes are its **normal coordinates** `gr_coords`. They are what the two-sample tests compare.
 
-Choosing `r` is a modelling claim: that the first `r` modes carry the structure and the rest are negligible. See [[dgr]] for what that means for distances.
+Choosing `r` is a modeling claim: that the first `r` modes carry the structure and the rest are negligible. See [[dgr]] for what that means for distances.

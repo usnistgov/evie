@@ -125,7 +125,8 @@ def test_shapemmd_witness_is_cell_witness_at_witness_cell():
     assert cell == (4, 12)
     assert SST1.n_re == cell[1]
     assert r_tested_at(r_vals, nre_vals, rslt, SST1.n_re) == [2, 4]
-    w1, w2 = cell_witness(SST1.T, SST1.S, SST2.T, SST2.S, cell[0],
+    w1, w2 = cell_witness(SST1.gr_coords, SST1.spd_coords,
+                          SST2.gr_coords, SST2.spd_coords, cell[0],
                           test="both", sig=params.sig, stnd=params.stnd)
     assert np.array_equal(w1, wit1)
     assert np.array_equal(w2, wit2)

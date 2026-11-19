@@ -1,5 +1,5 @@
 function n_fail = check_witness_cell_parity()
-%CHECK_WITNESS_CELL_PARITY  Cross-surface gate for witness_cell and the titles.
+%CHECK_WITNESS_CELL_PARITY  Parity test for witness_cell and the titles.
 %
 %   N_FAIL = CHECK_WITNESS_CELL_PARITY() evaluates WITNESS_CELL on the grids
 %   that python/tests/test_witness_cell.py uses (TestWitnessCell), and

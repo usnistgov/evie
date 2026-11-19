@@ -2,7 +2,7 @@
  *
  * Four vendored IBM Plex Mono woff2 subsets used to be declared here. They
  * were dropped 2026-08-31 (owner): Plex is SIL OFL 1.1 and redistributable
- * with its licence file, so this is not a compliance fix -- it is a decision
+ * with its license file, so this is not a compliance fix -- it is a decision
  * not to ship a licensed binary asset in a scientific package for the sake of
  * one typeface. A local dashboard has no brand to protect.
  *
@@ -25,7 +25,7 @@
      legend is the required secondary encoding). Dark steps. */
   --clust-1:#3987e5; --clust-2:#199e70; --clust-3:#c98500; --clust-4:#008300;
   --clust-5:#9085e9; --clust-6:#e66767; --clust-7:#d55181; --clust-8:#d95926;
-  /* alternate categorical map "vibrant" (Tol vibrant, grey slot dropped, k≤6) —
+  /* alternate categorical map "vibrant" (Tol vibrant, gray slot dropped, k≤6) —
      dark steps re-validated on #1a1a1a (all four checks PASS, worst adjacent
      tritan ΔE 11.7 floor-band → legend is the required secondary encoding) */
   --clust2-1:#d96518; --clust2-2:#0077bb; --clust2-3:#1e97c9;

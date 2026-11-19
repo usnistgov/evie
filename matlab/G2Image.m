@@ -76,7 +76,7 @@ SST = SRQD(bnd, n_re, stype, ref_shp);
 
 % Border tags (keep_border): per-shape touches_border / frame_frac aligned
 % with bnd order, threaded into the SST so they survive cut-locus pruning
-% (sst_subset downselects them automatically) and can be analysed downstream.
+% (sst_subset downselects them automatically) and can be analyzed downstream.
 if isfield(img_params,'keep_border') && img_params.keep_border
     [tb, ff] = border_tags(img_info, img_params);
     if numel(tb) == size(SST.Xstnd, 3)
@@ -115,7 +115,7 @@ tic; [U_r, Sigma, T, SST, X0] = Gr_PGA(X0, SST, r, 'cut', CUT);
 r = size(T, 1);
 disp(['Finished in ', num2str(toc), ' sec.'])
 
-SST.T = T(1:r,:);
+SST.gr_coords = T(1:r,:);
 N = size(SST.Xstnd, 3);
 
 %% 4. SPD PGA
@@ -126,7 +126,7 @@ P0 = SPD_intrinsicmean(SST.P);
 tic; [L_r, ~, S] = SPD_PGA(P0, SST.P, 3);
 disp(['Finished in ', num2str(toc), ' sec.'])
 
-SST.S = S;
+SST.spd_coords = S;
 
 %% 5. Reduced-rank shape approximation
 %  Reconstructs each shape from its r-dimensional Grassmannian coordinates

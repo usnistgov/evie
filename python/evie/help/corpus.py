@@ -12,7 +12,7 @@ between ``+++`` lines::
     aliases = ["SRQD"]
     see_also = ["n_re", "stype"]
     python = "evie.planar_curves.srqd"   # routines: for `help srqd --full`
-    matlab = "SRQD"                      # the twin on the other surface
+    matlab = "SRQD"                      # the twin in the other language
     sources = ["SegParams.scale"]        # params: where default + range live
     +++
 

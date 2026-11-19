@@ -63,6 +63,24 @@ def manifest(xp):
         return tomllib.load(f)
 
 
+def test_temp_trees_go_even_when_files_are_read_only(xp, tmp_path):
+    """Git writes its object files read-only.  On Windows that stopped the
+    exit-time ``rmtree(..., ignore_errors=True)``, so every push left its
+    clone of the target in the temp folder (found 2026-11-18)."""
+    import os
+    import stat
+    objects = tmp_path / "evie-publish-x" / "repo" / ".git" / "objects" / "ab"
+    objects.mkdir(parents=True)
+    obj = objects / "cdef0123"
+    obj.write_bytes(b"blob")
+    os.chmod(obj, stat.S_IREAD)
+    xp._remove_tree(tmp_path / "evie-publish-x")
+    assert not (tmp_path / "evie-publish-x").exists()
+    xp._remove_tree(tmp_path / "never-made")          # absent: no error
+    # every temp tree the script registers for removal goes through it
+    assert "atexit.register(shutil.rmtree" not in SCRIPT.read_text(encoding="utf-8")
+
+
 class TestGlobSemantics:
     """A single ``*`` stops at a path separator; ``**`` crosses them."""
 
@@ -112,7 +130,7 @@ class TestRealManifest:
     def test_the_allow_list_alone_excludes_unreviewed_work(self, xp, manifest):
         """The whitelist must hold WITHOUT help from the denylist.
 
-        Defence in depth means each layer is independently sufficient for the
+        Defense in depth means each layer is independently sufficient for the
         things it names. Before the glob fix this failed for all 18 files.
         """
         allow = manifest["files"]["allow"]
@@ -166,7 +184,7 @@ class TestRealManifest:
             # Tests make_web_demo.py, maintainer tooling that does not ship.
             "python/tests/test_web_demo.py",
             # The frozen design mockup. The fonts are NOT here -- they were
-            # deleted outright, because a file no surface references should
+            # deleted outright, because a file nothing references should
             # not exist in one tree and be missing from the other.
             "python/evie/gui/static/demo.js",
             # Scripts with no data, no README and nothing to run against.
@@ -274,7 +292,7 @@ class TestRealManifest:
         assert 'src="demo.js"' not in html
 
     def test_a_denied_path_is_reported_not_silently_dropped(self, xp, manifest):
-        """Pin the behaviour the manifest header always claimed.
+        """Pin the behavior the manifest header always claimed.
 
         `deny` used to filter silently: the file was dropped, a note printed,
         and the export exited 0. A gate that reports a breach and returns
@@ -429,7 +447,7 @@ class TestRealManifest:
 
     def test_export_carries_no_agent_or_internal_paths_on_disk(
             self, xp, manifest, tmp_path):
-        """Belt and braces: check the MATERIALISED tree, not just the plan.
+        """Belt and braces: check the MATERIALIZED tree, not just the plan.
 
         `--dry-run` reasons about paths; this looks at what actually landed.
         """
@@ -510,7 +528,7 @@ class TestRealManifest:
         covered only the first, and ran before the overlay was applied -- so
         the files a reader actually cites could never follow ``[repo].url``
         when the export was retargeted, which is exactly what the move to the
-        ``usnistgov`` organisation does.
+        ``usnistgov`` organization does.
 
         Nothing else catches this. ``--check-links`` only resolves RELATIVE
         links, and a wrong-but-well-formed GitHub URL resolves fine for a
@@ -544,7 +562,7 @@ class TestRealManifest:
         )
 
     def test_third_party_trend_filtering_is_gone(self, xp, manifest):
-        """l1tf.m was verbatim Stanford code carrying no licence notice.
+        """l1tf.m was verbatim Stanford code carrying no license notice.
 
         Removed upstream 2026-08-30 rather than denylisted, so the export stays
         a pure subset of the source tree. Pinned so it cannot return by way of

@@ -10,7 +10,7 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Packaging artefacts
+# Packaging artifacts
 build/
 dist/
 *.egg-info/
@@ -26,7 +26,7 @@ env/
 results/
 
 # Data fetched by scripts/ rather than shipped. The fetch scripts record the
-# provenance and licence of each dataset; the files themselves are not ours to
+# provenance and license of each dataset; the files themselves are not ours to
 # redistribute.
 data/ice_ebsd/*
 !data/ice_ebsd/README.md

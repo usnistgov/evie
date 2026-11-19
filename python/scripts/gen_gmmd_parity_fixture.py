@@ -4,7 +4,7 @@ The MATLAB gated-tree twin (gMMD.m, mmdFromGram.m, hsicTest.m) is held to the
 Python reference by a fixture gate.  This script prints the literals that gate
 embeds.  Re-run it and update the literals whenever the shared conventions in
 docs/mmd-conventions.md change -- and only then; a change here that is not a
-convention change means one of the two surfaces has drifted.
+convention change means one of the two languages has drifted.
 
 Only DETERMINISTIC quantities are emitted: the two per-factor bandwidths, the
 gate and marginal statistics, and the per-ensemble HSIC statistics.  p-values
@@ -39,7 +39,7 @@ def _center(K):
 
 
 def deterministic(stnd):
-    """Every quantity the parity gate compares, for one ``stnd`` setting."""
+    """Every quantity the parity test compares, for one ``stnd`` setting."""
     # Mirrors gmmd's own call order.  Unused at N < 1000 (no subsampling), but
     # constructed here so the order of RNG consumption matches if that changes.
     rng = np.random.default_rng(42)
@@ -74,14 +74,14 @@ def deterministic(stnd):
 # ---------------------------------------------------------------------------
 #
 # NOTE ON TOLERANCE.  Unlike the scalar fixture above, the grid values are NOT
-# comparable at machine precision across the two surfaces, and the gate does
+# comparable at machine precision between the two languages, and the gate does
 # not ask them to be.  The gated tree itself is exact -- that is what the
 # scalar section pins -- but the grid runs through sst_tPCA/SRQD first, whose
 # spline reparameterization and quadrature differ between scipy and
 # MATLAB/Octave at roughly 1e-3 relative.  That divergence is pre-existing and
 # affects shapemmd identically; it is not introduced by the gated tree.
 #
-# What IS exact across surfaces is the attribution: the categorical leaf each
+# What IS exact between the languages is the attribution: the categorical leaf each
 # grid cell reaches.  That is the decision, and the gate requires it to match
 # exactly while comparing the statistics at a documented relative tolerance.
 

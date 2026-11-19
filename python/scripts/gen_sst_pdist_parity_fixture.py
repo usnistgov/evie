@@ -3,7 +3,7 @@
 The MATLAB twins (sst_pdist.m, dist_SPD.m) are held to the Python reference
 (evie.planar_curves.sst_pdist, evie.spd.dist_SPD) by a fixture gate.  This
 script prints the literals that gate embeds.  Every quantity is deterministic,
-so the two surfaces must agree to rounding.
+so the two languages must agree to rounding.
 
 Part A uses closed-form inputs (no RNG, no SRQD) and so isolates the distance
 code.  Part B runs a closed-form ensemble through SRQD first, so it also
@@ -12,7 +12,7 @@ ensemble through SPD_intrinsicmean and SPD_PGA: the normal coordinates whose
 radius is dSPD.
 
 Re-run it and update the literals only when the definition of a distance
-changes; a diff that is NOT a definition change means one of the two surfaces
+changes; a diff that is NOT a definition change means one of the two languages
 has drifted.
 
 Usage
@@ -91,7 +91,7 @@ def main():
     # through quantities the PGA basis's sign convention cannot change: each
     # sample's radius and the Gram matrix of the coordinates.
     P0 = SPD_intrinsicmean(SST.P, verbose=False)
-    S = SPD_PGA(P0, SST.P, 3, verbose=False).T
+    S = SPD_PGA(P0, SST.P, 3, verbose=False).spd_coords
     G = S.T @ S
     print("% ---- Part D: SPD_PGA radii, and the Gram upper triangle (i<j)")
     print(mat("exp_d.radius", np.linalg.norm(S, axis=0)[None, :]))

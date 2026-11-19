@@ -1,7 +1,7 @@
 """G2Image step 8 — the other factor: SPD scaling.
 
 SRQD split each shape into undulation (`Xstnd`) and scaling (`P`). Steps 4-7
-analysed the undulation on a Grassmannian. `P` needs its own treatment, because
+analyzed the undulation on a Grassmannian. `P` needs its own treatment, because
 symmetric positive-definite matrices also form a curved space -- averaging them
 entrywise can even leave the cone -- so it gets its own mean, its own log/exp
 pair, and its own PGA.
@@ -51,12 +51,12 @@ def main() -> None:
 
     print(f"{N} SPD matrices, each {P.shape[0]}x{P.shape[1]}\n")
     print(f"  intrinsic mean P0:\n{np.array2string(P0, prefix='    ')}")
-    print(f"\n  S = spd.T  {str(spd.T.shape):12s}  "
+    print(f"\n  spd_coords  {str(spd.spd_coords.shape):12s}  "
           f"{SPD_DIM} coordinates per shape")
     print(f"  d(d+1)/2 = {SPD_DIM} for d = 2 -- the SPD tangent space is")
     print(f"  3-dimensional, so r = 3 here regardless of the Grassmannian r.")
 
-    # ---- log/exp round trip, the SPD analogue of example 05 ---------------
+    # ---- log/exp round trip, the SPD analog of example 05 ---------------
     # SPD_exp takes (t, P, S) -- the same walk-a-fraction-along form as Gr_exp,
     # so t = 1 lands on the original point.
     i = N // 2
@@ -66,12 +66,13 @@ def main() -> None:
     print(f"\nlog/exp round trip on shape {i}: error {err:.3e}")
 
     # ---- normal coordinates: the radius is the distance --------------------
-    radius = np.linalg.norm(spd.T, axis=0)
+    radius = np.linalg.norm(spd.spd_coords, axis=0)
     gap = np.abs(radius - dist_SPD(P0, P)).max()
-    print(f"\nnormal coordinates: |S| against dist_SPD(P0, P), max gap {gap:.3e}")
+    print(f"\nnormal coordinates: |spd_coords| against dist_SPD(P0, P), "
+          f"max gap {gap:.3e}")
     print("  The length of a shape's SPD coordinates IS its geodesic distance")
     print("  from the mean. That is what makes them normal coordinates, and it")
-    print("  is why dSPD = |S| is a distance and not just a norm.")
+    print("  is why dSPD = |spd_coords| is a distance and not just a norm.")
 
     # ---- why the intrinsic mean, not the entrywise one --------------------
     naive = P.mean(axis=2)
@@ -85,7 +86,7 @@ def main() -> None:
     # ---- figure -----------------------------------------------------------
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.4))
 
-    axes[0].scatter(spd.T[0], spd.T[1], s=10, alpha=0.5, color="#199e70")
+    axes[0].scatter(spd.spd_coords[0], spd.spd_coords[1], s=10, alpha=0.5, color="#199e70")
     axes[0].set_xlabel("SPD coordinate 1")
     axes[0].set_ylabel("SPD coordinate 2")
     axes[0].set_title("Shapes in SPD normal coordinates")
@@ -114,7 +115,7 @@ def main() -> None:
     axes[2].legend(fontsize=8)
     path = sh.save_figure(fig, "g2image_08_spd")
 
-    sh.notice("SPD is the size-and-elongation factor, analysed in its own "
+    sh.notice("SPD is the size-and-elongation factor, analyzed in its own "
               f"geometry. Figure: {path.name}")
 
 

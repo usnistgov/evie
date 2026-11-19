@@ -19,7 +19,7 @@ So the two formats differ deliberately:
 * **CSV** -- closure is **inferred** from ``|first - last| <= tol``. A file
   written by some other tool carries no metadata, and inference is the honest
   best available. A closed polygon written without its repeated seam point will
-  read as open, which is correct behaviour: we genuinely cannot tell.
+  read as open, which is correct behavior: we genuinely cannot tell.
 * **NPZ** -- closure is **required and explicit**. A producer who knows states
   it, and the file is authoritative.
 
@@ -51,7 +51,7 @@ import numpy as np
 #: Extensions this modality claims.
 CSV_EXTS = frozenset({'.csv'})
 #: ``.npz`` is the Python-native packed form; ``.mat`` is the MATLAB twin's,
-#: and Python reads and writes both so an ensemble crosses surfaces without
+#: and Python reads and writes both so an ensemble crosses between the languages without
 #: conversion.  MATLAB does **not** read ``.npz`` -- unzipping and parsing
 #: ``.npy`` from Octave is a liability nobody needs when ``.mat`` already
 #: works both ways.
@@ -290,7 +290,7 @@ def write_curves_mat(
 ) -> None:
     """Write the MATLAB twin's packed form -- same layout, ``.mat`` container.
 
-    Offsets are **0-based on disk** on both surfaces; ``read_curves_mat.m``
+    Offsets are **0-based on disk** in both languages; ``read_curves_mat.m``
     adds the 1 for MATLAB indexing. Storing 1-based offsets would make one
     file mean two different things, which is exactly what parity exists to
     prevent.
@@ -366,6 +366,38 @@ class GeographicCRSWarning(UserWarning):
     """
 
 
+#: What each GIS format's file starts with.  GDAL, which reads these, chooses a
+#: driver from a file's CONTENT, not its name, and some of its drivers follow
+#: paths written inside the file: a VRT document names its source files.  So a
+#: ``.geojson`` that is really a VRT would make GDAL open whatever path it
+#: names, a network share included.  Checking the first bytes keeps GDAL to the
+#: format the extension promises.
+_GIS_SIGNATURES = {
+    '.shp': b'\x00\x00\x27\x0a',        # the shapefile header's file code, 9994
+    '.gpkg': b'SQLite format 3\x00',    # a GeoPackage is an SQLite database
+}
+_GIS_NAMES = {'.shp': 'a shapefile', '.geojson': 'GeoJSON',
+              '.gpkg': 'a GeoPackage'}
+
+
+def _check_gis_content(path: Path) -> None:
+    """Refuse a GIS file whose first bytes are not its extension's format."""
+    ext = path.suffix.lower()
+    with open(path, 'rb') as fh:
+        head = fh.read(64)
+    if ext == '.geojson':
+        # GeoJSON is a JSON object: optional UTF-8 byte-order mark, optional
+        # whitespace, then '{'.
+        ok = head.removeprefix(b'\xef\xbb\xbf').lstrip().startswith(b'{')
+    else:
+        ok = ext in _GIS_SIGNATURES and head.startswith(_GIS_SIGNATURES[ext])
+    if not ok:
+        what = _GIS_NAMES.get(ext, f'a {ext} file')
+        raise CurveFormatError(
+            f"{path.name}: the content is not {what}, whatever its name says; "
+            "refusing to let GDAL guess the format")
+
+
 def read_curves_gis(
     path: Union[str, Path],
     label_field: Optional[str] = None,
@@ -409,11 +441,12 @@ def read_curves_gis(
     MATLAB has no twin for this reader. Shapefile support on the MATLAB side
     means the Mapping Toolbox, which is proprietary, and Octave has no
     equivalent -- so requiring one would put a paid toolbox on the critical
-    path for an input format. Convert to CSV or packed instead; both surfaces
+    path for an input format. Convert to CSV or packed instead; both languages
     read those. This is the same reasoning as the ``evie.ebsd`` parity
     exception: removing a proprietary dependency, not displacing a primitive.
     """
     path = Path(path)
+    _check_gis_content(path)         # before GDAL sees the file at all
     try:
         import geopandas as gpd
         from shapely.geometry.base import BaseGeometry  # noqa: F401

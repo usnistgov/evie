@@ -69,7 +69,7 @@ class TestTriplePoints:
 
     def test_quadruple_point_is_detected_and_flagged(self):
         """Four grains at one corner. On a square lattice this is normally a
-        discretisation artifact -- two triple points closer than one step."""
+        discretization artifact -- two triple points closer than one step."""
         g = np.zeros((40, 40), dtype=int)
         g[:20, :20], g[:20, 20:] = 1, 2
         g[20:, :20], g[20:, 20:] = 3, 4

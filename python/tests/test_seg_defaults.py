@@ -1,10 +1,10 @@
-"""The segmentation defaults have one source, and every surface follows it.
+"""The segmentation defaults have one source, and every entry point follows it.
 
 ``scale`` and ``min_arc`` had drifted to four different pairs across the
 library (3 / 20), the TUI and engine (5 / 20), and the two CLI scripts (5 / 5
 and 5 / 200), so the same data segmented differently depending on the door it
 came in by.  ``SegParams`` is now the single source; these tests fail if any
-surface stops following it.
+entry point stops following it.
 """
 
 import inspect

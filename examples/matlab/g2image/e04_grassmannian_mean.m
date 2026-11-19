@@ -1,9 +1,9 @@
 function e04_grassmannian_mean()
 %E04_GRASSMANNIAN_MEAN  G2Image step 4 -- the intrinsic (Karcher) mean shape.
 %
-%   The standardised shapes are points on a Grassmannian, which is curved. You
+%   The standardized shapes are points on a Grassmannian, which is curved. You
 %   cannot average them by adding coordinates and dividing: the arithmetic mean
-%   of points on a sphere is not on the sphere. The Karcher mean minimises the
+%   of points on a sphere is not on the sphere. The Karcher mean minimizes the
 %   sum of squared GEODESIC distances, found by iterating
 %
 %       log-map to the tangent space -> average there -> exp-map back

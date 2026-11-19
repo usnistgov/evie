@@ -2,14 +2,16 @@
 
 PGA is PCA done in the tangent space at the intrinsic mean: log-map every shape,
 find the directions carrying the most variance, keep `r` of them. Each shape
-then has `r` normal coordinates `T[:, i]` instead of `n_re x 2` landmarks.
+then has `r` normal coordinates `T[:, i]` instead of `n_re x 2` landmarks
+(`T` is the field `gr_coords` of the PGA result and of the SST).
 
 Two things here are easy to get wrong, and both are load-bearing.
 
 **1. `||T||` is a MODEL radius, not a distance.** `T = U_r' . Delta` keeps only
 the `r` retained directions, so its norm under-reports how far a shape really
 is. That is by design: choosing `r` *is* the claim that the retained modes carry
-the structure, and `SST.dGr = ||T||` should move when you change `r`.
+the structure, and `SST.dGr = ||SST.gr_coords||` should move when you change
+`r`.
 
 **2. The cut-locus test must use the FULL-rank distance.** Beyond a geodesic
 distance of pi/4 -- the convexity radius of the Grassmannian -- the Karcher mean
@@ -51,7 +53,8 @@ def main() -> None:
     print(f"{N} shapes -> PGA with r = {r}\n")
     print(f"  U_r    {str(gr.U_r.shape):16s}  orthonormal tangent basis")
     print(f"  Sigma  {str(np.shape(gr.Sigma)):16s}  singular values (variance)")
-    print(f"  T      {str(gr.T.shape):16s}  normal coordinates per shape")
+    print(f"  T = gr_coords  {str(gr.gr_coords.shape):16s}  "
+          f"normal coordinates per shape")
     print(f"  dist   {str(np.shape(gr.dist)):16s}  FULL-rank geodesic distance")
 
     sig = np.asarray(gr.Sigma).ravel()
@@ -60,7 +63,7 @@ def main() -> None:
     print(f"\n{k90} of {r} modes carry 90% of the variance")
 
     # ---- the projected norm is NOT the distance ---------------------------
-    proj = np.linalg.norm(gr.T, axis=0)
+    proj = np.linalg.norm(gr.gr_coords, axis=0)
     full = np.asarray(gr.dist)
     print("\n||T|| (model radius) vs ||Delta|| (true geodesic distance):")
     print(f"  {'quantity':<22}{'min':>9}{'median':>11}{'max':>11}")

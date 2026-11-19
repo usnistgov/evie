@@ -47,14 +47,22 @@ Two things to know while reading:
 
 ## 2. Run it
 
-Install into a **fresh** virtual environment. A venv you have used before can
-hold packages this project never asked for, which hides a missing dependency.
+evie needs **Python 3.11 or newer**. Install into a **fresh** virtual
+environment. A venv you have used before can hold packages this project never
+asked for, which hides a missing dependency.
 
 ```bash
-python -m venv .venv
+python3 --version                  # must print 3.11 or newer
+python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install --upgrade pip
 pip install -e "python/[gui,test]"
 ```
+
+If `python3` is older, use a newer interpreter (for example
+`python3.11 -m venv .venv`). Upgrading pip first matters on older systems: pip
+before 25.1 checks the Python version only after downloading every other
+dependency.
 
 Then try the three entry points:
 
@@ -72,12 +80,12 @@ line as `python -m evie --help-topic <topic>`.
 [`README.md`](README.md) walks through each, and
 [`python/evie/README.md`](python/evie/README.md) is the detailed user guide.
 [`examples/README.md`](examples/README.md) has one worked example per
-processing step, on both the Python and MATLAB/Octave surfaces.
+processing step, in both Python and MATLAB/Octave.
 
 ## 3. Check it
 
 [`examples/VERIFYING.md`](examples/VERIFYING.md) is the checklist: the test
-suite, the worked examples, the cross-surface parity gates, and — as important
+suite, the worked examples, the parity tests, and — as important
 — **what those checks do not cover**. Its first section is three commands and
 about three minutes.
 
@@ -91,7 +99,7 @@ reviewer might otherwise read it as a defect:
 | Closed and open curves are never averaged together | [`README.md`](README.md#how-it-works), [`docs/reparameterization.md`](docs/reparameterization.md) |
 | The distance from the mean depends on the chosen rank *r*; the cut-locus test does not | [`README.md`](README.md#how-it-works) |
 | Packed curve files are flat arrays, never pickled objects | [`README.md`](README.md#input-formats) |
-| MMD scaling, p-values, and why p-values are never compared across surfaces | [`docs/mmd-conventions.md`](docs/mmd-conventions.md) |
+| MMD scaling, p-values, and why p-values are not compared between the languages by default | [`docs/mmd-conventions.md`](docs/mmd-conventions.md) |
 | Python-only features and why they have no MATLAB twin | [`docs/modules.md`](docs/modules.md) |
 | The dashboard's network posture, and the absence of any embedded AI agent | [`SECURITY.md`](SECURITY.md) |
 

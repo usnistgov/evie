@@ -96,13 +96,13 @@ function out = gMMD(T1, S1, T2, S2, params)
 %       expansion |a|^2+|b|^2-2a.b is lossy precisely for near-coincident
 %       points.  It is also unavailable in Octave.  Pass .nml_dist to override.
 %     - MATLAB and Python seed INDEPENDENTLY: a matching .seed does not
-%       produce matching permutations across the two surfaces, and is not
+%       produce matching permutations between the two languages, and is not
 %       meant to.  The deterministic quantities (statistic, bandwidths, HSIC)
 %       do agree.  See docs/mmd-conventions.md section 7.
 %
 %   Example:
 %     params.alpha = 0.05; params.shuff = 2000; params.audit = true;
-%     out = gMMD(SST1.T, SST1.S, SST2.T, SST2.S, params);
+%     out = gMMD(SST1.gr_coords, SST1.spd_coords, SST2.gr_coords, SST2.spd_coords, params);
 %     disp(out.explanation);
 %
 %   See also:

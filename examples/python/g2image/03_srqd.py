@@ -7,7 +7,7 @@ SRQD factors every curve into parts that answer different questions:
   * `b`      translation      -- where the shape is
   * `R`      rotation         -- how it is oriented
   * `P`      2x2 SPD matrix   -- its size and anisotropic scaling
-  * `Xstnd`  standardised     -- its *undulation*, with location, scale and
+  * `Xstnd`  standardized     -- its *undulation*, with location, scale and
                                 rotation all divided out
 
 Note the rotation is a separate factor, not folded into `P`. `P` is symmetric
@@ -18,7 +18,7 @@ shape -- `Xstnd . P` alone is correct only up to a rotation.
 That separation is the whole point of the method. Two shapes can differ because
 one is bigger (`P`) or because one is wigglier (`Xstnd`), and those are not the
 same finding. Downstream, `Xstnd` lives on a Grassmannian and `P` on the SPD
-cone, and they are analysed as two factors of one product manifold.
+cone, and they are analyzed as two factors of one product manifold.
 
 Run:  python examples/python/g2image/03_srqd.py
 """
@@ -43,8 +43,8 @@ def main() -> None:
 
     print(f"input  : {len(bnd)} curves of varying length")
     print(f"n_re   : {sh.PARAMS.n_re} landmarks each\n")
-    print(f"  Xre    {str(res.Xre.shape):18s}  reparameterised, still physical")
-    print(f"  Xstnd  {str(res.Xstnd.shape):18s}  standardised (the Grassmannian part)")
+    print(f"  Xre    {str(res.Xre.shape):18s}  reparameterized, still physical")
+    print(f"  Xstnd  {str(res.Xstnd.shape):18s}  standardized (the Grassmannian part)")
     print(f"  P      {str(res.P.shape):18s}  2x2 SPD scaling per shape")
     print(f"  R      {str(res.R.shape):18s}  rotation per shape")
     print(f"  b      {str(res.b.shape):18s}  translation per shape")
@@ -59,7 +59,7 @@ def main() -> None:
     ])
     print(f"\nXre = Xstnd . P . R^T + b   worst error over all {N} shapes: "
           f"{errs.max():.2e}")
-    print("  The factorisation is exact -- it loses nothing, it only sorts.")
+    print("  The factorization is exact -- it loses nothing, it only sorts.")
 
     # Rotation is a genuine factor, not decoration. Dropping R^T has to be
     # judged over the ensemble: shape 0 is the Procrustes REFERENCE, so its R
@@ -95,7 +95,7 @@ def main() -> None:
         axes[0, j].set_title(f"shape {i} -- physical", fontsize=9)
         axes[1, j].plot(res.Xstnd[:, 0, i], res.Xstnd[:, 1, i],
                         color="#6ea262", lw=1)
-        axes[1, j].set_title("standardised", fontsize=9)
+        axes[1, j].set_title("standardized", fontsize=9)
         for ax in (axes[0, j], axes[1, j]):
             ax.set_aspect("equal")
             ax.set_xticks([])

@@ -15,4 +15,4 @@ It iterates the [[intrinsic_mean]] update on Gr(d, n_re):
 
 It stops when the size of the update ‖V‖ falls below tolerance. The ‖V‖ history is printed and kept, so convergence can be checked rather than assumed.
 
-The result `X0` is the centre every later distance and mode is measured from.
+The result `X0` is the center every later distance and mode is measured from.

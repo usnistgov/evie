@@ -1,6 +1,6 @@
-# Running the MATLAB surface in Octave
+# Running the MATLAB code in Octave
 
-The MATLAB pipeline runs under **GNU Octave** with no MATLAB licence. This page
+The MATLAB pipeline runs under **GNU Octave** with no MATLAB license. This page
 is the on-ramp: what to install, what to run, and the handful of places where
 Octave behaves differently enough to cost you an afternoon.
 
@@ -90,11 +90,11 @@ absorbed silently again.
 ## 5. Differences you will actually hit
 
 **Visual.** Plain text instead of LaTeX labels; basic histograms instead of
-kernel-density fits; console progress instead of a waitbar; manual colour
+kernel-density fits; console progress instead of a waitbar; manual color
 specification for multi-line plots.
 
 **Numerical.** The core algorithms are intended to produce the same answers, and
-the parity gates exist to check that rather than assert it — `check_gmmd_parity.m`,
+the parity tests exist to check that rather than assert it — `check_gmmd_parity.m`,
 `check_decision_land_parity.m` and `check_curve_io_parity.m` compare against
 Python literals and are all Octave-runnable by design.
 
@@ -147,7 +147,7 @@ reason.
 `setup()` loads it; it cannot install it.
 
 **`undefined variable or function 'csape'`** — the compatibility layer did not
-initialise. Run `setup()` from the `matlab/` directory rather than adding paths
+initialize. Run `setup()` from the `matlab/` directory rather than adding paths
 by hand.
 
 **Figures are blank or `print` errors** — see §6.
@@ -161,6 +161,6 @@ committed: `data/MPEG7` by `scripts/fetch_mpeg7.sh` and `data/ice_ebsd` by
 ## Getting help
 
 - Compatibility: `test_compat_functions`
-- The parity gates: `check_reparam_convergence`, `check_gmmd_parity`,
+- The parity tests: `check_reparam_convergence`, `check_gmmd_parity`,
   `check_decision_land_parity`, `check_sweep_mask_parity`, `check_curve_io_parity`
 - Issues: <https://github.com/usnistgov/evie/issues>

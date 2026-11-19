@@ -117,7 +117,7 @@ class TestSymmetryAlgebra:
         to sample, so the crystal symmetry acts on the *right*: ``g ~ g @ S``.
         The misorientation then transforms two-sidedly,
         ``g1^-1 g2 -> S1^-1 (g1^-1 g2) S2``, which is exactly what
-        ``Misorientation(..., symmetry=(s, s)).reduce()`` minimises over.
+        ``Misorientation(..., symmetry=(s, s)).reduce()`` minimizes over.
         Perturbing on the left instead is a *sample* symmetry, is not a crystal
         symmetry at all, and measurably changes the angle -- ~50 deg here.
         Verified empirically 2026-08-13: right-multiplication is invariant to
@@ -141,7 +141,7 @@ class TestSymmetryAlgebra:
         """Guards the convention above by asserting the *negative* case.
 
         If a future change made left-multiplication invariant too, the symmetry
-        group being applied would be wrong (over-symmetrised), and grain
+        group being applied would be wrong (over-symmetrized), and grain
         boundaries would silently disappear.  A test that only checks the
         positive case cannot see that.
         """
@@ -386,8 +386,8 @@ class TestBoundaries:
         gr = Gr_PGA(X0, sst.Xstnd, r, verbose=False)
         assert X0.shape == (100, 2)
         assert gr.U_r.shape == (2 * 100, r)
-        assert gr.T.shape == (r, len(curves))
-        assert np.isfinite(gr.T).all()
+        assert gr.gr_coords.shape == (r, len(curves))
+        assert np.isfinite(gr.gr_coords).all()
 
 
 class TestEarlyAcceptShortcut:

@@ -3,11 +3,11 @@ function e10_distances_clusters()
 %
 %   Each shape now has two radii from the mean:
 %
-%       dGr  = ||T||   how unusual its UNDULATION is
-%       dSPD = ||S||   how unusual its SCALING is
+%       dGr  = ||gr_coords||   how unusual its UNDULATION is
+%       dSPD = ||spd_coords||  how unusual its SCALING is
 %
-%   dProd combines them AFTER normalising each to its own maximum. That
-%   normalisation is what makes them comparable at all: they are distances on
+%   dProd combines them AFTER normalizing each to its own maximum. That
+%   normalization is what makes them comparable at all: they are distances on
 %   different manifolds in different units, and adding them raw would let
 %   whichever has the larger numeric range decide every ranking on its own.
 %
@@ -24,14 +24,14 @@ function e10_distances_clusters()
 
     S = shared_setup('pga');
     SST = S.SST;
-    SST.T = S.T;
-    SST.S = S.Sc;
+    SST.gr_coords = S.gr_coords;
+    SST.spd_coords = S.spd_coords;
 
     fprintf('\n%s\ng2image/e10  Product distances and clustering\n%s\n', ...
             repmat('=',1,72), repmat('=',1,72));
 
-    dGr  = sqrt(sum(S.T.^2, 1))';
-    dSPD = sqrt(sum(S.Sc.^2, 1))';
+    dGr  = sqrt(sum(S.gr_coords.^2, 1))';
+    dSPD = sqrt(sum(S.spd_coords.^2, 1))';
     dProd = sqrt((dGr/max(max(dGr),1e-12)).^2 + (dSPD/max(max(dSPD),1e-12)).^2);
     SST.dGr = dGr; SST.dSPD = dSPD; SST.dProd = dProd;
     N = numel(dProd);
@@ -43,7 +43,7 @@ function e10_distances_clusters()
     fprintf('  %-8s %10.4f %11.4f %11.4f\n', 'dProd',min(dProd),median(dProd),max(dProd));
 
     span = (max(dSPD)-min(dSPD)) / max(max(dGr)-min(dGr), 1e-12);
-    fprintf('\ndSPD''s range is %.0fx dGr''s. That is why dProd normalises each\n', span);
+    fprintf('\ndSPD''s range is %.0fx dGr''s. That is why dProd normalizes each\n', span);
     fprintf('  factor by its own maximum first; added raw, dSPD would decide\n');
     fprintf('  every ranking by itself.\n');
 
@@ -81,7 +81,7 @@ function e10_distances_clusters()
     % ⚠ NOT scatter(). Under Octave's gnuplot toolkit -- the one that can print
     % headlessly -- a scatter object fails outright with
     %   __gnuplot_draw_axes__: unknown object class, scatter
-    % so the colour-by-value is done by binning dProd and drawing each bin with
+    % so the color-by-value is done by binning dProd and drawing each bin with
     % plot(), which every toolkit renders.
     f = example_figure(); hold on;
     nbin = 5;
@@ -96,7 +96,7 @@ function e10_distances_clusters()
         end
     end
     xlabel('dGr  (undulation)'); ylabel('dSPD  (scaling)');
-    title('Which KIND of unusual?  (colour = dProd, binned)');
+    title('Which KIND of unusual?  (color = dProd, binned)');
     print(f, fullfile(S.out_dir, 'matlab_g2image_10_distance_scatter.png'), '-dpng');
     close(f);
 

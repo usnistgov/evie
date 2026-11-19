@@ -1,5 +1,5 @@
 function n_fail = check_gmmd_parity()
-%CHECK_GMMD_PARITY  Cross-surface gate for gMMD, mmdFromGram and hsicTest.
+%CHECK_GMMD_PARITY  Parity test for gMMD, mmdFromGram and hsicTest.
 %
 %   N_FAIL = CHECK_GMMD_PARITY() evaluates the MATLAB gated-tree twin on a
 %   deterministic fixture and compares every DETERMINISTIC quantity against
@@ -30,7 +30,7 @@ function n_fail = check_gmmd_parity()
 %   which prints exactly the literal block below.  Re-run it and update the
 %   literals only when the shared conventions in docs/mmd-conventions.md
 %   change; a diff that is NOT a convention change means one of the two
-%   surfaces has drifted, which is the thing this gate exists to catch.
+%   languages has drifted, which is the thing this test exists to catch.
 %
 %   See also: gMMD, mmdFromGram, hsicTest, check_decision_land_parity
 %
@@ -163,18 +163,18 @@ end
 % The grid level is now held to the same standard as Parts A-C.
 %
 % This section previously ran at 5e-3, because the SST front-end diverged
-% between the surfaces by ~1e-3: planar_reparam did not close open periodic
+% between the languages by ~1e-3: planar_reparam did not close open periodic
 % curves, and the Octave csape shim faked periodic end conditions with a
 % clamped spline whose end slope was a first-order forward difference, costing
 % a full order of accuracy (O(h^3) against Python's O(h^4)).  Both are fixed,
-% and the measured cross-surface difference collapsed from ~1.2e-3 to ~1e-14.
+% and the measured difference between the languages collapsed from ~1.2e-3 to ~1e-14.
 % The loose tolerance was a symptom; it is gone with its cause.
 %
 % Order of accuracy is pinned separately and directly by
 % Planar_Curves/check_reparam_convergence.m -- run that first if this section
 % starts drifting, because a lost order will show up there far more clearly.
 %
-% (The PGA basis sign convention still differs between surfaces.  That one is
+% (The PGA basis sign convention still differs between the languages.  That one is
 % benign: both ensembles are expressed in the same basis, so flipping a
 % coordinate axis is an isometry of the pair and leaves every MMD unchanged.)
 %

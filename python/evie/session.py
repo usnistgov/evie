@@ -171,7 +171,7 @@ def get_replayable_by_workflow(sessions: List[SessionRecord]):
 
 
 def format_replay_table(rec: SessionRecord):
-    """Build a Rich Table summarising a replayable session.
+    """Build a Rich Table summarizing a replayable session.
 
     Returns a ``rich.table.Table`` ready for ``console.print()``.
     """

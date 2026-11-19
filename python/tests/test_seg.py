@@ -224,7 +224,7 @@ class TestSubRegion:
 # ---------------------------------------------------------------------------
 
 class TestMatlabAlignment:
-    """Verify fixes match MATLAB behaviour qualitatively."""
+    """Verify fixes match MATLAB behavior qualitatively."""
 
     def test_watershed_finds_boundaries(self):
         """Watershed on a circle should produce boundary-like contours."""

@@ -1,5 +1,5 @@
 """
-Generate (and verify) the cross-surface fixtures for curve-ensemble I/O.
+Generate (and verify) the fixtures for the parity test for curve-ensemble I/O.
 
 Two directions, because parity is not one-way:
 
@@ -14,7 +14,7 @@ what Octave wrote.
 
 The three things this is really guarding are listed in
 ``check_curve_io_parity.m``; the sharpest is the **offset base**. Offsets are
-0-based on disk on both surfaces and MATLAB adds the 1 when slicing. Store them
+0-based on disk in both languages and MATLAB adds the 1 when slicing. Store them
 1-based on one side and the same file means two different things -- every curve
 shifted by a point, silently, with no error anywhere.
 
@@ -56,7 +56,7 @@ def generate() -> int:
 
     np.savetxt(FIXTURES / "closed.csv", closed_pts, delimiter=",")
     np.savetxt(FIXTURES / "open.csv", open_pts, delimiter=",")
-    # A closed polygon WITHOUT its seam point. Both surfaces must read this as
+    # A closed polygon WITHOUT its seam point. Both languages must read this as
     # OPEN -- they genuinely cannot tell it from an arc, and agreeing to be
     # wrong together is the parity that matters here.
     np.savetxt(FIXTURES / "noseam.csv", closed_pts[:-1], delimiter=",")

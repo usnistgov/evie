@@ -242,10 +242,10 @@ def read_ensemble_set(request: Request, img_dir: str) -> Dict[str, Any]:
 
 @router.post("/ensembles/seg")
 async def update_ensemble_seg(request: Request) -> Dict[str, Any]:
-    """Store the segmentation each ensemble was analysed with.
+    """Store the segmentation each ensemble was analyzed with.
 
     Membership is not touched.  Called when a saved set is run, so reopening
-    it later restores the settings it was last analysed with rather than
+    it later restores the settings it was last analyzed with rather than
     silently reverting to defaults.
     """
     _auth(request)

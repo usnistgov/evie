@@ -129,7 +129,7 @@ class Call(Event):
     """
     stage: Stage = Stage.IMPORT_SEGMENT
     routine: str = ""                  # Python name (and help topic)
-    matlab: str = ""                   # the twin on the MATLAB surface, if any
+    matlab: str = ""                   # the twin in MATLAB, if any
     args: Dict[str, Any] = field(default_factory=dict)
     result: Dict[str, Any] = field(default_factory=dict)
 

@@ -22,8 +22,8 @@ class SSTResult:
     Attributes
     ----------
     (``d`` is the ambient embedding dimension: 2 for planar curves, 3 for
-    space curves. For d=2 the SPD coordinate ``S`` has length 3; in general
-    it has length d(d+1)/2.)
+    space curves. For d=2 each column of ``spd_coords`` has length 3; in
+    general it has length d(d+1)/2.)
 
     Xre : ndarray, shape (n_re, d, N)
         Reparameterized, scaled, and rotated landmarks.
@@ -35,10 +35,11 @@ class SSTResult:
         Generalized scaling matrices.
     evals : ndarray, shape (N, d)
         Eigenvalues of covariance matrix for each shape.
-    T : ndarray, shape (r, N), optional
-        Grassmannian normal coordinates from PGA.
-    S : ndarray, shape (d(d+1)/2, N), optional
-        SPD normal coordinates from PGA (length 3 for planar d=2).
+    gr_coords : ndarray, shape (r, N), optional
+        Grassmannian normal coordinates from PGA (t_q in the paper).
+    spd_coords : ndarray, shape (d(d+1)/2, N), optional
+        SPD normal coordinates from PGA (l_q in the paper; length 3 for
+        planar d=2).
     dGr : ndarray, shape (N,), optional
         Grassmannian distances from intrinsic mean.
     dSPD : ndarray, shape (N,), optional
@@ -53,7 +54,8 @@ class SSTResult:
     Notes
     -----
     The primary fields (Xre, b, Xstnd, P, evals) come from SRQD decomposition.
-    The optional fields (T, S, dGr, dSPD, dProd, Xapprx) are populated by
+    The optional fields (gr_coords, spd_coords, dGr, dSPD, dProd, Xapprx)
+    are populated by
     downstream PGA analysis and reconstruction.
 
     Examples
@@ -73,8 +75,8 @@ class SSTResult:
     Xstnd: np.ndarray
     P: np.ndarray
     evals: np.ndarray
-    T: Optional[np.ndarray] = None
-    S: Optional[np.ndarray] = None
+    gr_coords: Optional[np.ndarray] = None
+    spd_coords: Optional[np.ndarray] = None
     dGr: Optional[np.ndarray] = None
     dSPD: Optional[np.ndarray] = None
     dProd: Optional[np.ndarray] = None
@@ -118,8 +120,10 @@ class SSTResult:
             Xstnd=self.Xstnd[:, :, indices],
             P=self.P[:, :, indices],
             evals=self.evals[indices, :],
-            T=self.T[:, indices] if self.T is not None else None,
-            S=self.S[:, indices] if self.S is not None else None,
+            gr_coords=(self.gr_coords[:, indices]
+                       if self.gr_coords is not None else None),
+            spd_coords=(self.spd_coords[:, indices]
+                        if self.spd_coords is not None else None),
             dGr=self.dGr[indices] if self.dGr is not None else None,
             dSPD=self.dSPD[indices] if self.dSPD is not None else None,
             dProd=self.dProd[indices] if self.dProd is not None else None,

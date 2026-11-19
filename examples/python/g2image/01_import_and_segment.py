@@ -1,7 +1,7 @@
 """G2Image step 1 — turn an image into an ensemble of closed curves.
 
 Everything downstream operates on curves, never on pixels. This is the only step
-that looks at an image, and it is where most of the judgement lives: a
+that looks at an image, and it is where most of the judgment lives: a
 segmentation choice you cannot defend makes every distance after it
 undefendable too.
 
@@ -71,7 +71,7 @@ def main() -> None:
             print(f"  {m:12s} -> unavailable ({type(exc).__name__}: {exc})")
 
     # `morph` reproduces the 310 above exactly, because `import_and_segment` is
-    # `grey_seg` plus file discovery and labelling -- no extra curve-making.
+    # `grey_seg` plus file discovery and labeling -- no extra curve-making.
     # `edge` returns nothing on this image, which is a real answer worth seeing:
     # a method can be simply unsuited to a dataset, and the pipeline will not
     # warn you. Compare methods before trusting any distance computed downstream.
@@ -85,7 +85,7 @@ def main() -> None:
     for ax, (name, curves) in zip(axes, results.items()):
         ax.imshow(img, cmap="gray")
         for c in curves:
-            # Boundaries are (x, y): both surfaces swap out of the tracer's
+            # Boundaries are (x, y): both languages swap out of the tracer's
             # (row, col) before returning. Plotting c[:,1] against c[:,0]
             # transposes the overlay, which on a near-round object like the
             # solar disk looks entirely plausible.

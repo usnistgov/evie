@@ -1,7 +1,7 @@
 """The terminal's witness figures name the test cell, live and reloaded.
 
 The dashboard labels its witness with the (r, n_re) test cell it came from;
-the terminal's matplotlib figures say the same, so the two surfaces agree.  A
+the terminal's matplotlib figures say the same, so the two languages agree.  A
 reloaded session recomputes the witness at an r tested at the saved n_re, and
 offers only those r values.
 """
@@ -109,8 +109,8 @@ def _saved_mmd(rng, n1=6, n2=5, n_re=12, r_max=6):
     def arr(*shape):
         return rng.standard_normal(shape)
     return {
-        "sst1_T": arr(r_max, n1), "sst2_T": arr(r_max, n2) + 0.3,
-        "sst1_S": arr(3, n1), "sst2_S": arr(3, n2),
+        "sst1_gr_coords": arr(r_max, n1), "sst2_gr_coords": arr(r_max, n2) + 0.3,
+        "sst1_spd_coords": arr(3, n1), "sst2_spd_coords": arr(3, n2),
         "sst1_Xapprx": arr(n_re, 2, n1), "sst2_Xapprx": arr(n_re, 2, n2),
         "sst1_P": np.repeat(np.eye(2)[:, :, None], n1, axis=2),
         "sst2_P": np.repeat(np.eye(2)[:, :, None], n2, axis=2),
@@ -141,7 +141,7 @@ def test_reload_offers_only_tested_r_and_names_the_cell():
     assert ask.call_args.kwargs["default"] == "4"
     kw = fake.call_args.kwargs
     assert kw["cell"] == {"r": 4, "n_re": 12, "scale": 3.0}
-    w1, w2 = cell_witness(data["sst1_T"], data["sst1_S"], data["sst2_T"],
-                          data["sst2_S"], 4, test="both")
+    w1, w2 = cell_witness(data["sst1_gr_coords"], data["sst1_spd_coords"], data["sst2_gr_coords"],
+                          data["sst2_spd_coords"], 4, test="both")
     got1, got2 = fake.call_args.args[:2]
     assert np.array_equal(got1, w1) and np.array_equal(got2, w2)

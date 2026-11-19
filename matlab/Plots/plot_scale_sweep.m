@@ -2,7 +2,7 @@ function figs = plot_scale_sweep(scale_vals, r_vals, nre_vals, MMD, rslt, Nshp, 
 %PLOT_SCALE_SWEEP  Scale sweep summary with global ambiguity convention.
 %
 %   FIGS = PLOT_SCALE_SWEEP(SCALE_VALS, R_VALS, NRE_VALS, MMD, RSLT, NSHP, IS_OCTAVE, CMAP, TEST_LABEL)
-%   produces a 3-subplot figure summarising a smoothing-scale sweep using
+%   produces a 3-subplot figure summarizing a smoothing-scale sweep using
 %   *global* conditional averages over all (r, n_re) pairs at each scale.
 %
 %   This matches the Python ``plot_scale_sweep`` convention (see

@@ -16,7 +16,7 @@ path to a meaningful first run.
 > Courtesy of **NASA/SDO and the AIA, EVE, and HMI science teams.**
 > <https://sdo.gsfc.nasa.gov/>
 
-NASA imagery is generally not copyrighted and carries no licence condition, but
+NASA imagery is generally not copyrighted and carries no license condition, but
 credit is **requested** when it is reproduced — please carry the line above in
 any figure, talk or paper using this frame.
 

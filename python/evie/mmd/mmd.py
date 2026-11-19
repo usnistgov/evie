@@ -494,7 +494,7 @@ def mmd_from_gram(
         Live generator to draw from.  When given it takes precedence over
         ``seed``; callers that already consumed draws from a stream (e.g. the
         median-heuristic subsample) pass it so the permutation stream stays
-        bit-identical to the pre-refactor single-stream behaviour.
+        bit-identical to the pre-refactor single-stream behavior.
     permutations : {'evie', 'matlab'}, optional
         ``'evie'`` (default) draws from evie's own stream.  ``'matlab'``
         replays the draws of MATLAB's ``mmdTestBoot.m`` for ``seed``
@@ -940,7 +940,8 @@ def cell_witness(
 ):
     """Witness values at one ``(r, n_re)`` cell, as ``pmmd`` returns them.
 
-    ``T*``/``S*`` are one ``n_re``'s coordinates (``SST.T``, ``SST.S``).  The
+    ``T*``/``S*`` are one ``n_re``'s coordinates (``SST.gr_coords``,
+    ``SST.spd_coords``).  The
     result equals the ``wit1``/``wit2`` that ``pmmd`` returns for
     ``pmmd(T1[:r], S1, T2[:r], S2, test=test, sig=sig, stnd=stnd, seed=seed)``,
     without the permutation test.  See :func:`channel_witness`.

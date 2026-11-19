@@ -14,7 +14,7 @@ see_also = ["dprod", "dgr", "dspd", "srqd", "grassmannian", "spd_manifold"]
 - **dSPD**: the affine-invariant distance between the two scaling matrices, which is how differently they are sized and stretched ([[spd_manifold]]).
 - **dProd**: `sqrt(a·dGr² + b·dSPD²)`, with factor weights `(a, b)`, default `(1, 1)`.
 
-No mean, PGA basis or truncation rank enters, so a distance does not depend on which other curves were analysed. `dGr` here is the full geodesic distance, not the rank-`r` model radius.
+No mean, PGA basis or truncation rank enters, so a distance does not depend on which other curves were analyzed. `dGr` here is the full geodesic distance, not the rank-`r` model radius.
 
 The two factors can have very different scales. The radius form of [[dprod]] balances them by their largest values. That is the weighted product with `a = 1/max(dGr)²` and `b = 1/max(dSPD)²`; pass those weights to rank pairs the same way.
 

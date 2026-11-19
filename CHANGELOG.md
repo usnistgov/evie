@@ -18,7 +18,7 @@ carry one number, which is the number in the publication's citation.
 
 Two consequences are worth knowing.
 
-Saved artefacts — `.npz` results, `.evierc` configuration files — carry the
+Saved artifacts — `.npz` results, `.evierc` configuration files — carry the
 version that wrote them. The internal line also had a `1.0.0`, so a file
 stamped `1.0.0` was written either by this release or by that early internal
 build. The internal builds went no further than the project's own
@@ -30,14 +30,14 @@ and its first users may well find things that should change. When they do, the
 major version will say so.
 
 The internal 2.x line and this 1.0.0 are the same pipeline. This is a curated
-subset of it: the analysis code, both language surfaces, the tests, the
+subset of it: the analysis code in both languages, the tests, the
 tutorials and small documented datasets. Unpublished work, unreviewed
 experiments and non-redistributable data are not included.
 
 ### Added
 
 - **Separable shape tensor pipeline** on Gr(*d*, *n*) × SPD(*d*), for planar
-  (*d* = 2) and space curves (*d* = 3): arc-length reparameterisation, SRQD,
+  (*d* = 2) and space curves (*d* = 3): arc-length reparameterization, SRQD,
   principal geodesic analysis with intrinsic means, low-rank reconstruction.
 - **Maximum mean discrepancy testing** for two ensembles of shapes, including a
   gated decision tree that attributes a discrepancy to the undulation factor,
@@ -59,11 +59,12 @@ experiments and non-redistributable data are not included.
   every pair of curves on Gr(*d*, *n*), SPD(*d*) and their product.
 - **Topological data analysis** (`[tda]`): persistence, diagram distances,
   merge trees, Mapper, and a bifiltration over sub-level sets.
-- **A MATLAB/Octave surface** covering the same pipeline, with compatibility
+- **A MATLAB/Octave implementation** of the same pipeline, with compatibility
   shims for Octave 10.3 and no proprietary toolbox required for the core.
-- **Cross-language parity gates** — nine MATLAB/Octave `check_*` scripts. Most
-  compare deterministic quantities with Python reference values; the others
-  gate an invariant of the MATLAB surface itself.
+- **Parity tests**, which check that the two languages agree: twelve
+  MATLAB/Octave `check_*` scripts. Most compare deterministic quantities with
+  Python reference values; the others check an invariant of the MATLAB code
+  itself.
 - **Seven tutorial notebooks**, from segmentation through the TDA
   bifiltration.
 
@@ -74,6 +75,9 @@ experiments and non-redistributable data are not included.
   booleans and text, and every reader uses `allow_pickle=False`, so opening a
   file cannot execute code from it. See [SECURITY.md](SECURITY.md).
 - `.npz` and `.mat` inputs are inspected rather than trusted by extension.
+- Images are decoded only as PNG, JPEG, TIFF, BMP or GIF, and a GIS file only
+  as the format its extension names. A file whose content is another format is
+  refused rather than handed to whichever decoder recognizes it.
 - Every input file is checked where it is read, before it is decoded: images
   by size and by the dimensions their headers declare (all pages of a TIFF
   volume included), EBSD maps and curve files by size, and compressed curve
@@ -105,20 +109,24 @@ experiments and non-redistributable data are not included.
   is refused rather than silently averaged. Combining the two coherently is
   future work.
 - **The reported distance from the mean is a rank-*r* model radius**, not an
-  ambient one. This is by design — selecting *r* is a modelling claim — but it
+  ambient one. This is by design — selecting *r* is a modeling claim — but it
   means the value changes with *r*. Only the cut-locus validity test uses the
   full-rank distance.
-- **Permutation p-values are not comparable across the Python and MATLAB
-  surfaces by default**, because the two seed independently. Deterministic
+- **Permutation p-values are not comparable between Python and MATLAB by
+  default**, because the two seed independently. Deterministic
   quantities are. Python's `permutations='matlab'` option replays MATLAB's
   permutation draws for a seed, for work that must reproduce a MATLAB run.
 - The GIS reader has no MATLAB counterpart, deliberately: shapefiles there
   require a proprietary toolbox with no Octave equivalent. Convert to CSV or
-  the packed format, which both surfaces read.
-- **Two two-sample options are Python-only for now**: `cut` and
-  per-subdirectory segmentation. See [docs/modules.md](docs/modules.md).
-- **In a two-sample grid, a whole column is skipped** when the largest *r* in
-  the grid exceeds the number of shapes, including its smaller *r*. The run
-  log names each skipped cell and why.
+  the packed format, which both languages read.
+- **Per-subdirectory segmentation is Python-only for now**: MATLAB segments
+  every ensemble's folder with the same settings. See
+  [docs/modules.md](docs/modules.md).
+- **Five segmentation methods are Python-only**: `chan_vese`, `felzenszwalb`,
+  `slic`, `multi_otsu` and `musketeer`. MATLAB/Octave offers `morph`,
+  `watershed`, `edge`, `adapt` and `mask`. See [docs/modules.md](docs/modules.md).
+- **The MMD test holds an (N₁ + N₂) × (N₁ + N₂) kernel matrix in memory**,
+  N₁ + N₂ being the shapes in both ensembles together: about 0.8 GB at 10,000
+  shapes and 20 GB at 50,000.
 - **EBSD `.ang` files and hexagonal grids are validated on synthetic data
   only.** The real-data checks use square-grid `.ctf` scans.

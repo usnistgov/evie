@@ -13,7 +13,7 @@ After principal geodesic analysis, each shape's undulation is described by its c
 - **Larger** `r` keeps finer detail and reconstructs shapes more closely, but costs more, and past some point it fits noise.
 - **Smaller** `r` keeps only the dominant variation.
 
-**Choosing `r` is a modelling claim**: that these modes carry the structure. Distances such as [[dgr]] are measured within the modes you keep. So are two-sample tests, which is why a comparison is run over a [[grid]] of `r` values rather than one.
+**Choosing `r` is a modeling claim**: that these modes carry the structure. Distances such as [[dgr]] are measured within the modes you keep. So are two-sample tests, which is why a comparison is run over a [[grid]] of `r` values rather than one.
 
 Limits:
 - `r` can be at most d·(n_re − d) for the landmark count used (d = 2 for planar curves). Grid cells beyond that are skipped.

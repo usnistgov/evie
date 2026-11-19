@@ -17,7 +17,7 @@ function S = shared_setup(what)
 %   example on its own and it pays the full cost itself.
 %
 %   PARITY NOTE. The Python examples set morph_radius = 20 to keep
-%   segmentation to about 6 s. That parameter does not exist on this surface:
+%   segmentation to about 6 s. That parameter does not exist in MATLAB:
 %   grey_seg.m hard-codes strel('disk',50). So these examples use the MATLAB
 %   default, take longer, and produce a different number of curves than their
 %   Python twins. The pipeline is the same; the segmentation knob is not
@@ -99,10 +99,13 @@ function S = shared_setup(what)
             P0  = SPD_intrinsicmean(S.SST.P);
             [L_r, ~, Sc] = SPD_PGA(P0, S.SST.P, 3);
             EVIE_EXAMPLE_CACHE.pga = struct('X0',X0, 'U_r',U_r, ...
-                'Sigma',Sigma, 'T',T, 'P0',P0, 'L_r',L_r, 'S',Sc, 'r_eff',r);
+                'Sigma',Sigma, 'gr_coords',T, 'P0',P0, 'L_r',L_r, ...
+                'spd_coords',Sc, 'r_eff',r);
         end
         P = EVIE_EXAMPLE_CACHE.pga;
-        S.X0 = P.X0; S.U_r = P.U_r; S.Sigma = P.Sigma; S.T = P.T;
-        S.P0 = P.P0; S.L_r = P.L_r; S.Sc = P.S; S.r_eff = P.r_eff;
+        S.X0 = P.X0; S.U_r = P.U_r; S.Sigma = P.Sigma;
+        S.gr_coords = P.gr_coords;
+        S.P0 = P.P0; S.L_r = P.L_r; S.spd_coords = P.spd_coords;
+        S.r_eff = P.r_eff;
     end
 end

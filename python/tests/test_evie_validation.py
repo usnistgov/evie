@@ -1,4 +1,4 @@
-"""Tests for evie.validation — input sanitisation utilities."""
+"""Tests for evie.validation — input sanitization utilities."""
 
 import os
 import struct
@@ -223,7 +223,7 @@ class TestEnsembleSources:
 class TestNetworkLocations:
     r"""On Windows, asking whether ``\\server\share`` exists connects to that
     server and offers it the user's credentials.  So a network path is
-    recognised from its text and refused before anything opens it."""
+    recognized from its text and refused before anything opens it."""
 
     def test_form_is_recognised_from_the_text(self):
         from evie.validation import _is_network_form

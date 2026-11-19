@@ -54,7 +54,7 @@ switch lower(conds)
         %     pp = spline(x, [dy_start, y, dy_start]);
         %
         % That is an O(h) error imposed at the seam of a closed curve, and it
-        % cost the whole reparameterisation pipeline a full order of global
+        % cost the whole reparameterization pipeline a full order of global
         % accuracy: arc length converged at O(h^3) under Octave against
         % O(h^4) for the Python port, i.e. ~80x less accurate at 60 samples.
         % A genuine periodic spline is C^2 across the seam; a clamped spline

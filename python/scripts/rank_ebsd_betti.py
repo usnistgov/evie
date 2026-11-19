@@ -104,17 +104,17 @@ def _scan_geometry(path, args):
                n_jobs=args.jobs, verbose=False)
     X0 = Gr_intrinsicmean(sst.Xstnd, verbose=False)
     gr_pga = Gr_PGA(X0, sst.Xstnd, args.r, verbose=False)
-    dGr = np.sqrt(np.sum(gr_pga.T ** 2, axis=0))
+    dGr = np.sqrt(np.sum(gr_pga.gr_coords ** 2, axis=0))
 
     # SPD factor runs at the FULL d(d+1)/2, not at r -- a 3-D tangent space has
     # no nuisance modes to drop.  Matches sst_tPCA.m, which passes spd_dim.
     P0 = SPD_intrinsicmean(sst.P, verbose=False)
     d = sst.P.shape[0]
     spd_pga = SPD_PGA(P0, sst.P, d * (d + 1) // 2, verbose=False)
-    dSPD = np.sqrt(np.sum(spd_pga.T ** 2, axis=0))
+    dSPD = np.sqrt(np.sum(spd_pga.spd_coords ** 2, axis=0))
 
-    # Same normalisation as engine/runner.py:296 and g2_image.py.  dProd is
-    # per-scan normalised, which is what makes a SHARED lvls grid meaningful.
+    # Same normalization as engine/runner.py:296 and g2_image.py.  dProd is
+    # per-scan normalized, which is what makes a SHARED lvls grid meaningful.
     dProd = np.sqrt(
         (dGr / max(np.max(dGr), 1e-12)) ** 2 + (dSPD / max(np.max(dSPD), 1e-12)) ** 2
     )
@@ -160,9 +160,9 @@ def run_stage_a(pairs, args):
 # ---------------------------------------------------------------------------
 
 def nn_spacing(centroids):
-    """Median nearest-neighbour centroid distance -- the scan's grain scale."""
+    """Median nearest-neighbor centroid distance -- the scan's grain scale."""
     from scipy.spatial import cKDTree
-    # k=2: the nearest neighbour of a point is itself at distance 0.
+    # k=2: the nearest neighbor of a point is itself at distance 0.
     d, _ = cKDTree(centroids).query(centroids, k=2)
     return float(np.median(d[:, 1]))
 
@@ -170,12 +170,12 @@ def nn_spacing(centroids):
 def _shared_grids(geom, args):
     """One eps grid and one lvls grid valid for every scan.
 
-    THE LENGTH SCALE IS NORMALISED PER SCAN, and that is load-bearing.
+    THE LENGTH SCALE IS NORMALIZED PER SCAN, and that is load-bearing.
 
     An absolute epsilon window cannot compare scans whose grains differ in
-    size.  On the two shipped ice scans the median nearest-neighbour centroid
+    size.  On the two shipped ice scans the median nearest-neighbor centroid
     spacing is 46 um and 308 um -- 6.7x apart.  A 300 um window resolves the
-    first scan's neighbourhood structure and is BELOW ONE GRAIN SPACING for the
+    first scan's neighborhood structure and is BELOW ONE GRAIN SPACING for the
     second; a window suited to the second (~1850 um) makes the first scan's
     Rips complex enormous and washes its structure out.  Deriving the window
     from raw pairwise distances is worse still: the 95th percentile is ~20000
@@ -183,11 +183,11 @@ def _shared_grids(geom, args):
     points has order 1e9 triangles and does not terminate.
 
     So each scan's centroids are divided by its own grain spacing and epsilon
-    is measured in **grain spacings**, not micrometres.  Combined with dProd
-    (already per-scan normalised), both axes of the surface are dimensionless
+    is measured in **grain spacings**, not micrometers.  Combined with dProd
+    (already per-scan normalized), both axes of the surface are dimensionless
     and the double integral is genuinely comparable across scans.
 
-    ``--absolute`` opts out and keeps micrometres, for a set of scans already
+    ``--absolute`` opts out and keeps micrometers, for a set of scans already
     known to share a grain scale.
     """
     scales = {name: (1.0 if args.absolute else nn_spacing(c))

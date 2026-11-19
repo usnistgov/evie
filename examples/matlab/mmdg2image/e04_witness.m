@@ -9,14 +9,14 @@ function e04_witness()
 %   This is the step that turns a hypothesis test into something a domain
 %   expert can argue with. "The distributions differ, p = 0.005" invites trust.
 %   "These shapes are what makes them differ, here they are" invites a
-%   scientist to look and say whether the difference is real or an artefact of
+%   scientist to look and say whether the difference is real or an artifact of
 %   segmentation.
 %
 %   ⚠ What separates the ensembles is the SHIFT BETWEEN the two witness
 %   distributions, not the sign of either one. Reading "positive means ensemble
 %   1" off an absolute sign can report a failure that is not there.
 %
-%   This surface has plot_witness.m, a single call producing the 2x2 panel plus
+%   MATLAB has plot_witness.m, a single call producing the 2x2 panel plus
 %   a histogram. Python splits the same content across plot_witness_shapes and
 %   plot_witness_hist.
 %

@@ -23,8 +23,8 @@ def _sst(n, n_re, rng, labels=None, T=None, S=None):
         Xstnd=rng.standard_normal((n_re, 2, n)),
         P=np.repeat(np.eye(2)[:, :, None], n, axis=2), evals=np.ones((n, 2)),
         labels=labels,
-        T=rng.standard_normal((R_MAX, n)) if T is None else T,
-        S=rng.standard_normal((3, n)) if S is None else S)
+        gr_coords=rng.standard_normal((R_MAX, n)) if T is None else T,
+        spd_coords=rng.standard_normal((3, n)) if S is None else S)
 
 
 def _store(rslt, wit=None, n_re=N_RE, test="both", sig=-1.0):
@@ -64,7 +64,7 @@ def test_the_runs_own_witness_is_served_at_its_cell():
 def test_another_r_recomputes_gr_and_reuses_the_runs_spd():
     st, s1, s2, labels = _store(FULL, wit=_sentinel())
     cols = np.asarray(st.witness(r=2)["wit_cols"])
-    gr1, _ = cell_witness(s1.T, s1.S, s2.T, s2.S, 2, test="gr")
+    gr1, _ = cell_witness(s1.gr_coords, s1.spd_coords, s2.gr_coords, s2.spd_coords, 2, test="gr")
     assert np.allclose(cols[labels == "a", 0], gr1[:, 0], atol=1e-6)
     assert np.allclose(cols[labels == "a", 1], 0.125)   # spd: from the run
 

@@ -27,7 +27,7 @@ DATA_PATH = setup();
 if nargin < 1 || isempty(img_dir)
     % MPEG7 rather than battery_images: this gate needs a dataset that any
     % clone can obtain for itself.  The silhouettes are not committed -- no
-    % licence accompanies CE-Shape-1 -- but scripts/fetch_mpeg7.sh retrieves
+    % license accompanies CE-Shape-1 -- but scripts/fetch_mpeg7.sh retrieves
     % them from the origin, and battery imagery has no such route.
     img_dir = fullfile(DATA_PATH, 'MPEG7');
 end

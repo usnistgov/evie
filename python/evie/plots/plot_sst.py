@@ -427,7 +427,7 @@ def plot_segimg(
     cmap : str, optional
         Colormap for the background image.  Default ``'gray'``.
     boundary_color : str, optional
-        Colour for overlaid boundaries.  Default ``'#6ea262'`` (accent green,
+        Color for overlaid boundaries.  Default ``'#6ea262'`` (accent green,
         ``ACCENT_BRIGHT`` from ``evie.theme``).
     linewidth : float, optional
         Line width for boundaries.  Default 2.0.

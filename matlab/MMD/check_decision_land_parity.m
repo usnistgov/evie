@@ -1,5 +1,5 @@
 function n_fail = check_decision_land_parity()
-%CHECK_DECISION_LAND_PARITY  Cross-surface gate for decision_land.
+%CHECK_DECISION_LAND_PARITY  Parity test for decision_land.
 %
 %   N_FAIL = CHECK_DECISION_LAND_PARITY() evaluates DECISION_LAND on a
 %   deterministic two-test fixture (with NaN cells) and compares every

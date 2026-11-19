@@ -7801,11 +7801,11 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="02-%E2%80%94-Square-Root-Quadrature-Decomposition-(SRQD)">02 — Square-Root Quadrature Decomposition (SRQD)<a class="anchor-link" href="#02-%E2%80%94-Square-Root-Quadrature-Decomposition-(SRQD)">¶</a></h1><p>Demonstrates how SRQD standardises variable-length boundary curves into
+<h1 id="02-%E2%80%94-Square-Root-Quadrature-Decomposition-(SRQD)">02 — Square-Root Quadrature Decomposition (SRQD)<a class="anchor-link" href="#02-%E2%80%94-Square-Root-Quadrature-Decomposition-(SRQD)">¶</a></h1><p>Demonstrates how SRQD standardizes variable-length boundary curves into
 a fixed-size representation suitable for statistical analysis.</p>
 <p><strong>Decomposition:</strong> <code>X = Xstnd * P + b</code>  where</p>
 <ul>
-<li><code>Xstnd</code> is the standardised (zero-mean, unit-scale) shape</li>
+<li><code>Xstnd</code> is the standardized (zero-mean, unit-scale) shape</li>
 <li><code>P</code> is a 2×2 SPD scaling matrix (anisotropy)</li>
 <li><code>b</code> is the translation (barycenter × length)</li>
 </ul>
@@ -7941,7 +7941,7 @@ evals: (21, 2)
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="3.-Visualise-raw-vs-standardised-shapes">3. Visualise raw vs standardised shapes<a class="anchor-link" href="#3.-Visualise-raw-vs-standardised-shapes">¶</a></h2>
+<h2 id="3.-Visualize-raw-vs-standardized-shapes">3. Visualize raw vs standardized shapes<a class="anchor-link" href="#3.-Visualize-raw-vs-standardized-shapes">¶</a></h2>
 </div>
 </div>
 </div>
@@ -7958,7 +7958,7 @@ evals: (21, 2)
 
 <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">n_show</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="n">n_show</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
 <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_show</span><span class="p">):</span>
-    <span class="c1"># Raw reparameterised shape</span>
+    <span class="c1"># Raw reparameterized shape</span>
     <span class="n">X</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">Xre</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">k</span><span class="p">]</span>
     <span class="n">Xc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">X</span><span class="p">,</span> <span class="n">X</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]])</span>
     <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">Xc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">Xc</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="s1">'b-'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
@@ -7966,7 +7966,7 @@ evals: (21, 2)
     <span class="k">if</span> <span class="n">k</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Xre (physical)'</span><span class="p">,</span> <span class="n">loc</span><span class="o">=</span><span class="s1">'left'</span><span class="p">)</span>
 
-    <span class="c1"># Standardised shape</span>
+    <span class="c1"># Standardized shape</span>
     <span class="n">Xs</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">Xstnd</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">k</span><span class="p">]</span>
     <span class="n">Xsc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]])</span>
     <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">Xsc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">Xsc</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="s1">'r-'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>

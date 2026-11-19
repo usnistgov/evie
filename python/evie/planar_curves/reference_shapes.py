@@ -47,7 +47,7 @@ def chiral_reference(n_re: int, n_dense: int = 16384) -> np.ndarray:
     -------
     ref : ndarray, shape (n_re + 1, 2)
         Landmarks uniform in arc length, traced counterclockwise, with the
-        closure point repeated exactly (``ref[-1] == ref[0]``) and centred on
+        closure point repeated exactly (``ref[-1] == ref[0]``) and centered on
         the mean of the ``n_re`` distinct landmarks.
 
     Notes

@@ -101,13 +101,16 @@ _TEST_NAMES = {"gr": ("gr",), "spd": ("spd",), "both": ("gr", "spd")}
 
 
 def _skip_reason(r: int, n_re: int, r_vals, d: int, n_shapes: int) -> str:
-    """Why shapemmd left a grid cell untested -- two different reasons."""
+    """Why shapemmd left a grid cell untested -- two different reasons.
+
+    Each is the cell's own: since 2026-11-18 shapemmd tests every cell whose r
+    is at most both d(n_re - d) and the number of shapes, so one large r no
+    longer skips a whole column.
+    """
     if r > d * (n_re - d):
         return "r exceeds d(n_re - d)"
-    if min(d * (n_re - d), max(r_vals)) > n_shapes:
-        # shapemmd sizes each column's PGA for the LARGEST r it must serve,
-        # so one large r in the grid can leave a whole column untested
-        return f"column skipped: max r in the grid exceeds the {n_shapes} shapes"
+    if r > n_shapes:
+        return f"r exceeds the {n_shapes} shapes"
     return "not tested"
 
 
@@ -326,7 +329,7 @@ def run_g2image(spec: RunSpec, ctx: RunnerContext,
     N_before = N
     if CUT:
         gr_pga = Gr_PGA(X0, SST, r, verbose=False, cut=True)
-        U_r, T = gr_pga.U_r, gr_pga.T
+        U_r, T = gr_pga.U_r, gr_pga.gr_coords
         SST, X0 = gr_pga.SST, gr_pga.X0
         r = U_r.shape[1]
         N = SST.N
@@ -335,10 +338,10 @@ def run_g2image(spec: RunSpec, ctx: RunnerContext,
         ctx.sink("cut", {"SST": SST, "pruned": True, "r": r})
     else:
         gr_pga = Gr_PGA(X0, SST.Xstnd, r, verbose=False)
-        U_r, T = gr_pga.U_r, gr_pga.T
+        U_r, T = gr_pga.U_r, gr_pga.gr_coords
 
     Sigma = gr_pga.Sigma
-    SST.T = T[:r, :]
+    SST.gr_coords = T[:r, :]
     _call(ctx, Stage.PGA_GR, "Gr_PGA", "Gr_PGA", {"r": r, "cut": bool(CUT)},
           {"shapes": N, **({"removed": N_before - N} if CUT else {})})
     # karcher_hist is the pre-cut Karcher iteration's convergence trace; when
@@ -357,9 +360,9 @@ def run_g2image(spec: RunSpec, ctx: RunnerContext,
     P0 = SPD_intrinsicmean(SST.P, verbose=False)
     _call(ctx, Stage.PGA_SPD, "SPD_intrinsicmean", "SPD_intrinsicmean")
     spd_pga = SPD_PGA(P0, SST.P, 3, verbose=False)
-    SST.S = spd_pga.T
+    SST.spd_coords = spd_pga.spd_coords
     _call(ctx, Stage.PGA_SPD, "SPD_PGA", "SPD_PGA", {"components": 3},
-          {"shapes": int(SST.S.shape[1])})
+          {"shapes": int(SST.spd_coords.shape[1])})
     ctx.sink("pga_spd", {"P0": P0})
     ctx.emit(StageCompleted(stage=Stage.PGA_SPD, summary={"components": 3}))
     ctx.emit(ViewReady(view="coordinates"))
@@ -375,7 +378,7 @@ def run_g2image(spec: RunSpec, ctx: RunnerContext,
            "max_rmse": float(np.max(rmse_result.err))})
 
     dGr = np.sqrt(np.sum(T[:r, :] ** 2, axis=0))
-    dSPD = np.sqrt(np.sum(SST.S ** 2, axis=0))
+    dSPD = np.sqrt(np.sum(SST.spd_coords ** 2, axis=0))
     dGr_max = max(np.max(dGr), 1e-12)
     dSPD_max = max(np.max(dSPD), 1e-12)
     dProd = np.sqrt((dGr / dGr_max) ** 2 + (dSPD / dSPD_max) ** 2)
@@ -404,7 +407,7 @@ def _select_groups(ctx, spec, unique_labels):
     silent choice.
 
     Inferring the pair from ``unique_labels[:2]`` would quietly discard any
-    further groups and — because loose top-level images are labelled ``'root'``
+    further groups and — because loose top-level images are labeled ``'root'``
     when subdirectories exist — turn a single-subfolder directory into a
     two-sample test of subfolder-vs-root.  Both would answer a question nobody
     asked, with confidence, so neither is inferred.
@@ -472,13 +475,13 @@ def combine_ensembles(SST1, SST2, labels_arr, lbl):
         Row-indexed ``(N, d)`` and column-indexed ``(r, N)`` fields are told
         apart by consulting BOTH ensembles.  Testing only ``a1.shape[0] ==
         SST1.N`` is ambiguous whenever ``r`` happens to equal the first
-        ensemble's sample count — a 4-shape ensemble analysed at r=4 made ``T``
-        square, so a ``(r, N)`` array was treated as ``(N, d)`` and the
+        ensemble's sample count — a 4-shape ensemble analyzed at r=4 made
+        ``gr_coords`` square, so a ``(r, N)`` array was treated as ``(N, d)`` and the
         assignment blew up with a shape mismatch.  Rare, but it depends only on
         the numbers a user picks, so it was reachable from the UI.
 
         For a genuinely square-and-equal case both readings remain possible;
-        the row-indexed reading is kept, matching the previous behaviour.
+        the row-indexed reading is kept, matching the previous behavior.
         """
         a1, a2 = np.asarray(a1), np.asarray(a2)
         if a1.ndim == 3:                       # (n_re, d, N)
@@ -505,12 +508,12 @@ def combine_ensembles(SST1, SST2, labels_arr, lbl):
         P=_by_shape(SST1.P, SST2.P),
         evals=_by_shape(SST1.evals, SST2.evals),
         labels=np.asarray(labels_arr),
-        T=_by_shape(SST1.T, SST2.T),
-        S=_by_shape(SST1.S, SST2.S),
+        gr_coords=_by_shape(SST1.gr_coords, SST2.gr_coords),
+        spd_coords=_by_shape(SST1.spd_coords, SST2.spd_coords),
     )
-    r_eff = comb.T.shape[0]
-    dGr = np.sqrt(np.sum(comb.T ** 2, axis=0))
-    dSPD = np.sqrt(np.sum(comb.S ** 2, axis=0))
+    r_eff = comb.gr_coords.shape[0]
+    dGr = np.sqrt(np.sum(comb.gr_coords ** 2, axis=0))
+    dSPD = np.sqrt(np.sum(comb.spd_coords ** 2, axis=0))
     dProd = np.sqrt((dGr / max(np.max(dGr), 1e-12)) ** 2
                     + (dSPD / max(np.max(dSPD), 1e-12)) ** 2)
     comb.dGr, comb.dSPD, comb.dProd = dGr, dSPD, dProd
@@ -635,7 +638,7 @@ def run_mmdg2image(spec: RunSpec, ctx: RunnerContext,
         # and the combined SST must describe the same samples, or hover, pins
         # and the image panels all point at different shapes.  When the pair
         # covers every group this is a no-op, which is what keeps the
-        # parity gate bit-identical.
+        # parity test bit-identical.
         if len(lbl) < len(unique_labels):
             keep = [i for i in range(N) if labels[i] in lbl]
             bnd = [bnd[i] for i in keep]
@@ -811,7 +814,7 @@ def run_mmdg2image(spec: RunSpec, ctx: RunnerContext,
     # Mirrors the workflow's _run_scale_sweep byte-for-byte: per scale, the
     # shared sweep_ensembles helper re-segments (respecting per-label seg),
     # then the same shapemmd call runs the grid.  Runs AFTER the main results
-    # so a cancelled sweep leaves them intact.
+    # so a canceled sweep leaves them intact.
     summary = {
         "n_shapes": int(len(X1) + len(X2)),
         "n1": len(X1), "n2": len(X2), "lbl": list(lbl),

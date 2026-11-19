@@ -2,7 +2,7 @@ function e08_spd_pga()
 %E08_SPD_PGA  G2Image step 8 -- the other factor: SPD scaling.
 %
 %   SRQD split each shape into undulation (Xstnd) and scaling (P). Steps 4-7
-%   analysed the undulation on a Grassmannian. P needs its own treatment,
+%   analyzed the undulation on a Grassmannian. P needs its own treatment,
 %   because symmetric positive-definite matrices also form a curved space --
 %   averaging them entrywise can even leave the cone -- so it gets its own
 %   mean, its own log/exp pair, and its own PGA.
@@ -36,12 +36,12 @@ function e08_spd_pga()
     fprintf('\nintrinsic mean P0:\n');
     fprintf('    %10.4f %10.4f\n', P0(1,1), P0(1,2));
     fprintf('    %10.4f %10.4f\n', P0(2,1), P0(2,2));
-    fprintf('\n  S = %dx%d   %d coordinates per shape\n', size(Sc,1), size(Sc,2), ...
-            SPD_DIM);
+    fprintf('\n  spd_coords  %dx%d   %d coordinates per shape\n', size(Sc,1), ...
+            size(Sc,2), SPD_DIM);
     fprintf('  d(d+1)/2 = 3 for d = 2, so r = 3 here regardless of the\n');
     fprintf('  Grassmannian r.\n');
 
-    % ---- log/exp round trip, the SPD analogue of e05 ------------------------
+    % ---- log/exp round trip, the SPD analog of e05 ------------------------
     i = round(N/2);
     V = SPD_log(P0, P(:,:,i));
     back = SPD_exp(1, P0, V);          % SPD_exp takes (t, P, S), like Gr_exp
@@ -50,11 +50,11 @@ function e08_spd_pga()
 
     % ---- normal coordinates: the radius is the distance --------------------
     radius = sqrt(sum(Sc.^2, 1))';
-    fprintf('\nnormal coordinates: |S| against dist_SPD(P0, P), max gap %.3e\n', ...
+    fprintf('\nnormal coordinates: |spd_coords| against dist_SPD(P0, P), max gap %.3e\n', ...
             max(abs(radius - dist_SPD(P0, P))));
     fprintf(['  The length of a shape''s SPD coordinates IS its geodesic distance\n' ...
              '  from the mean. That is what makes them normal coordinates, and it\n' ...
-             '  is why dSPD = |S| is a distance and not just a norm.\n']);
+             '  is why dSPD = |spd_coords| is a distance and not just a norm.\n']);
 
     % ---- why the intrinsic mean, not the entrywise one ---------------------
     naive = mean(P, 3);
@@ -94,6 +94,6 @@ function e08_spd_pga()
     print(f, fullfile(S.out_dir, 'matlab_g2image_08_spd.png'), '-dpng');
     close(f);
 
-    fprintf('\n--> SPD is the size-and-elongation factor, analysed in its own\n');
+    fprintf('\n--> SPD is the size-and-elongation factor, analyzed in its own\n');
     fprintf('    geometry.\n\n');
 end

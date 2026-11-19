@@ -16,10 +16,10 @@ of problem is enough to start.
 
 You can expect an acknowledgement within five working days and an assessment
 within fifteen. If a fix is warranted we will agree a disclosure timeline with
-you; if we conclude the behaviour is intended we will explain why, and that
+you; if we conclude the behavior is intended we will explain why, and that
 explanation is itself something you are welcome to argue with.
 
-There is no bounty programme. Credit is offered in the release notes unless you
+There is no bounty program. Credit is offered in the release notes unless you
 prefer otherwise.
 
 ### Supported versions
@@ -44,7 +44,7 @@ The realistic exposures, in order of how much they should worry you:
 3. **The dependency supply chain.** Larger than either of the above by volume,
    and the one that changes without you doing anything.
 
-### Deserialisation: nothing `evie` reads is ever unpickled
+### Deserialization: nothing `evie` reads is ever unpickled
 
 NumPy can only read an object array with `allow_pickle=True`, and unpickling
 **executes arbitrary code contained in the file**. Sharing files is ordinary
@@ -90,8 +90,8 @@ README), so a legitimately larger dataset is one setting away.
 Run inputs — image directories, saved ensemble sets — are validated against
 the resolved data root, and paths escaping it are rejected.
 
-**A file that names a path gets no more trust than the path would.** Five
-kinds of file do:
+**A file that names a path gets no more trust than the path would.** Six
+kinds of file do, or could:
 
 - **A saved ensemble set** lists the directories its images come from. A
   manifest is a file: it can be edited, or handed to you, and it can name any
@@ -112,6 +112,11 @@ kinds of file do:
   which the dashboard lists as datasets) are looked at only inside the data
   root, or anywhere under `--allow-external`. The configuration may be one
   you were given, or the `.evierc` in the folder you started from.
+- **A GIS file.** GDAL, which reads `.shp`, `.geojson` and `.gpkg` files for
+  `evie`, also reads formats made of references to other files or to web
+  addresses, and it picks the format from a file's content, not its name. So
+  `evie` first checks that each file is what its extension says, and refuses
+  one that is really another format before GDAL opens it.
 
 On Windows a network path (`\\server\share`) is refused from its text, before
 anything asks whether it exists. Asking is enough to make Windows connect to
@@ -136,11 +141,25 @@ directories you name, a session the dashboard loads, **and the sources of any
 saved set you open**. Use them with folders and sets you trust. They never
 widen where the dashboard writes, and the kind of file is never lifted.
 
-None of this is a sandbox: `evie` runs with your privileges and can read what
-you can read. A directory you pass to a library function yourself is read as
-given. A saved set's sources are the exception, because they come from a file:
-the library refuses those outside the data root unless the call opts in, with
+None of this is a sandbox. `evie` runs with your privileges and can read what
+you can read, and the libraries that decode your files run inside it. **Analyze
+only data you trust**: you choose what `evie` reads, and a file whose origin
+you cannot vouch for should not be opened at all. What `evie` adds is narrower:
+it decodes images only as PNG, JPEG, TIFF, BMP or GIF, whatever a file's name
+says, and it checks every file's size before decoding it.
+
+A directory you pass to a library function yourself is read as given. A saved
+set's sources are the exception, because they come from a file: the library
+refuses those outside the data root unless the call opts in, with
 `with evie.validation.allowing_external_sources(): ...` around it.
+
+`evie` also reads the `.evierc` in the folder you start it from. Its settings
+change the defaults of your analyses, though never the location rules above,
+so check one you did not write before starting `evie` in that folder.
+
+On the MATLAB/Octave side, the platform's `imread` chooses the decoder from a
+file's content, and Octave's can pass some formats on to Ghostscript. Keep
+Ghostscript up to date on any machine that opens data you did not make.
 
 ### The web dashboard
 
@@ -177,7 +196,7 @@ writer and a heads-up display for a pipeline you are running yourself.
   service, so the smaller attack surface is free.
 
 **Do not expose this dashboard to a network.** It has no user model, no
-authorisation beyond the session token, and was never designed to face one. If
+authorization beyond the session token, and was never designed to face one. If
 you need remote access, tunnel over SSH rather than changing the bind address.
 
 ### Dependencies
@@ -222,10 +241,10 @@ you need remote access, tunnel over SSH rather than changing the bind address.
 | Date | Result |
 |---|---|
 | 2026-11-09 | Full review of the release tree before submission. Found and fixed: a saved ensemble set's manifest could name source directories outside the data root, and they were opened without the check this policy described. Listing datasets in the dashboard was enough, and on Windows a network path in a manifest would have made the machine contact the server it named. The terminal UI reopened the image directory named in a saved results file the same way, a replayed session's directory went unchecked, and the two-sample workflow's second directory was never checked. The dashboard's configuration export wrote a file of any type to any path it was given. A manifest that named itself, or had the wrong shape, failed the dashboard's whole dataset list. The WebSocket handshake was outside the Host-header check, and a token holding non-ASCII characters produced an error instead of a refusal. Verified clean: newest and floor dependency sets, no secrets, nothing unpickled, no shell execution on input, workflow actions pinned. Full suite green on Python 3.11. |
-| 2026-10-21 | The floors audit found eight advisories in `Pillow` 12.3.0. All are fixed only in 13.0.0, which requires Python 3.11, so **Python 3.10 support was dropped** (matrix 3.11 / 3.12). Four floors rose to their first releases with Python 3.11 wheels: `numpy` 1.23.2, `scikit-image` 0.20.0, `numba` 0.57.0, `ripser` 0.6.8. Two rose to what their neighbours allow: `networkx` 2.8, `ipykernel` 6.5.1. A floor that cannot be installed is no floor. Both floor sets re-audited clean; the full suite passes at the floors on Python 3.11. |
-| 2026-10-04 | Full review of the release tree. Found and fixed: saved results were read with `allow_pickle=True`, contradicting this policy's own deserialisation commitment, which until then held for curve ensembles only; even listing a results folder unpickled files it did not recognise. Three floors admitted six advisories (`jupyterlab` → 4.6.4, `ipython` ≥ 8.10.0, `scipy` → 1.10.0), unseen because only the newest resolution was audited. A headless configuration could choose where its log and results were written. One file name in the dashboard was shown unescaped. MATLAB dependencies were fetched unpinned, and data downloads were not verified. The battery images' microscope metadata, which identified the instrument and its operator account, was removed. Full suite green, and green at the raised floors on Python 3.10. |
+| 2026-10-21 | The floors audit found eight advisories in `Pillow` 12.3.0. All are fixed only in 13.0.0, which requires Python 3.11, so **Python 3.10 support was dropped** (matrix 3.11 / 3.12). Four floors rose to their first releases with Python 3.11 wheels: `numpy` 1.23.2, `scikit-image` 0.20.0, `numba` 0.57.0, `ripser` 0.6.8. Two rose to what their neighbors allow: `networkx` 2.8, `ipykernel` 6.5.1. A floor that cannot be installed is no floor. Both floor sets re-audited clean; the full suite passes at the floors on Python 3.11. |
+| 2026-10-04 | Full review of the release tree. Found and fixed: saved results were read with `allow_pickle=True`, contradicting this policy's own deserialization commitment, which until then held for curve ensembles only; even listing a results folder unpickled files it did not recognize. Three floors admitted six advisories (`jupyterlab` → 4.6.4, `ipython` ≥ 8.10.0, `scipy` → 1.10.0), unseen because only the newest resolution was audited. A headless configuration could choose where its log and results were written. One file name in the dashboard was shown unescaped. MATLAB dependencies were fetched unpinned, and data downloads were not verified. The battery images' microscope metadata, which identified the instrument and its operator account, was removed. Full suite green, and green at the raised floors on Python 3.10. |
 | 2026-09-14 | Two floors found admitting advisories on a fresh resolve: `geopandas` → 1.1.2 (CVE-2025-69662, SQL injection in `to_postgis()`), `httpx2` → 2.12.0 (five advisories, two HIGH). The `httpx2` floor was a **no-op** — `>=0.28` named a version that package never published, so it excluded nothing. Verified by resolving the old constraints, which landed on `geopandas 0.14.0` and `httpx2 2.0.0`. Re-audit clean; 1053 tests pass on the bumped versions. |
-| 2026-07-29 | 25 advisories found and remediated the same day: `Pillow` → 12.3.0, `jupyterlab` → 4.6.2, declared floors raised to match. All `[gui]` packages were clean. Re-audit clean; full suite and the bit-for-bit engine parity gate green after the bump. |
+| 2026-07-29 | 25 advisories found and remediated the same day: `Pillow` → 12.3.0, `jupyterlab` → 4.6.2, declared floors raised to match. All `[gui]` packages were clean. Re-audit clean; full suite and the bit-for-bit engine parity test green after the bump. |
 | 2026-07-09 | `[gui]` dependencies brought into audit scope; frontend output escaping added. |
 | 2026-06-28 | Core dependency audit; Python 3.9 support dropped (matrix 3.10 / 3.12). |
 
@@ -249,7 +268,7 @@ The last row is different in kind, and the difference matters. A pre-commit
 hook is a developer convenience: a contributor can bypass it with
 `--no-verify`, and it never runs on a fork at all. The real control for this is
 **GitHub secret scanning with push protection**, which blocks a push containing
-a recognised credential server-side, where nobody can skip it.
+a recognized credential server-side, where nobody can skip it.
 
 **Push protection is not enabled on this repository yet**, because it requires
 either a public repository or a paid plan, and this one is private pending
@@ -262,7 +281,7 @@ fires, treat it as real until you have shown otherwise.
 
 **`evie` is a harness around principled mathematical routines. It does not ship,
 embed, or endorse an autonomous agent, and there is no plan to.** An earlier
-roadmap item for a local language model driving the pipeline was cancelled
+roadmap item for a local language model driving the pipeline was canceled
 permanently: measured against the dashboard's actual purpose — writing a run
 configuration and showing a live view of a run — it added nothing the run form
 does faster, while introducing by far the largest attack surface in the project.
@@ -285,11 +304,11 @@ belong to the operator:
 
 ### Endpoint security tooling (EDR)
 
-Launching the dashboard can trigger a behavioural alert from endpoint protection
+Launching the dashboard can trigger a behavioral alert from endpoint protection
 such as SentinelOne, CrowdStrike, or Defender for Endpoint. **This is expected
 and is not an indication of a flaw.**
 
-The launch produces a process chain that behavioural heuristics score: a shell
+The launch produces a process chain that behavioral heuristics score: a shell
 starts a Python interpreter (in a virtual environment, which on Windows may be a
 launcher executable inside the user profile), which opens a listening socket,
 opens a browser, and spawns worker processes for parallel computation. Each step

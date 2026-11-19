@@ -6,19 +6,19 @@ function e07_pga_modes()
 %   say what a mode means. "Mode 1 carries 31% of the variance" is a number;
 %   "mode 1 elongates the shape along one axis" is a finding.
 %
-%   This surface has a dedicated helper, plot_PGA_modes.m, which nothing in
+%   MATLAB has a dedicated helper, plot_PGA_modes.m, which nothing in
 %   the pipeline calls -- so this example is the only place it is exercised.
 %
 %   ⚠ PARITY: Python has NO twin of plot_PGA_modes. Its example builds the
 %   mode walk by hand, unflattening each column of U_r with order='F' because
-%   U_r is column-major to match this surface. Reshape it in C order there and
+%   U_r is column-major to match MATLAB. Reshape it in C order there and
 %   you get a scrambled curve that still plots without error.
 %
 %   Twin of examples/python/g2image/07_pga_modes.py.
 
     S = shared_setup('pga');
 
-    fprintf('\n%s\ng2image/e07  Visualising the principal geodesic modes\n%s\n', ...
+    fprintf('\n%s\ng2image/e07  Visualizing the principal geodesic modes\n%s\n', ...
             repmat('=',1,72), repmat('=',1,72));
 
     % Sigma is the singular value MATRIX here (Python returns a vector).
@@ -45,10 +45,10 @@ function e07_pga_modes()
         plot_PGA_modes(S.X0, S.U_r, n_modes);
         fprintf('\nplot_PGA_modes drew %d modes.\n', n_modes);
     catch err
-        % Its chebfun branch computes curvature colouring and is MATLAB-only;
+        % Its chebfun branch computes curvature coloring and is MATLAB-only;
         % say so rather than let an Octave failure look like a broken example.
         fprintf('\nplot_PGA_modes unavailable here: %s\n', err.message);
-        fprintf('  (its curvature colouring uses chebfun, which is MATLAB-only;\n');
+        fprintf('  (its curvature coloring uses chebfun, which is MATLAB-only;\n');
         fprintf('   drawing the mode walk directly instead)\n');
         clf;
         n_re = size(S.X0, 1);

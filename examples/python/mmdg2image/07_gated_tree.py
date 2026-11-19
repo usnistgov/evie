@@ -19,7 +19,7 @@ and you get that conclusion without ever computing a copula.
   means *either* genuine coupling *or* a marginal difference too small for the
   marginal tests to see. Reporting it as "the coupling differs" overclaims.
 * **Attribution is CATEGORICAL.** Codes 0-4 are names, not magnitudes; never
-  colour them with a sequential colormap.
+  color them with a sequential colormap.
 
 Run:  python examples/python/mmdg2image/07_gated_tree.py
 """
@@ -116,7 +116,8 @@ def main() -> None:
     with sh.quiet():
         SST1, SST2, X0, U_r, P0, L_r = sst_tPCA(
             r, sh.PARAMS.n_re, X1, X2, params, "periodic")
-        real = gmmd(SST1.T, SST1.S, SST2.T, SST2.S, alpha=ALPHA, shuff=200,
+        real = gmmd(SST1.gr_coords, SST1.spd_coords,
+                    SST2.gr_coords, SST2.spd_coords, alpha=ALPHA, shuff=200,
                     seed=SEED, verbose=False)
     print(f"\n  on the real ensembles ({n1} vs {n2}):")
     print(f"    leaf {real['leaf']}   -- {real['explanation']}")
@@ -124,7 +125,7 @@ def main() -> None:
     # ---- figure -----------------------------------------------------------
     fig, ax = plt.subplots(figsize=(9, 4.2))
     labels = [k for k, _ in rows]
-    # Colour by the leaf STRING gmmd actually returns. Note `gmmd` reports
+    # Color by the leaf STRING gmmd actually returns. Note `gmmd` reports
     # `explained` while the grid-level attribution code distinguishes
     # explained_t / explained_l / explained_both -- the scalar call says which
     # marginal in its `explanation`, not in the leaf name.
@@ -141,7 +142,7 @@ def main() -> None:
     ax.set_xticks(range(len(rows)), labels, rotation=20, ha="right", fontsize=8)
     ax.set_yticks([])
     ax.set_title("Each constructed case reaches its own leaf\n"
-                 "(colours are categorical -- they encode a name, not a size)")
+                 "(colors are categorical -- they encode a name, not a size)")
     path = sh.save_figure(fig, "mmd_07_gated_tree")
 
     sh.notice("The tree says WHICH factor differs, and deduces the third "

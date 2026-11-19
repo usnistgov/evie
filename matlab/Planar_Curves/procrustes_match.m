@@ -2,7 +2,7 @@ function [XR, R] = procrustes_match(X,Y)
 %PROCRUSTES_MATCH  Orthogonal Procrustes alignment of X to Y.
 %
 %   [XR, R] = PROCRUSTES_MATCH(X, Y) finds the orthogonal matrix R that
-%   minimises the Frobenius norm ||X*R - Y||_F and returns the rotated
+%   minimizes the Frobenius norm ||X*R - Y||_F and returns the rotated
 %   matrix XR = X*R together with R itself.  No scaling or translation is
 %   applied; only rotation and reflection are permitted.
 %

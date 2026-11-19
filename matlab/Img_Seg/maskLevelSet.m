@@ -87,7 +87,7 @@ C = contourc(phi,[0.5 0.5]);
 curves = contourMatrixToCell(C);
 
 % -------------------------------------------------------------------------
-% Optional visualisation
+% Optional visualization
 % -------------------------------------------------------------------------
 if doDisplay
     imagesc(phi); axis image off; colormap(gray); hold on;

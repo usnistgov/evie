@@ -2,7 +2,7 @@ function n_fail = check_reparam_convergence()
 %CHECK_REPARAM_CONVERGENCE  Closure convention and order of accuracy gate.
 %
 %   N_FAIL = CHECK_REPARAM_CONVERGENCE() pins the two invariants of the
-%   reparameterisation front-end.  Returns the number of failures (0 = pass).
+%   reparameterization front-end.  Returns the number of failures (0 = pass).
 %   Octave-compatible; run after any change to planar_reparam.m, unique_lndmk.m
 %   or octave_compat/csape_octave.m.
 %

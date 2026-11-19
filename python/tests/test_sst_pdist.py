@@ -1,6 +1,6 @@
 """Chart-free distances: dGr_np, dist_SPD and sst_pdist.
 
-Twins of the MATLAB dGr_np, dist_SPD and sst_pdist.  Cross-surface agreement
+Twins of the MATLAB dGr_np, dist_SPD and sst_pdist.  Agreement between the languages
 is gated by matlab/Planar_Curves/check_sst_pdist_parity.m; these tests pin the
 Python side against oracles that do not depend on either implementation:
 closed-form values, invariances, and the exact geodesic distance that

@@ -6,7 +6,7 @@ function e01_two_ensembles()
 %   ENSEMBLE LABELS, and it is deliberately rigid:
 %
 %   * EXACTLY TWO groups are inferred. Three or more raises rather than
-%     silently taking the first two -- the older behaviour quietly discarded
+%     silently taking the first two -- the older behavior quietly discarded
 %     the rest and answered a question nobody asked.
 %   * Loose files at the top level become a group called 'root' when
 %     subdirectories also exist. That combination once became the second

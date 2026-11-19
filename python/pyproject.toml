@@ -97,15 +97,15 @@ dependencies = [
 # path, and a test asserts numba is declared core.
 [project.optional-dependencies]
 
-# LICENCES of the extras (checked 2026-11-04, each extra's installed tree read
-# from package metadata, wheel licence files and GUDHI's per-module pages):
+# LICENSES of the extras (checked 2026-11-04, each extra's installed tree read
+# from package metadata, wheel license files and GUDHI's per-module pages):
 # evie itself is NIST-Software.  The extras install other projects' software
-# under their own licences; evie neither contains nor ships any of it, pip
+# under their own licenses; evie neither contains nor ships any of it, pip
 # fetches it.  Copyleft appears only where noted beside [ebsd], [tda] and [gis].
 # [gui], [notebooks], [test] and the core are permissive (MIT / BSD / Apache /
 # PSF; certifi and tqdm are MPL-2.0, which applies file by file).  A bundle
 # that INCLUDES these packages (a container image, a frozen app) must follow
-# their licences.  The NIST release review has the final word.
+# their licenses.  The NIST release review has the final word.
 #
 # Local web dashboard (Phase 1): FastAPI server + WebSocket event stream.
 # Frontend is vanilla JS in evie/gui/static/ — no Node toolchain, no plotly.
@@ -149,7 +149,7 @@ gui = [
 # imports and tests clean without it.  Lazy import is load-bearing, not stylistic:
 # `from orix.quaternion import Rotation` pulls ~1150 modules in ~1.1 s.
 #
-# LICENCE: orix is GPL-3.0-or-later (owner, 2026-11-04: note it for this
+# LICENSE: orix is GPL-3.0-or-later (owner, 2026-11-04: note it for this
 # optional install).  Its tree is otherwise permissive; diffpy.utils carries the
 # DiffPy-CMI BSD-style agreement (notice + no-endorsement conditions).
 ebsd = [
@@ -178,7 +178,7 @@ ebsd = [
 #   giotto-tda       — stale (0.1.4 only, no recent activity)
 #   scikit-tda       — thin meta-package; superseded by direct deps above
 #
-# LICENCE: two GPL-3.0 pieces, both reached only through evie.tda.distances.
+# LICENSE: two GPL-3.0 pieces, both reached only through evie.tda.distances.
 #   - gudhi is MIT, but its bottleneck_distance is "MIT (GPL v3)": it needs
 #     CGAL, so for a user it is effectively GPL-3.0 (GUDHI's own wording).
 #     evie.tda.distances.bottleneck calls it.  GUDHI also ships a BSD-3
@@ -226,9 +226,9 @@ tda = [
 # check matters: shape analysis on unprojected lat/lon is measuring degrees,
 # which are not isotropic away from the equator.
 #
-# LICENCE: geopandas, shapely, pyogrio and pyproj are BSD-3 or MIT.  The
+# LICENSE: geopandas, shapely, pyogrio and pyproj are BSD-3 or MIT.  The
 # shapely and pyogrio wheels bundle the GEOS library (LGPL-2.1), and pyogrio's
-# also bundle GDAL (MIT) and, on Windows, iconv (LGPL), each with its licence
+# also bundle GDAL (MIT) and, on Windows, iconv (LGPL), each with its license
 # file in the wheel.
 gis = [
     # >=1.1.2 for CVE-2025-69662 (= GHSA-6497-prx7-gpmq = PYSEC-2026-62): SQL
@@ -307,7 +307,7 @@ test = [
     # environment without it.
     #
     # Why here and not left to [notebooks]: the tests that matter most are the
-    # size budget and the materialised-tree scan, and both are only honest if
+    # size budget and the materialized-tree scan, and both are only honest if
     # they run the transform set that actually ships.  Skipping them without
     # nbconvert would mean the budget is never checked in CI at all, since no
     # pytest job installs [notebooks].  A budget that is never measured is not a

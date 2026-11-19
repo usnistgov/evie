@@ -5,7 +5,7 @@ The MATLAB implementation (`matlab/MMD/mmdTestBoot.m`) and the Python port
 record of what the conventions *are*, so that a future change has to disagree
 with something explicit rather than with an assumption.
 
-The gated tree carries a twin on each surface as well —
+The gated tree carries a twin in each language as well —
 `matlab/MMD/{gMMD,mmdFromGram,hsicTest}.m` against
 `evie.mmd.{gmmd, mmd_from_gram, hsic_test}`, and at the grid level
 `matlab/MMD/shapegMMD.m` against `evie.mmd.shape_gmmd` — held to these same
@@ -14,7 +14,7 @@ bandwidths, the gate and marginal statistics, and the HSIC statistics; it
 deliberately does **not** compare p-values, for the reason in §7.
 
 **One precision regime.** Fed the same coordinates, the same Gram matrices, *or
-the same curves*, the two surfaces agree to machine precision. The grid fixture
+the same curves*, the two languages agree to machine precision. The grid fixture
 in `check_gmmd_parity.m` measures ~1e-14. There is no accommodating tolerance,
 by design — see [`reparameterization.md`](reparameterization.md) §3.
 
@@ -162,9 +162,9 @@ package happens to be installed. Every branch must select who does the
 arithmetic, never what arithmetic is done. Pinned by
 `tests/test_mmd_executor_parity.py`.
 
-**The two surfaces seed independently by default.** With evie's own stream,
+**The two languages seed independently by default.** With evie's own stream,
 matching `seed` across them does not produce matching permutations and is not
-meant to. Reproducibility is per-surface; cross-surface gates compare
+meant to. Reproducibility is per language; parity tests compare
 deterministic quantities only.
 
 **Replaying MATLAB's draws is opt-in.** `permutations='matlab'` (on `pmmd`,

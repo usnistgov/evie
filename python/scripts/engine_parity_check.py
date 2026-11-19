@@ -81,30 +81,31 @@ def reference_compute(bnd, labels, n_re, r, cut):
     X0 = Gr_intrinsicmean(SST.Xstnd, verbose=False)
     if cut:
         gr_pga = Gr_PGA(X0, SST, r, verbose=False, cut=True)
-        U_r, T = gr_pga.U_r, gr_pga.T
+        U_r, T = gr_pga.U_r, gr_pga.gr_coords
         SST, X0 = gr_pga.SST, gr_pga.X0
         r = U_r.shape[1]
     else:
         gr_pga = Gr_PGA(X0, SST.Xstnd, r, verbose=False)
-        U_r, T = gr_pga.U_r, gr_pga.T
+        U_r, T = gr_pga.U_r, gr_pga.gr_coords
     Sigma = gr_pga.Sigma
-    SST.T = T[:r, :]
+    SST.gr_coords = T[:r, :]
 
     P0 = SPD_intrinsicmean(SST.P, verbose=False)
     spd_pga = SPD_PGA(P0, SST.P, 3, verbose=False)
-    SST.S = spd_pga.T
+    SST.spd_coords = spd_pga.spd_coords
 
     SST = sst_approx(SST, X0, U_r, n_jobs=-1)
     rmse_result = sst_rmse(SST, X0, U_r, T)
 
     dGr = np.sqrt(np.sum(T[:r, :] ** 2, axis=0))
-    dSPD = np.sqrt(np.sum(SST.S ** 2, axis=0))
+    dSPD = np.sqrt(np.sum(SST.spd_coords ** 2, axis=0))
     dGr_max = max(np.max(dGr), 1e-12)
     dSPD_max = max(np.max(dSPD), 1e-12)
     dProd = np.sqrt((dGr / dGr_max) ** 2 + (dSPD / dSPD_max) ** 2)
 
     return dict(dProd=dProd, dGr=dGr, dSPD=dSPD, U_r=U_r, X0=X0,
-                Sigma=Sigma, S=SST.S, err=rmse_result.err, r=r, N=len(dProd))
+                Sigma=Sigma, spd_coords=SST.spd_coords, err=rmse_result.err,
+                r=r, N=len(dProd))
 
 
 def engine_compute(img_dir, seg_kw, n_re, r, cut):
@@ -119,8 +120,8 @@ def engine_compute(img_dir, seg_kw, n_re, r, cut):
     sst = st.get("SST")
     return dict(dProd=sst.dProd, dGr=sst.dGr, dSPD=sst.dSPD,
                 U_r=st.get("U_r"), X0=st.get("X0"), Sigma=st.get("Sigma"),
-                S=sst.S, err=st.get("rmse_result").err, r=st.get("r"),
-                N=sst.N)
+                spd_coords=sst.spd_coords, err=st.get("rmse_result").err,
+                r=st.get("r"), N=sst.N)
 
 
 def _synthetic_dataset(root: Path):
@@ -214,7 +215,7 @@ def main():
         print("!! sample counts differ — segmentation mismatch; aborting compare")
         return 2
 
-    keys = ["dProd", "dGr", "dSPD", "U_r", "X0", "Sigma", "S", "err"]
+    keys = ["dProd", "dGr", "dSPD", "U_r", "X0", "Sigma", "spd_coords", "err"]
     all_ok = True
     print(f"\n{'quantity':>8}  {'max|diff|':>12}  {'bit-identical':>13}")
     print("-" * 40)

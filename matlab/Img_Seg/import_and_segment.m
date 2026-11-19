@@ -36,12 +36,12 @@ function [bnd, labels, img_info, masks, closed] = import_and_segment(img_dir, im
 %                    .scale   - Gaussian smoothing scale (0 = none).
 %                    .min_arc - Minimum arc-length for boundary filtering.
 %                    .tol_int - Self-intersection tolerance.
-%                  Optional fields forwarded verbatim (sub_reg, pixel_n, …).
+%                  Optional fields forwarded verbatim (sub_reg, …).
 %                  Additional optional fields consumed here:
 %                    .vol_skip  - Slice step for 3-D volumes (default 1).
 %                    .vol_range - Two-element [lo hi] slice range (default
 %                                 all slices).
-%                    .rgb2gray  - If true, convert colour images to
+%                    .rgb2gray  - If true, convert color images to
 %                                 grayscale before segmentation (default
 %                                 true).
 %                    .complement - If true, call imcomplement on each
@@ -320,7 +320,7 @@ function img = preprocess(img, do_gray, do_compl)
         end
         img = rgb2gray(img);
     elseif do_gray && islogical(img)
-        % 2-D bilevel: no colour conversion needed, but downstream wants a
+        % 2-D bilevel: no color conversion needed, but downstream wants a
         % numeric intensity image, not a mask.
         img = uint8(img) * 255;
     end

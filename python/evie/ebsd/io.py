@@ -38,7 +38,7 @@ class EBSDImportError(RuntimeError):
 
 
 class HexGridWarning(UserWarning):
-    """Raised when a hexagonal grid is rasterised onto a square lattice."""
+    """Raised when a hexagonal grid is rasterized onto a square lattice."""
 
 
 def _require_orix():

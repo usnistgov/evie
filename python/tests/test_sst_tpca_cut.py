@@ -2,7 +2,7 @@
 
 ``Gr_PGA`` learned to prune in array mode, but ``sst_tPCA`` had no ``cut``
 parameter, so the MMD pipeline could not *ask* for removal even though the
-machinery honoured it.  Threading it through is not a one-liner: ``sst_tPCA``
+machinery honored it.  Threading it through is not a one-liner: ``sst_tPCA``
 runs PGA on the two ensembles **concatenated**, so a prune renews every
 sample-indexed array at once. If the SPD factor ran on samples the Grassmannian
 had discarded the two manifolds would sit on different populations, and the
@@ -92,10 +92,10 @@ def _fake_gr_pga_dropping(index):
         res = real(X0, X_or_SST, r, sample_idx, verbose=verbose, cut=False)
         if not cut:
             return res
-        n = res.T.shape[1]
+        n = res.gr_coords.shape[1]
         kept = np.ones(n, dtype=bool)
         kept[index] = False
-        return PGAResult(U_r=res.U_r, Sigma=res.Sigma, T=res.T[:, kept],
+        return PGAResult(U_r=res.U_r, Sigma=res.Sigma, gr_coords=res.gr_coords[:, kept],
                          SST=None, X0=X0, kept=kept)
 
     return fake
@@ -111,7 +111,7 @@ class TestSstTpcaCut:
         assert a1.Xstnd.shape[2] == len(X1)
         assert a2.Xstnd.shape[2] == len(X2)
         assert np.array_equal(a1.Xstnd, b1.Xstnd)
-        assert np.array_equal(a2.T, b2.T)
+        assert np.array_equal(a2.gr_coords, b2.gr_coords)
 
     # ---------------- propagation ----------------
 
@@ -142,8 +142,8 @@ class TestSstTpcaCut:
             assert sst.P.shape[2] == n
             assert sst.evals.shape[0] == n
             assert sst.b.shape[0] == n
-            assert sst.T.shape[1] == n
-            assert sst.S.shape[1] == n          # SPD ran on the survivors
+            assert sst.gr_coords.shape[1] == n
+            assert sst.spd_coords.shape[1] == n          # SPD ran on the survivors
             assert sst.dGr.shape[0] == n
             assert sst.dSPD.shape[0] == n
             assert sst.dProd.shape[0] == n
@@ -153,8 +153,8 @@ class TestSstTpcaCut:
         X1, X2 = _dispersed()
         monkeypatch.setattr(shapemmd_mod, "Gr_PGA", _fake_gr_pga_dropping(2))
         s1, s2, *_ = sst_tPCA(R, N_RE, X1, X2, params, cut=True)
-        total = s1.T.shape[1] + s2.T.shape[1]
-        assert s1.S.shape[1] + s2.S.shape[1] == total
+        total = s1.gr_coords.shape[1] + s2.gr_coords.shape[1]
+        assert s1.spd_coords.shape[1] + s2.spd_coords.shape[1] == total
         assert total == len(X1) + len(X2) - 1
 
     def test_raises_when_a_side_is_gutted(self, params, monkeypatch):
@@ -168,9 +168,9 @@ class TestSstTpcaCut:
             res = real(X0, X_or_SST, r, sample_idx, verbose=verbose, cut=False)
             if not cut:
                 return res
-            kept = np.ones(res.T.shape[1], dtype=bool)
+            kept = np.ones(res.gr_coords.shape[1], dtype=bool)
             kept[:n1 - 1] = False           # leave ensemble 1 with a single shape
-            return PGAResult(U_r=res.U_r, Sigma=res.Sigma, T=res.T[:, kept],
+            return PGAResult(U_r=res.U_r, Sigma=res.Sigma, gr_coords=res.gr_coords[:, kept],
                              SST=None, X0=X0, kept=kept)
 
         monkeypatch.setattr(shapemmd_mod, "Gr_PGA", fake)
@@ -184,18 +184,40 @@ class TestSstTpcaCut:
         X1, X2 = _dispersed()
         off1, off2, *_ = sst_tPCA(R, N_RE, X1, X2, params, cut=False)
         norms = np.concatenate([
-            np.sqrt(np.sum(off1.T ** 2, axis=0)),
-            np.sqrt(np.sum(off2.T ** 2, axis=0)),
+            np.sqrt(np.sum(off1.gr_coords ** 2, axis=0)),
+            np.sqrt(np.sum(off2.gr_coords ** 2, axis=0)),
         ])
         assert np.any(norms >= np.pi / 4), "fixture no longer crosses pi/4"
 
         on1, on2, *_ = sst_tPCA(R, N_RE, X1, X2, params, cut=True)
         assert on1.Xstnd.shape[2] + on2.Xstnd.shape[2] < len(X1) + len(X2)
         survivors = np.concatenate([
-            np.sqrt(np.sum(on1.T ** 2, axis=0)),
-            np.sqrt(np.sum(on2.T ** 2, axis=0)),
+            np.sqrt(np.sum(on1.gr_coords ** 2, axis=0)),
+            np.sqrt(np.sum(on2.gr_coords ** 2, axis=0)),
         ])
         assert np.all(survivors < np.pi / 4)
+
+    def test_same_survivors_as_the_matlab_check(self, params):
+        """matlab/Planar_Curves/check_tpca_cut.m builds these exact curves
+        (fixed phases, so MATLAB can reproduce them) and asserts the same
+        survivors: exactly the two 24-lobe shapes go, one from each side.
+
+        At n_re = 48 the 24-lobe shape at phase 0.5 sits 0.88 from the pooled
+        mean, past pi/4; the two-lobe shapes sit at 0.13.  The phase matters:
+        48 landmarks sample 24 lobes at two points each and can miss them (at
+        phase 1.5 the same shape measures 0.14)."""
+        def harmonic(k, amp, phase, m=160):
+            t = np.arange(m) / m * 2.0 * np.pi
+            rad = 1.0 + amp * np.cos(k * t + phase)
+            return _closed(np.column_stack([rad * np.cos(t), rad * np.sin(t)]))
+
+        X1 = [harmonic(2, 0.08, 0.9 * i) for i in range(1, 8)] + [harmonic(24, 0.95, 0.5)]
+        X2 = ([harmonic(2, 0.08, 0.9 * i + 0.4) for i in range(1, 8)]
+              + [harmonic(24, 0.95, 0.5)])
+        s1, s2, *_ = sst_tPCA(R, N_RE, X1, X2, params, cut=True)
+        expected = np.r_[np.ones(7, dtype=bool), False]
+        assert np.array_equal(s1.kept, expected)
+        assert np.array_equal(s2.kept, expected)
 
     # ---------------- entry points ----------------
 

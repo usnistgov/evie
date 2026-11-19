@@ -94,7 +94,7 @@ def store_clusters(request: Request, k: int = 4, basis: str = "joint",
     _auth(request)
     try:
         lab = _store(request).clusters(k=k, basis=basis, r=r, method=method)
-    except ValueError as exc:            # unknown method name
+    except ValueError as exc:            # unknown method or basis name
         raise HTTPException(status_code=422, detail=str(exc))
     except RuntimeError as exc:
         raise HTTPException(status_code=409, detail=str(exc))

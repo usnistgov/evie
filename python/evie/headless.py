@@ -139,7 +139,7 @@ def resolve_run(cfg, img_dir: Optional[str] = None
             else:
                 problems.append(f"[mmd] {k}: missing")
         # cut is optional here: configs exported before two-sample runs
-        # honoured it do not state it, and false is what those runs did.
+        # honored it do not state it, and false is what those runs did.
         body["cut"] = bool(mmd.get("cut", profile.get("cut", False)))
         for k in ("group_a", "group_b", "scales", "seg_kw_per_label"):
             if k in run:

@@ -106,7 +106,7 @@ class TestCutLocus:
         """Guard the guard: if the geometry drifts, every test below is vacuous."""
         X = _ensemble()
         res = Gr_PGA(Gr_intrinsicmean(X, verbose=False), X, r=6, verbose=False)
-        beyond = _norms(res.T) >= CUT_RADIUS
+        beyond = _norms(res.gr_coords) >= CUT_RADIUS
         assert int(beyond.sum()) == 1, f"expected 1 outlier, got {int(beyond.sum())}"
         assert beyond[-1], "the outlier should be the last sample"
 
@@ -114,7 +114,7 @@ class TestCutLocus:
         X = _ensemble()
         res = Gr_PGA(Gr_intrinsicmean(X, verbose=False), X, r=6,
                      verbose=False, cut=False)
-        assert res.T.shape[1] == N_DEFAULT
+        assert res.gr_coords.shape[1] == N_DEFAULT
         assert res.kept is None, "kept is only populated when cut runs"
 
     def test_cut_prunes_in_array_mode(self):
@@ -127,8 +127,8 @@ class TestCutLocus:
         X = _ensemble()
         res = Gr_PGA(Gr_intrinsicmean(X, verbose=False), X, r=6,
                      verbose=False, cut=True)
-        assert res.T.shape[1] == N_DEFAULT - 1
-        assert np.all(_norms(res.T) < CUT_RADIUS)
+        assert res.gr_coords.shape[1] == N_DEFAULT - 1
+        assert np.all(_norms(res.gr_coords) < CUT_RADIUS)
 
     def test_cut_true_differs_from_cut_false_in_array_mode(self):
         """Stated as a no-op check, because a no-op is the failure mode."""
@@ -136,7 +136,7 @@ class TestCutLocus:
         X0 = Gr_intrinsicmean(X, verbose=False)
         off = Gr_PGA(X0, X, r=6, verbose=False, cut=False)
         on = Gr_PGA(X0, X, r=6, verbose=False, cut=True)
-        assert on.T.shape[1] != off.T.shape[1], "cut=True silently did nothing"
+        assert on.gr_coords.shape[1] != off.gr_coords.shape[1], "cut=True silently did nothing"
 
     def test_kept_mask_names_the_removed_sample(self):
         """Without this mask an array-mode caller cannot map T's columns back."""
@@ -147,7 +147,7 @@ class TestCutLocus:
         assert res.kept.dtype == bool
         assert int(res.kept.sum()) == N_DEFAULT - 1
         assert np.flatnonzero(~res.kept).tolist() == [N_DEFAULT - 1]
-        assert res.T.shape[1] == int(res.kept.sum())
+        assert res.gr_coords.shape[1] == int(res.kept.sum())
 
     def test_array_and_sst_modes_agree_exactly(self):
         """Array mode must be a faithful generalization, not a second algorithm."""
@@ -157,7 +157,7 @@ class TestCutLocus:
         sst = Gr_PGA(X0, _as_sst(X), r=6, verbose=False, cut=True)
 
         assert np.array_equal(arr.kept, sst.kept)
-        assert np.allclose(arr.T, sst.T)
+        assert np.allclose(arr.gr_coords, sst.gr_coords)
         assert np.allclose(arr.U_r, sst.U_r)
         assert np.allclose(arr.Sigma, sst.Sigma)
         # SST bookkeeping stays SST-only
@@ -221,13 +221,13 @@ class TestProjectedNorm:
         X0 = Gr_intrinsicmean(X, verbose=False)
 
         low = Gr_PGA(X0, X, r=2, verbose=False)
-        assert np.all(_norms(low.T) <= low.dist + 1e-12)
-        assert np.max(low.dist - _norms(low.T)) > 0.1, \
+        assert np.all(_norms(low.gr_coords) <= low.dist + 1e-12)
+        assert np.max(low.dist - _norms(low.gr_coords)) > 0.1, \
             "fixture is not exercising the gap; rank-r basis is too rich"
 
         n, p, _ = X.shape
         full = Gr_PGA(X0, X, r=p * n, verbose=False)
-        np.testing.assert_allclose(_norms(full.T), full.dist, atol=1e-10)
+        np.testing.assert_allclose(_norms(full.gr_coords), full.dist, atol=1e-10)
 
     def test_projected_norm_would_have_under_pruned(self):
         """Guard the guard: pin the failure the fix removes.
@@ -239,7 +239,7 @@ class TestProjectedNorm:
         X0 = Gr_intrinsicmean(X, verbose=False)
         res = Gr_PGA(X0, X, r=2, verbose=False)
 
-        flagged_by_projection = int(np.sum(_norms(res.T) >= CUT_RADIUS))
+        flagged_by_projection = int(np.sum(_norms(res.gr_coords) >= CUT_RADIUS))
         genuinely_beyond = int(np.sum(res.dist >= CUT_RADIUS))
 
         assert genuinely_beyond >= 5, "fixture should have several true outliers"
@@ -255,9 +255,9 @@ class TestProjectedNorm:
         res = Gr_PGA(X0, X, r=2, verbose=False, cut=True)
 
         assert np.all(res.dist < CUT_RADIUS)
-        assert res.dist.shape[0] == res.T.shape[1], \
+        assert res.dist.shape[0] == res.gr_coords.shape[1], \
             "dist must stay aligned with T's columns after pruning"
-        assert int(res.kept.sum()) == res.T.shape[1]
+        assert int(res.kept.sum()) == res.gr_coords.shape[1]
 
     def test_pruning_is_rank_independent(self):
         """The property the whole change buys.
@@ -282,6 +282,6 @@ class TestProjectedNorm:
         X0 = Gr_intrinsicmean(X, verbose=False)
         res = Gr_PGA(X0, X, r=2, verbose=False, cut=False)
 
-        assert res.T.shape[1] == X.shape[2], "cut=False must not prune"
+        assert res.gr_coords.shape[1] == X.shape[2], "cut=False must not prune"
         assert res.kept is None
         assert int(np.sum(res.dist >= CUT_RADIUS)) > 0

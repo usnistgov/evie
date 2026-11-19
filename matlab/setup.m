@@ -2,7 +2,7 @@ function [DATA_PATH, is_octave] = setup()
 %SETUP  Configure project paths, clone external dependencies, init Octave compat.
 %
 %   [DATA_PATH, IS_OCTAVE] = SETUP() performs one-time environment
-%   initialisation:
+%   initialization:
 %     1. Detects MATLAB vs Octave and loads the octave_compat wrapper
 %        layer when running under Octave.
 %     2. Clones chebfun and crameri into <repo>/external/ when they are

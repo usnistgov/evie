@@ -12,6 +12,6 @@ A two-sample comparison runs one test at each point of a grid of [[r]] (modes ke
 It answers a question a single test cannot: **does the conclusion depend on the settings?**
 
 - A landscape that rejects everywhere, or accepts everywhere, is robust.
-- One that flips between neighbouring cells shows the outcome hinges on `r` or `n_re`. That is worth saying out loud rather than picking the cell you like.
+- One that flips between neighboring cells shows the outcome hinges on `r` or `n_re`. That is worth saying out loud rather than picking the cell you like.
 
 A known blind spot: at very low `r` the retained modes may miss the difference entirely. Accepting at r = 2 and rejecting at r ≥ 4 is a real pattern, not noise.

@@ -9,7 +9,7 @@ function [P, n_out, n_removed] = unique_lndmk(P0, method, tol)
 %   [P, N, N_REMOVED] = UNIQUE_LNDMK(P0, METHOD) selects the
 %   deduplication strategy:
 %     'arc' (default) — O(M) consecutive arc-length filtering; removes
-%       any point whose normalised inter-point distance to its predecessor
+%       any point whose normalized inter-point distance to its predecessor
 %       is at or below a relative tolerance TOL (default 1e-7).
 %     'pairwise' — all-pairs duplicate removal under an absolute Euclidean
 %       distance tolerance TOL (default 1e-10).  First occurrence kept.
@@ -36,7 +36,7 @@ function [P, n_out, n_removed] = unique_lndmk(P0, method, tol)
 %       in v1.1.1: pairwise's previous squareform-based implementation cost
 %       O(M^2) memory and OOMed on smaller machines for large landmark
 %       sets.  The current 'pairwise' implementation streams without
-%       materialising the full distance matrix, but 'arc' remains a better
+%       materializing the full distance matrix, but 'arc' remains a better
 %       fit for curves regardless.
 %     - 'arc' only removes consecutive near-duplicates.  Non-consecutive
 %       coincident points (e.g. the closing point of a closed curve) are

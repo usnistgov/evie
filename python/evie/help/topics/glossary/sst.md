@@ -17,4 +17,4 @@ Because the parts live on separate manifolds, each can be averaged, compared and
 
 A curve is recovered as `Xre ≈ Xstnd · P · Rᵀ + b`: standardized shape, times scaling, rotated, plus translation.
 
-The fields a run produces (`Xre`, `Xstnd`, `P`, `b`, `T`, `S`, `dGr`, `dSPD`, `dProd`, `evals`) are listed under [[srqd]].
+The fields a run produces (`Xre`, `Xstnd`, `P`, `b`, `gr_coords`, `spd_coords`, `dGr`, `dSPD`, `dProd`, `evals`) are listed under [[srqd]].
