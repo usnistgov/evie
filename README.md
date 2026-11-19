@@ -382,6 +382,24 @@ their own terms; each dataset directory holds a README recording its source,
 license and required attribution. [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)
 collects them, with the terms of what the software installs or fetches.
 
+## Disclaimers
+
+### AI-Generated Content Disclaimer
+
+Portions of this software, including code, documentation, and test
+suites, were developed with the assistance of AI coding tools
+(Claude/Claude Code by Anthropic). All AI-generated content has been
+reviewed, but may contain errors or inconsistencies. Users should
+verify correctness for their specific applications.
+
+### Commercial equipment and software
+
+Certain commercial equipment and software referred to in this
+repository are identified for informational purposes only, and do
+not imply recommendation of or endorsement by the National Institute
+of Standards and Technology, nor does it imply that the products so
+identified are necessarily the best available for the purpose.
+
 ## Version history
 
 | Version | |
