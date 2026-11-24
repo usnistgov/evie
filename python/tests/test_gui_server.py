@@ -1059,17 +1059,18 @@ class TestStaleServer:
     def test_build_reports_a_server_older_than_its_files(self, client):
         from evie.gui.server import code_digest
         assert client.get("/api/build").status_code == 401
+        from evie import __version__
         # not launched through main(): nothing recorded, nothing claimed
         assert client.get("/api/build", headers=_hdr()).json() == {
-            "checked": False, "stale": False}
+            "checked": False, "stale": False, "version": __version__}
         current = TestClient(create_app(token=TOKEN, started_digest=code_digest()),
                              base_url="http://localhost")
         assert current.get("/api/build", headers=_hdr()).json() == {
-            "checked": True, "stale": False}
+            "checked": True, "stale": False, "version": __version__}
         old = TestClient(create_app(token=TOKEN, started_digest="before-the-pull"),
                          base_url="http://localhost")
         assert old.get("/api/build", headers=_hdr()).json() == {
-            "checked": True, "stale": True}
+            "checked": True, "stale": True, "version": __version__}
 
     def test_digest_follows_content_not_timestamps(self, tmp_path):
         import os
@@ -1090,6 +1091,17 @@ class TestStaleServer:
         from evie.gui import STATIC_DIR
         js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
         assert "/api/build" in js and "r.status===404" in js
+
+    def test_the_header_names_the_running_version(self):
+        """The header's version comes from the server.  It was a literal in
+        index.html, and the public export rewrites ``evie.__version__`` only,
+        so the release's dashboard named the internal version."""
+        import re
+        from evie.gui import STATIC_DIR
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        assert not re.search(r'class="hdr-ver"[^>]*>\s*v?\d', html)
+        js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        assert "ver.textContent='v'+b.version" in js
 
 
 class TestRunLifecycle:
@@ -1172,21 +1184,20 @@ class TestRunLifecycle:
         assert "No image files" in events[-1]["error"]
 
     def test_reconnect_replays_backlog(self, client, img_dir):
-        run_id, _ = self._run_and_drain(client, {
+        run_id, events = self._run_and_drain(client, {
             "workflow": "g2image", "img_dir": img_dir,
             "seg_kw": {"seg_type": "mask", "scale": 0, "min_arc": 10},
             "r": 5, "n_re": 80, "execution": "thread"})
-        # a fresh WS connection replays the whole finished run
+        # A fresh WS connection replays the whole finished run, exactly as it
+        # was first sent.  The page relies on that: after a reconnect it skips,
+        # BY COUNT, the events of this run it has already applied, so the
+        # replay must start at this run's RunStarted and repeat the stream in
+        # order (app.js, connect()).
         with client.websocket_connect(f"{WS}?t={TOKEN}") as ws:
-            first = ws.receive_json()
-            assert first["type"] == "RunStarted"
-            seen = [first["type"]]
-            for _ in range(200):
-                ev = ws.receive_json()
-                seen.append(ev["type"])
-                if ev["type"] == "RunCompleted":
-                    break
-            assert "RunCompleted" in seen
+            replay = [ws.receive_json() for _ in events]
+        assert replay[0]["type"] == "RunStarted"
+        assert replay[0]["run_id"] == run_id
+        assert replay == events
 
     def test_ws_rejects_bad_token(self, client):
         with pytest.raises(Exception):
@@ -1316,6 +1327,12 @@ class TestSaveAndClear:
         h = client.get("/api/health", headers=_hdr()).json()
         assert h["events"] == 0 and h["terminal"] is None
         assert client.get("/api/store/summary", headers=_hdr()).status_code == 409
+        # ...and nothing a page could draw from: a dataset switch clears the
+        # server too, so an old overlay cannot be fetched onto the next
+        # dataset's image.
+        for route in ("/api/store/images", "/api/store/boundaries/0",
+                      "/api/store/image/0"):
+            assert client.get(route, headers=_hdr()).status_code == 409, route
 
 
 class TestSavedFileConfinement:

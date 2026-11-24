@@ -472,13 +472,20 @@ def build(request: Request) -> Dict[str, Any]:
     is then the new one while this process runs the old code.  The page warns
     and asks for a restart.  A server too old to have this route answers 404,
     which the page reads the same way.
+
+    ``version`` is the evie this process runs, which the page shows in its
+    header.  It replaced a literal in ``index.html`` that drifted: the public
+    export rewrites ``evie.__version__`` but not the page, so the release's
+    header named the internal version.
     """
     _auth(request)
+    from evie import __version__
     started = request.app.state.started_digest
     if started is None:
-        return {"checked": False, "stale": False}
+        return {"checked": False, "stale": False, "version": __version__}
     from .server import code_digest
-    return {"checked": True, "stale": code_digest() != started}
+    return {"checked": True, "stale": code_digest() != started,
+            "version": __version__}
 
 
 @router.post("/run")

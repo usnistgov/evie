@@ -47,12 +47,12 @@ Two things to know while reading:
 
 ## 2. Run it
 
-evie needs **Python 3.11 or newer**. Install into a **fresh** virtual
+evie needs **Python 3.11.5 or newer**. Install into a **fresh** virtual
 environment. A venv you have used before can hold packages this project never
 asked for, which hides a missing dependency.
 
 ```bash
-python3 --version                  # must print 3.11 or newer
+python3 --version                  # must print 3.11.5 or newer
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 python -m pip install --upgrade pip
@@ -60,7 +60,7 @@ pip install -e "python/[gui,test]"
 ```
 
 If `python3` is older, use a newer interpreter (for example
-`python3.11 -m venv .venv`). Upgrading pip first matters on older systems: pip
+`python3.12 -m venv .venv`). Upgrading pip first matters on older systems: pip
 before 25.1 checks the Python version only after downloading every other
 dependency.
 

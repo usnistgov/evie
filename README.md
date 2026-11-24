@@ -37,7 +37,8 @@ This collection is a supplement to, and is documented in:
 
 ## Install
 
-Requires Python 3.11 or newer. `evie` is **not on PyPI**; install from a clone.
+Requires Python 3.11 or newer; the `test` and `notebooks` extras need 3.11.5 or
+newer. `evie` is **not on PyPI**; install from a clone.
 
 ```bash
 git clone https://github.com/usnistgov/evie.git

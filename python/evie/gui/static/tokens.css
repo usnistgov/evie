@@ -96,6 +96,11 @@ input[type=range]{accent-color:var(--accent);cursor:ew-resize;width:96px;}
   padding:0.1rem 0.45rem;background:var(--bg-sec);
 }
 .chip.live{color:var(--accent-hover);border-color:var(--accent);}
+/* the connection chip: shown only when the page is NOT connected (gui-rework P2) */
+.chip.conn{cursor:pointer;line-height:inherit;}
+.chip.conn.warn{color:var(--warn);border-color:var(--warn);}
+.chip.conn.err{color:var(--err);border-color:var(--err);}
+.chip.conn:hover{background:var(--bg-elev);}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:0.35rem;vertical-align:0.02em;}
 .dot.pulse{animation:pulse 1.6s ease-in-out infinite;}
 @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}

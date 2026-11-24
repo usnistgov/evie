@@ -53,3 +53,13 @@ def test_the_floor_itself_is_accepted():
     r = _run_setup_as(_floor())
     assert r.returncode == 0, r.stderr
     assert "SETUP RAN" in r.stdout
+
+
+def test_soupsieve_floor_is_set_for_notebook_and_test_extras():
+    pyproject = tomllib.loads((PY / "pyproject.toml").read_text(encoding="utf-8"))
+    extras = pyproject["project"]["optional-dependencies"]
+    for name in ("notebooks", "test"):
+        assert "soupsieve>=4.0.0" in extras[name], (
+            f"[{name}] must close soupsieve CVE-2026-126190, "
+            "CVE-2026-126191 and CVE-2026-126193"
+        )
