@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Tuple
 
 from evie.validation import (
+    MAX_SWEEP_VALUES, N_RE_MAX, R_MAX, SHUFF_MAX,
     allowing_external_sources,
     validate_input_dir, validate_seg_params, validate_pipeline_params,
 )
@@ -120,17 +121,33 @@ class RunSpec:
         if workflow == "mmdg2image":
             if not r_vals or not nre_vals:
                 raise ValueError("mmdg2image requires r_vals and nre_vals")
+            # Lengths first, before anything is converted: a request can send
+            # a list, not only the text form the parser already caps.
+            for key, vals in (("r_vals", r_vals), ("nre_vals", nre_vals)):
+                if len(vals) > MAX_SWEEP_VALUES:
+                    raise ValueError(f"{key} may hold at most {MAX_SWEEP_VALUES} "
+                                     f"values; this one has {len(vals)}")
             r_vals = tuple(int(v) for v in r_vals)
             nre_vals = tuple(int(v) for v in nre_vals)
             if any(v < 1 for v in r_vals + nre_vals):
                 raise ValueError("r_vals/nre_vals entries must be >= 1")
+            # The upper limits of a one-ensemble run's r and n_re: without
+            # them a request or a config could ask for a run that exhausts
+            # the machine.
+            if any(v > R_MAX for v in r_vals):
+                raise ValueError(f"r_vals entries must be <= {R_MAX}")
+            if any(v > N_RE_MAX for v in nre_vals):
+                raise ValueError(f"nre_vals entries must be <= {N_RE_MAX}")
             if test not in ("gr", "spd", "both"):
                 raise ValueError(f"invalid test {test!r}")
             if not (0 < float(alpha) < 1):
                 raise ValueError("alpha must be in (0, 1)")
-            if int(shuff) < 1:
-                raise ValueError("shuff must be >= 1")
+            if not 1 <= int(shuff) <= SHUFF_MAX:
+                raise ValueError(f"shuff must be in [1, {SHUFF_MAX}]")
             if scales:
+                if len(scales) > MAX_SWEEP_VALUES:
+                    raise ValueError(f"scales may hold at most {MAX_SWEEP_VALUES} "
+                                     f"values; this one has {len(scales)}")
                 scales = tuple(float(s) for s in scales)
                 if len(scales) < 2:
                     raise ValueError("scales needs >= 2 values for a sweep")

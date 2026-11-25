@@ -569,6 +569,19 @@ class TestResolveMethodForImage:
         _, actual = resolve_method_for_image(img, params)
         assert actual == 'mask'
 
+    def test_counts_levels_inside_the_crop(self):
+        """The fallback looks at the cropped region, which grey_seg thresholds."""
+        from evie.img_seg.segmentation import resolve_method_for_image
+        img = np.zeros((60, 60), dtype=np.uint8)
+        img[10:50, 10:50] = 85
+        img[20:40, 20:40] = 170
+        # Three levels in the full image, two inside this crop.
+        cropped = SegParams(seg_type='multi_otsu', sub_reg=((15, 45), (15, 45)))
+        _, actual = resolve_method_for_image(img, cropped)
+        assert actual == 'mask'
+        _, actual = resolve_method_for_image(img, SegParams(seg_type='multi_otsu'))
+        assert actual == 'multi_otsu'
+
 
 class TestMultiOtsuBinaryDispatch:
     """Defensive guard inside _segment for nested musketeer dispatch."""
@@ -580,6 +593,36 @@ class TestMultiOtsuBinaryDispatch:
         boundaries, _, _ = result
         assert isinstance(boundaries, list)
         assert len(boundaries) >= 1  # circle should produce at least one
+
+
+class TestMultiOtsuCrop:
+    """A crop can leave fewer levels than ``multi_otsu_classes`` asks for.
+
+    Four levels [0, 85, 170, 255], and a crop that removes the 0 border:
+    asking for four classes must still segment, with the classes the cropped
+    image has, instead of raising from ``threshold_multiotsu``.
+    """
+
+    @staticmethod
+    def _four_levels():
+        img = np.zeros((120, 120), dtype=np.uint8)
+        img[10:110, 10:110] = 85
+        img[30:90, 30:90] = 170
+        img[50:70, 50:70] = 255
+        return img
+
+    def test_more_classes_than_cropped_levels(self):
+        params = SegParams(seg_type='multi_otsu', multi_otsu_classes=4,
+                           sub_reg=((10, 110), (10, 110)), scale=2.0, min_arc=5.0)
+        boundaries, _, _ = grey_seg(self._four_levels(), params)
+        assert len(boundaries) >= 1
+
+    def test_uncropped_four_classes_unchanged(self):
+        """With all four levels present, four classes run as requested."""
+        params = SegParams(seg_type='multi_otsu', multi_otsu_classes=4,
+                           scale=2.0, min_arc=5.0)
+        boundaries, _, _ = grey_seg(self._four_levels(), params)
+        assert len(boundaries) >= 1
 
 
 class TestImportAndSegmentMethodTracking:

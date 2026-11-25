@@ -12,4 +12,4 @@ With two or more values, the comparison is repeated at each boundary-smoothing [
 
 Each image is segmented once. Only the tracing is repeated at each scale, and the results are identical to segmenting afresh.
 
-Give a comma list, `0,1,3,5`, or a range, `0:1:5`. Every value must be at least 0. The number of shapes can change with scale, so read the per-scale shape counts alongside the decisions.
+Give a comma list, `0,1,3,5`, or a range, `0:1:5`. Every value must be at least 0, and a sweep may have at most 2000 values. The number of shapes can change with scale, so read the per-scale shape counts alongside the decisions.

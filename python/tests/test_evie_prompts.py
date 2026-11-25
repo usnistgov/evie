@@ -435,3 +435,26 @@ class TestParseSweepValues:
         # comma list, where a "20:30" token is not a float (matches scale sweep).
         with pytest.raises(ValueError):
             _parse_sweep_values("10,20:30")
+
+    def test_a_huge_range_is_refused_before_it_is_built(self):
+        # 1e9 values would take about 8 GB; the count is checked first.
+        with pytest.raises(ValueError, match="at most 2000 values"):
+            _parse_sweep_values("1:1:1e9", as_int=True)
+
+    def test_the_cap_admits_every_allowed_n_re(self):
+        assert len(_parse_sweep_values("1:1:2000", as_int=True)) == 2000
+
+    def test_a_long_comma_list_is_refused(self):
+        with pytest.raises(ValueError, match="at most 2000 values"):
+            _parse_sweep_values(",".join(["1"] * 2001))
+
+    def test_a_zero_step_is_refused(self):
+        with pytest.raises(ValueError, match="cannot be 0"):
+            _parse_sweep_values("1:0:5")
+
+    def test_a_descending_range_still_works(self):
+        assert _parse_sweep_values("5:-1:1", as_int=True) == [5, 4, 3, 2, 1]
+
+    def test_non_finite_values_are_refused(self):
+        with pytest.raises(ValueError, match="finite"):
+            _parse_sweep_values("1:1:inf")

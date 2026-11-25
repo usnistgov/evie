@@ -838,13 +838,32 @@ def run_mmdg2image(spec: RunSpec, ctx: RunnerContext,
         Nshp = np.zeros((n_scales, 2), dtype=int)
 
         # masks are scale-independent — segment ONCE, replay the mask→curve
-        # tail per scale (bit-identical to re-segmenting; see sweep_ensembles)
-        ctx.emit(Progress(stage=Stage.SWEEP, done=0, total=n_scales,
-                          label="Scale sweep — segmenting once (masks are "
-                                "scale-independent)"))
+        # tail per scale (bit-identical to re-segmenting; see sweep_ensembles).
+        # That segmentation takes as long as the import, so it is counted per
+        # image, as the import is, and a cancel is honoured on every image.
+        from evie.workflows import discover_and_validate_images
+        if spec.seg_kw_per_label is not None:
+            n_imgs = sum(
+                len(discover_and_validate_images(str(Path(spec.img_dir) / sub)))
+                for sub in spec.seg_kw_per_label)
+        else:
+            n_imgs = len(discover_and_validate_images(spec.img_dir))
+        seg_label = ("Scale sweep — segmenting the images once "
+                     "(the scale only changes how outlines are traced)")
+        seg_done = {"n": 0}
+
+        def _sweep_seg_progress(n):
+            ctx.check_cancelled()
+            seg_done["n"] += n
+            ctx.emit(Progress(stage=Stage.SWEEP, done=seg_done["n"],
+                              total=n_imgs, label=seg_label))
+
+        ctx.emit(Progress(stage=Stage.SWEEP, done=0, total=n_imgs,
+                          label=seg_label))
         sweep_cache = build_sweep_cache(
             spec.img_dir, dict(spec.seg_kw),
-            seg_kw_per_label=spec.seg_kw_per_label)
+            seg_kw_per_label=spec.seg_kw_per_label,
+            progress_callback=_sweep_seg_progress)
 
         for i_s, scale in enumerate(scale_vals):
             ctx.check_cancelled()

@@ -219,6 +219,18 @@ function evieModalHide(){ const sc=document.getElementById('modalScrim'); if(sc)
 }
 
 function inPoly(pts,x,y){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[xi,yi]=pts[i],[xj,yj]=pts[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
+/* Area of a closed outline (shoelace), in the units of its points. */
+function polyArea(pts){let a=0;for(let i=0,j=pts.length-1;i<pts.length;j=i++){a+=(pts[j][0]+pts[i][0])*(pts[j][1]-pts[i][1]);}return Math.abs(a)/2;}
+/* The outline under the cursor: the SMALLEST one containing it.  A shape
+   inside another (a hole, a grain inside a grain) lies inside the enclosing
+   outline too, so taking the first outline found made it unreachable. */
+function hitAt(cvId,mx,my){
+  let best=null;
+  for (const h of imgHit[cvId]||[]){
+    if ((best===null || h.area<best.area) && inPoly(h.pts,mx,my)) best=h;
+  }
+  return best;
+}
 
 /* ---------- canvas + aspect-locked viewport ---------- */
 function fit(cv){
@@ -944,6 +956,8 @@ function drawSsweep(){
   if (SW==null){ paintBanner(ctx,W,H,'loading scale sweep…',''); return; }
   if (SW.none){ paintBanner(ctx,W,H,'no scale sweep in this run',
                             'set scales in the run form and rerun'); return; }
+  if (SW.waiting){ paintBanner(ctx,W,H,'scale sweep still running…',
+                               'its plot appears here when the sweep finishes'); return; }
   const t=mmdTestIx(SW.tests);
   const m={l:52,r:74,t:14,b:30};
   const pw=W-m.l-m.r, ph=H-m.t-m.b;
@@ -1434,12 +1448,8 @@ function bindImg(cvId){
     if (cropMode[cvId]||moved>5) return;
     const r=cv.getBoundingClientRect();
     const mx=e.clientX-r.left,my=e.clientY-r.top;
-    for(const h of imgHit[cvId]||[]){
-      if (inPoly(h.pts,mx,my)){
-        if (h.sample!=null && LIVEAPI.livePinToggle) LIVEAPI.livePinToggle(keyFor(cvId), h.sample);
-        break;
-      }
-    }
+    const h=hitAt(cvId,mx,my);
+    if (h && h.sample!=null && LIVEAPI.livePinToggle) LIVEAPI.livePinToggle(keyFor(cvId), h.sample);
   });
   cv.addEventListener('mousemove',e=>{
     const R=lastRect[cvId], V=getView(cvId);
@@ -1458,8 +1468,7 @@ function bindImg(cvId){
       drawImg(cvId); return;
     }
     const mx=e.clientX-r.left,my=e.clientY-r.top;
-    let hit=null;
-    for(const h of imgHit[cvId]||[]) if (inPoly(h.pts,mx,my)){hit=h;break;}
+    const hit=hitAt(cvId,mx,my);
     const key=keyFor(cvId);
     // resolve sample identity from the boundary's global id
     let sample=null, o=null;
@@ -2070,7 +2079,7 @@ if (LIVE) (function(){
      fetch resource") and tell the user nothing; now it says so plainly, and
      the header chip says what to do.  A 401 means the server on this port no
      longer accepts this tab's key: a new session replaced the one this tab
-     belongs to (plans/gui-rework.md, P2; the connection section below). */
+     belongs to (the connection section below). */
   async function liveFetch(url, opts){
     let r;
     try { r = await fetch(url, opts); }
@@ -2110,7 +2119,7 @@ if (LIVE) (function(){
      arrives after a reset is dropped: it belongs to results the user has
      already left.  Without this, a slow answer from the previous run could fill
      a slot the reset had just emptied, and draw one dataset's contours on
-     another's image (plans/gui-rework.md, P1). */
+     another's image. */
   let RUN_EPOCH=0;
   const LIVEIMG = {ready:false, byVal:{}, groups:[], pngObj:{}, bndData:{}, pending:{}};
   LIVEAPI.liveGroups = ()=> LIVEIMG.ready ? LIVEIMG.groups : null;
@@ -2233,24 +2242,38 @@ if (LIVE) (function(){
                   LIVEDATA.decisions[key]={err:e.message}; drawDland(); });
     return null;
   };
+  let ssweepAsk=0;     // numbers the /store/sweep requests; only the latest is kept
   LIVEAPI.liveSsweep = ()=>{
     if (!LIVEDATA.ready) return null;
     const c=LIVEDATA.ssweepData;
     if (c==='pending') return null;
     if (c) return c;
     LIVEDATA.ssweepData='pending';
-    const epoch=RUN_EPOCH;
+    const epoch=RUN_EPOCH, ask=++ssweepAsk;
+    /* A later run, or a later request (made when the sweep finished), answers
+       instead: an older "no sweep yet" arriving late must not replace it. */
+    const stale=()=> epoch!==RUN_EPOCH || ask!==ssweepAsk;
     apiGet('/store/sweep')
-      .then(res=>{ if (epoch!==RUN_EPOCH) return;
+      .then(res=>{ if (stale()) return;
                    LIVEDATA.ssweepData=res; drawSsweep(); syncDlandCtl(); })
-      .catch(e=>{ if (epoch!==RUN_EPOCH) return;
-                  LIVEDATA.ssweepData={none:true,msg:e.message}; drawSsweep(); });
+      .catch(e=>{ if (stale()) return;
+                  /* Asked before the sweep exists (a tile opened mid-run): wait
+                     for it, rather than remember "none" for the whole run.
+                     The sweep's ViewReady, or the run's end, asks again. */
+                  LIVEDATA.ssweepData = runActive ? {waiting:true}
+                                                  : {none:true,msg:e.message};
+                  drawSsweep(); });
     return null;
   };
   LIVEAPI.liveSsweepCached = ()=>{     // sweep data if (and only if) loaded OK
     const c=LIVEDATA.ssweepData;
-    return (c && c!=='pending' && !c.none) ? c : null;
+    return (c && c!=='pending' && !c.none && !c.waiting) ? c : null;
   };
+  /* Forget a stored sweep answer and draw the tile again, so it asks anew. */
+  function refetchSsweep(){
+    LIVEDATA.ssweepData=null;
+    drawSsweep(); syncDlandCtl();
+  }
   function resetLiveData(){
     LIVEDATA.ready=false; LIVEDATA.samples=[]; LIVEDATA.byId={};
     LIVEDATA.spectrum=null; LIVEDATA.rmse=null;
@@ -2741,7 +2764,7 @@ if (LIVE) (function(){
           ctx.fillStyle=css('--heading'); ctx.font='9px '+css('--font-mono');
           ctx.fillText('◉',px-3,py+3);
         }
-        imgHit[cvId].push({pts:screen, sample:sid, o});
+        imgHit[cvId].push({pts:screen, sample:sid, o, area:polyArea(screen)});
       }
       if ((view==='sst'||view==='fill') && LIVEAPI.ensureReconVisible)
         LIVEAPI.ensureReconVisible(cvId);
@@ -2937,8 +2960,8 @@ if (LIVE) (function(){
   LIVEAPI.liveStatus = ()=>({running:runActive, hasResults, saved});
   LIVEAPI.liveImgReady = ()=> LIVEIMG.ready;
   LIVEAPI.liveDataReady = ()=> LIVEDATA.ready;
-  /* ONE reset for everything that belongs to the shown run (plans/gui-rework.md,
-     P1).  Every transition that leaves the shown results behind calls it: a run
+  /* ONE reset for everything that belongs to the shown run.  Every transition
+     that leaves the shown results behind calls it: a run
      start, clear, a dataset switch, a workflow switch, a session load.  Nothing
      else clears run state piecemeal, so a field the next view must not inherit
      cannot be forgotten in one of five places; that is how one dataset's
@@ -2996,6 +3019,10 @@ if (LIVE) (function(){
   }
   function onTerminal(kind, ev){
     runActive=false;
+    /* a Scale sweep tile still waiting for a sweep that never came (the run
+       had no scales, failed or was cancelled) asks once more, now that the
+       answer is final */
+    if (LIVEDATA.ssweepData && LIVEDATA.ssweepData.waiting) refetchSsweep();
     resetCancelState();   // drop any pending escalation timer
     finishActiveLine(kind==='RunCompleted');
     setLoading('#stageWrap', false);
@@ -3058,6 +3085,15 @@ if (LIVE) (function(){
         unlockView(ev.view);
         if (ev.view==='boundaries') loadImages();
         if (ev.view==='distances') loadData();   // g2: samples/spectrum/rmse
+        if (ev.view==='sweep'){
+          /* The scale sweep is done: show its plot, and say where it is.  A
+             Scale sweep tile opened earlier holds the answer it got before
+             the sweep existed, so it is told to ask again. */
+          if (!suppList.includes('ssweep')){
+            LIVEDATA.ssweepData=null; suppList.push('ssweep'); setSuppFold(false);
+          } else refetchSsweep();
+          llog('ok', 'scale sweep ready — its plot is in the plot row (Scale sweep)');
+        }
         break;
       case 'InputRequest':
         pendingRequest=ev;
@@ -3130,7 +3166,7 @@ if (LIVE) (function(){
     convBlock=null;
   }
 
-  /* -- the connection to the dashboard server (plans/gui-rework.md, P2) --
+  /* -- the connection to the dashboard server --
      The page used to retry every 1.2 s, forever and silently, and every
      request it made meanwhile failed with the browser's own words ("Failed to
      fetch", "NetworkError when attempting to fetch resource") as a red error
@@ -4823,7 +4859,7 @@ if (LIVE) (function(){
   /* Everything that belongs to the chosen dataset: the ensembles picked from
      its groups, per-label segmentation keyed by its subfolder names, and a
      crop given in its pixels.  Called when another dataset is chosen; the run
-     state is resetRunState()'s (plans/gui-rework.md, P1). */
+     state is resetRunState()'s. */
   function resetDatasetState(){
     FORM.group_a=''; FORM.group_b='';
     FORM.perSub=false; FORM.perLbl={};

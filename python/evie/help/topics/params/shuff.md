@@ -15,3 +15,4 @@ The null distribution is built by shuffling the ensemble labels `shuff` times an
 More shuffles give finer p-values but take proportionally longer.
 - Make B large enough that α is well resolved: with α = 0.05, B = 200 resolves steps of about 0.005.
 - The `evie-mmd-g2image` reference script defaults to 1000.
+- The dashboard and headless runs accept at most 10,000.

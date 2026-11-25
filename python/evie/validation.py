@@ -546,6 +546,19 @@ def _validate_musketeer_params(params: Dict, valid_types: set) -> None:
 # Pipeline parameter validation
 # ---------------------------------------------------------------------------
 
+#: Upper limits of ``r`` and ``n_re``. A one-ensemble run checks them here;
+#: ``RunSpec`` holds every value of a two-sample grid (``r_vals``, ``nre_vals``)
+#: to the same limits.
+R_MAX = 500
+N_RE_MAX = 2000
+#: Most values one grid or sweep list (``r_vals``, ``nre_vals``, ``scales``) may
+#: hold, as text or as a list. No integer grid needs more: ``n_re``, the widest
+#: axis, has 2000 allowed values.
+MAX_SWEEP_VALUES = 2000
+#: Most label permutations per test (``shuff``); the default is 200.
+SHUFF_MAX = 10_000
+
+
 def validate_pipeline_params(r: int, n_re: int, cut: bool) -> Tuple[int, int, bool]:
     """Validate high-level pipeline parameters.
 
@@ -555,13 +568,13 @@ def validate_pipeline_params(r: int, n_re: int, cut: bool) -> Tuple[int, int, bo
     """
     if not isinstance(r, int):
         raise ValueError("Parameter r must be an integer")
-    if not (1 <= r <= 500):
-        raise ValueError("Parameter r must be in the range [1, 500]")
+    if not (1 <= r <= R_MAX):
+        raise ValueError(f"Parameter r must be in the range [1, {R_MAX}]")
 
     if not isinstance(n_re, int):
         raise ValueError("Parameter n_re must be an integer")
-    if not (10 <= n_re <= 2000):
-        raise ValueError("Parameter n_re must be in the range [10, 2000]")
+    if not (10 <= n_re <= N_RE_MAX):
+        raise ValueError(f"Parameter n_re must be in the range [10, {N_RE_MAX}]")
 
     if not isinstance(cut, bool):
         raise ValueError("Parameter cut must be a boolean")

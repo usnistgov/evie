@@ -571,3 +571,53 @@ class TestRealManifest:
         kept, _, _ = xp.select(manifest)
         names = {Path(r).name for r in kept}
         assert not names & {"l1tf.m", "l1tf_lambdamax.m", "tf_seg.m"}
+
+
+class TestLeakScanReadsEveryShippedText:
+    """``check_internal_leaks`` must read every text format the export ships.
+
+    A format left off ``_LEAK_SUFFIXES`` is never scanned, so a withheld path,
+    an agent-instruction file or a home directory named in it would reach the
+    public tree unseen. The dashboard's ``app.js`` alone is about 5,000 lines.
+    """
+
+    #: Shipped formats that are not text. A new shipped suffix fails the first
+    #: test below until it is either scanned or listed here.
+    BINARY = {".tif", ".tiff", ".jpg", ".jpeg", ".png", ".mat", ".npz", ".woff2"}
+
+    def test_every_shipped_suffix_is_scanned_or_binary(self, xp, manifest):
+        kept, _, _ = xp.select(manifest)
+        overlay = REPO / manifest["transforms"]["overlay"]
+        shipped = [Path(r) for r in kept]
+        shipped += [p.relative_to(overlay) for p in overlay.rglob("*") if p.is_file()]
+        unread = sorted({p.suffix.lower() for p in shipped}
+                        - set(xp._LEAK_SUFFIXES) - self.BINARY)
+        assert not unread, (
+            f"shipped suffixes the leak scan never reads: {unread}. Add each to "
+            f"_LEAK_SUFFIXES in export_public.py, or to BINARY here if it is "
+            f"not text")
+
+    def test_dashboard_and_script_formats_are_read(self, xp, tmp_path):
+        files = {
+            "python/evie/gui/static/app.js": "/* see plans/notes.md */",
+            "python/evie/gui/static/tokens.css": "/* design/tokens */",
+            "python/evie/schemas/session_schema.json": '{"see": "plans/x.md"}',
+            "scripts/fetch.sh": "# see plans/fetch.md",
+            "python/tests/fixtures/curve_io/open.csv": "x,y,design/notes",
+            "LICENSE": "see plans/licence.md",
+            ".gitignore": "design/",
+        }
+        for rel, text in files.items():
+            p = tmp_path / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text + "\n", encoding="utf-8")
+        _, dangling = xp.check_internal_leaks(tmp_path)
+        assert {d[0] for d in dangling} == set(files)
+
+    def test_a_disclosure_in_javascript_is_caught(self, xp, tmp_path):
+        p = tmp_path / "python" / "evie" / "gui" / "static" / "app.js"
+        p.parent.mkdir(parents=True)
+        p.write_text("// see CLAUDE.md\n", encoding="utf-8")
+        disclosures, _ = xp.check_internal_leaks(tmp_path)
+        assert [(d[0], d[2]) for d in disclosures] == [
+            ("python/evie/gui/static/app.js", "CLAUDE.md")]

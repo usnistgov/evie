@@ -12,4 +12,4 @@ A two-sample comparison runs one test for every pair of `r` in `r_vals` and `n_r
 
 Give either a comma list, `10,50,100`, or a range, `start:step:stop` (`10:20:90` means 10, 30, 50, 70, 90).
 
-Cells where `r` exceeds d·(n_re − d) are skipped. Every entry must be at least 1. For the landscape's rejection rate and ambiguity to mean anything, give at least two values of each.
+Cells where `r` exceeds d·(n_re − d) are skipped. Every entry must be at least 1; `r` values stop at 500 and `n_re` values at 2000, as in a one-ensemble run, and each list may hold at most 2000 values. For the landscape's rejection rate and ambiguity to mean anything, give at least two values of each.

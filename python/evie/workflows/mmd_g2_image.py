@@ -940,7 +940,7 @@ def _recover_subreg_partition(console, img_dir, seg_kw, img_params):
 
 
 def build_sweep_cache(img_dir, seg_kw, seg_kw_per_label=None,
-                      img_dir2=None, seg_kw2=None):
+                      img_dir2=None, seg_kw2=None, progress_callback=None):
     """Segment every image ONCE for a scale sweep, caching the binary masks.
 
     ``scale`` enters segmentation only at the final mask→boundary extraction
@@ -950,6 +950,10 @@ def build_sweep_cache(img_dir, seg_kw, seg_kw_per_label=None,
     a full re-segmentation, without redoing I/O, thresholding, or
     morphology at every scale.  Masks are stored bit-packed (~8x smaller
     than bool) for the production large-N case.
+
+    ``progress_callback(n)``, when given, is passed to every
+    ``import_and_segment`` call, so a caller can count images as they are
+    segmented (and stop on a cancel), as the main import does.
     """
     from evie.img_seg import SegParams, import_and_segment
 
@@ -958,16 +962,18 @@ def build_sweep_cache(img_dir, seg_kw, seg_kw_per_label=None,
         for sub_lbl, sk in seg_kw_per_label.items():
             out = []
             import_and_segment(str(Path(img_dir) / sub_lbl),
-                               SegParams(**sk), mask_out=out)
+                               SegParams(**sk), mask_out=out,
+                               progress_callback=progress_callback)
             cache[sub_lbl] = out
     else:
         out = []
-        import_and_segment(img_dir, SegParams(**seg_kw), mask_out=out)
+        import_and_segment(img_dir, SegParams(**seg_kw), mask_out=out,
+                           progress_callback=progress_callback)
         cache["__main__"] = out
         if img_dir2 is not None:
             out2 = []
             import_and_segment(img_dir2, SegParams(**(seg_kw2 or seg_kw)),
-                               mask_out=out2)
+                               mask_out=out2, progress_callback=progress_callback)
             cache["__dir2__"] = out2
     return cache
 
@@ -1095,8 +1101,8 @@ def _run_scale_sweep(console, img_dir, seg_kw, img_params, params,
 
         # masks are scale-independent (scale only smooths the mask at
         # boundary extraction) — segment ONCE, replay the tail per scale
-        prog.update(task, description="Segmenting once (masks are "
-                                      "scale-independent)...")
+        prog.update(task, description="Segmenting the images once (the scale "
+                                      "only changes how outlines are traced)...")
         cache = build_sweep_cache(img_dir, seg_kw,
                                   seg_kw_per_label=seg_kw_per_label,
                                   img_dir2=img_dir2, seg_kw2=seg_kw2)

@@ -71,6 +71,19 @@ class TestImportAndSegmentProgress:
         assert sum(seen) == 5
         assert all(n == 1 for n in seen)
 
+    def test_curve_files_fire_once_per_file(self, tmp_path):
+        """Curve datasets count files exactly as images do."""
+        from evie.img_seg import SegParams, import_and_segment
+        t = np.linspace(0, 2 * np.pi, 30, endpoint=False)
+        for i in range(3):
+            pts = np.column_stack([np.cos(t), (i + 1) * np.sin(t)])
+            np.savetxt(tmp_path / f"c{i}.csv", np.vstack([pts, pts[:1]]),
+                       delimiter=",")
+        seen = []
+        import_and_segment(str(tmp_path), SegParams(),
+                           progress_callback=lambda n: seen.append(n))
+        assert seen == [1, 1, 1]
+
 
 # ---------------------------------------------------------------------------
 # srqd progress callback

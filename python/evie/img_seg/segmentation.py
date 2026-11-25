@@ -375,7 +375,13 @@ def resolve_method_for_image(
         Segmentation method that will be applied.  Equal to
         ``params.seg_type`` unless a fallback fired.
     """
-    if params.seg_type == 'multi_otsu' and np.unique(img).size <= 2:
+    # Count the levels in the region that will actually be thresholded:
+    # grey_seg crops to sub_reg first, and a crop can drop intensity levels.
+    counted = img
+    if params.sub_reg is not None:
+        (row_start, row_end), (col_start, col_end) = params.sub_reg
+        counted = img[row_start:row_end, col_start:col_end]
+    if params.seg_type == 'multi_otsu' and np.unique(counted).size <= 2:
         return replace(params, seg_type='mask'), 'mask'
     return params, params.seg_type
 
@@ -812,7 +818,13 @@ def _segment(img: np.ndarray, img_f: np.ndarray, params: SegParams) -> np.ndarra
         if np.unique(img).size <= 2:
             BW = img_f > 0.5
             return _maybe_clear_border(BW, params)
-        thresholds = filters.threshold_multiotsu(img, classes=params.multi_otsu_classes)
+        # No more classes than the (cropped) image has levels:
+        # threshold_multiotsu refuses to split N levels into more than N.
+        classes = min(params.multi_otsu_classes, int(np.unique(img).size))
+        if classes < 2:
+            BW = img_f > 0.5
+            return _maybe_clear_border(BW, params)
+        thresholds = filters.threshold_multiotsu(img, classes=classes)
         # Use highest threshold to isolate brightest class
         BW = img > thresholds[-1]
         return _maybe_clear_border(BW, params)

@@ -388,7 +388,7 @@ def _import_and_segment_curves(
             name=Path(path).stem, method_used='curves',
         ))
         if progress_callback is not None:
-            progress_callback(n + 1)
+            progress_callback(1)        # one per file, as for images
 
     closed_arr = np.array(closed, dtype=bool)
     labels_arr = np.array(labels, dtype=object)
@@ -462,7 +462,7 @@ def _import_and_segment_ebsd(
             label=label, name=Path(path).stem, method_used='ebsd',
         ))
         if progress_callback is not None:
-            progress_callback(n + 1)
+            progress_callback(1)        # one per file, as for images
 
     labels_arr = np.array(labels, dtype=object)
     if return_meta:

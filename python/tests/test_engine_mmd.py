@@ -106,6 +106,31 @@ class TestSpecMMD:
         with pytest.raises(ValueError):
             _spec(two_group_dir, test="banana")
 
+    def test_grid_values_have_the_one_ensemble_upper_limits(self, two_group_dir):
+        """r_vals and nre_vals stop where r and n_re do: 500 and 2000."""
+        _spec(two_group_dir, r_vals=[2, 500], nre_vals=[40, 2000])
+        with pytest.raises(ValueError, match="r_vals entries must be <= 500"):
+            _spec(two_group_dir, r_vals=[2, 501])
+        with pytest.raises(ValueError, match="nre_vals entries must be <= 2000"):
+            _spec(two_group_dir, nre_vals=[40, 2001])
+
+    def test_a_huge_range_in_a_request_is_refused(self, two_group_dir):
+        body = {"workflow": "mmdg2image", "img_dir": str(two_group_dir),
+                "seg_kw": SEG, "r_vals": "1:1:1e9", "nre_vals": "40"}
+        with pytest.raises(ValueError, match="at most 2000 values"):
+            RunSpec.from_mapping(body, allow_external=True)
+
+    def test_list_lengths_and_permutations_are_capped(self, two_group_dir):
+        """Lists sent as lists, not text, hold at most 2000 values too, and a
+        test takes at most 10,000 permutations."""
+        assert _spec(two_group_dir, shuff=10000).shuff == 10000
+        with pytest.raises(ValueError, match=r"shuff must be in \[1, 10000\]"):
+            _spec(two_group_dir, shuff=10001)
+        for key, vals in (("r_vals", [2] * 2001), ("nre_vals", [40] * 2001),
+                          ("scales", [1.0] * 2001)):
+            with pytest.raises(ValueError, match=f"{key} may hold at most 2000"):
+                _spec(two_group_dir, **{key: vals})
+
     def test_per_label_seg_validated(self, two_group_dir):
         with pytest.raises(ValueError, match="segmentation method"):
             _spec(two_group_dir,
@@ -584,6 +609,15 @@ class TestScaleSweep:
         assert np.asarray(handle.store.get("Nshp")).shape == (2, 2)
         # scale 0 re-segments with the run's own params → same ensemble sizes
         assert (np.asarray(handle.store.get("Nshp"))[0] == [6, 6]).all()
+
+    def test_the_sweep_counts_its_segmentation(self, swept):
+        """The sweep segments every image once, and counts them as the import
+        does, instead of standing at 0 until that ends."""
+        _, events, _ = swept
+        seg = [e for e in events if isinstance(e, Progress)
+               and e.stage == Stage.SWEEP and "segmenting the images" in e.label]
+        assert [e.done for e in seg] == [0, 1, 2, 3, 4]      # four images
+        assert {e.total for e in seg} == {4}
 
     def test_store_decisions(self, swept):
         handle, _, _ = swept

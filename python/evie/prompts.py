@@ -125,6 +125,19 @@ def _parse_range(s: str) -> Tuple[int, int]:
     return (parts[0], parts[1])
 
 
+def _check_sweep_count(count) -> None:
+    """Refuse a sweep that would expand to more than ``MAX_SWEEP_VALUES``.
+
+    Called with the count BEFORE any value is built, so a range such as
+    ``1:1:1e9`` is refused instead of filling memory.
+    """
+    from evie.validation import MAX_SWEEP_VALUES
+
+    if count > MAX_SWEEP_VALUES:
+        raise ValueError(f"a sweep may have at most {MAX_SWEEP_VALUES} values; "
+                         f"this one has {int(count)}")
+
+
 def _parse_sweep_values(raw: str, *, as_int: bool = False) -> list:
     """Parse a sweep specification into a list of values.
 
@@ -146,15 +159,26 @@ def _parse_sweep_values(raw: str, *, as_int: bool = False) -> list:
     raw = raw.strip()
     if ':' in raw and ',' not in raw:
         parts = [float(x.strip()) for x in raw.split(':')]
+        if not all(np.isfinite(parts)):
+            raise ValueError("range values must be finite numbers")
         if len(parts) == 3:
+            start, step, stop = parts
+            if step == 0:
+                raise ValueError("the step of a start:step:stop range cannot be 0")
             # inclusive stop: nudge by half a step to include the endpoint
-            vals = list(np.arange(parts[0], parts[2] + parts[1] / 2, parts[1]))
+            end = stop + step / 2
+            _check_sweep_count(np.ceil((end - start) / step))
+            vals = list(np.arange(start, end, step))
         elif len(parts) == 2:
-            vals = list(np.arange(parts[0], parts[1] + 0.5))
+            end = parts[1] + 0.5
+            _check_sweep_count(np.ceil(end - parts[0]))
+            vals = list(np.arange(parts[0], end))
         else:
             vals = [parts[0]]
     else:
-        vals = [float(x.strip()) for x in raw.split(',')]
+        tokens = raw.split(',')
+        _check_sweep_count(len(tokens))
+        vals = [float(x.strip()) for x in tokens]
 
     if as_int:
         return [int(round(v)) for v in vals]
