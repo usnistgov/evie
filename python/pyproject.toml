@@ -156,6 +156,11 @@ ebsd = [
     # 0.14: Misorientation.reduce() does not exist in 0.13.x, and 41 EBSD
     # tests fail there (tested 2026-09-28, Python 3.10).
     "orix>=0.14.0",
+    # orix fetches its example data through pooch and requests, which bring
+    # the HTTP transport and the CA bundle.  Floored for the advisories listed
+    # under [notebooks]: urllib3 >=2.8.0, certifi >=2026.10.18.
+    "urllib3>=2.8.0",
+    "certifi>=2026.10.18",
 ]
 
 # TDA modality: persistence, distances, merge trees, Mapper, and bifiltration.
@@ -265,6 +270,29 @@ notebooks = [
     #                    output could run script
     # The old >=4.6.2 floor admitted all three.
     "jupyterlab>=4.6.4",
+    # Reached through jupyterlab, and floored for advisories fixed only in
+    # these releases.  An environment that already holds an older release
+    # keeps it on a re-install unless a floor says otherwise.
+    #   jupyter-server >=2.21.0  CVE-2026-86049: on a 500 response the
+    #                            Referer header, with any token in it, was
+    #                            logged in plain text
+    #   tornado >=6.6.1          CVE-2026-82397, -115927, -116577, -116578,
+    #                            -126347 and five GHSA-only advisories:
+    #                            denial of service in parsing and on the
+    #                            event loop, an open redirect, cookie-attribute
+    #                            injection, a static-file symlink read
+    "jupyter-server>=2.21.0",
+    "tornado>=6.6.1",
+    # requests (through jupyterlab-server) brings the HTTP transport and the
+    # CA bundle:
+    #   urllib3 >=2.8.0          CVE-2026-97687, -97688, -97689: memory
+    #                            exhaustion through streaming decompression;
+    #                            HTTPS-proxy and target TLS settings mixed up
+    #   certifi >=2026.10.18     GHSA-6q48-6c7w-9gw2: drops the emSign ECC
+    #                            Root CA - G3, whose intermediates' private
+    #                            keys were compromised
+    "urllib3>=2.8.0",
+    "certifi>=2026.10.18",
     # Kernel that executes the notebooks.  6.5.1 is the lowest that installs
     # beside the ipython floor just below -- a lowest-direct resolve picks it,
     # and 6.5.0 requires ipython>=7.23.1,<8.0 -- so the old >=6.0 floor was
@@ -321,6 +349,9 @@ test = [
     # recursion denial-of-service fixes).  Fixed releases require Python >=3.11.5,
     # so this extra intentionally refuses vulnerable Python 3.11.0-3.11.4 installs.
     "soupsieve>=4.0.0",
+    # nbconvert reaches tornado through nbclient and jupyter-client.  >=6.6.1
+    # for the advisories listed under [notebooks].
+    "tornado>=6.6.1",
     # starlette's TestClient (used by tests/test_gui_server.py via
     # fastapi.testclient) needs an HTTP client.  Current starlette requires
     # httpx2; older httpx still works but only with a deprecation warning, so a

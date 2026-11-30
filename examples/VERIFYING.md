@@ -237,6 +237,12 @@ VIRTUAL_ENV=/tmp/fresh uv pip install -e "python/[gui,test]"
 /tmp/fresh/bin/python -m pytest python/tests -q
 ```
 
+Without uv, the standard library does the same, more slowly:
+`python -m venv /tmp/fresh`, then `/tmp/fresh/bin/pip install -e
+"python/[gui,test]"` (on Windows, `Scripts\` in place of `bin/`). To install
+uv itself, follow <https://docs.astral.sh/uv/getting-started/installation/>
+(one command, no admin rights), and use version 0.13.4 or newer.
+
 ---
 
 ## 6. Expected runtimes

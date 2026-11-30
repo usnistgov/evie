@@ -63,3 +63,20 @@ def test_soupsieve_floor_is_set_for_notebook_and_test_extras():
             f"[{name}] must close soupsieve CVE-2026-126190, "
             "CVE-2026-126191 and CVE-2026-126193"
         )
+
+
+def test_transitive_advisory_floors_are_set():
+    # Floors on packages an extra reaches only indirectly.  A fresh resolve
+    # picks fixed releases anyway; the floors stop an existing environment, or
+    # a constrained install, from keeping a vulnerable one.
+    pyproject = tomllib.loads((PY / "pyproject.toml").read_text(encoding="utf-8"))
+    extras = pyproject["project"]["optional-dependencies"]
+    expected = {
+        "notebooks": ("jupyter-server>=2.21.0", "tornado>=6.6.1",
+                      "urllib3>=2.8.0", "certifi>=2026.10.18"),
+        "test": ("tornado>=6.6.1",),
+        "ebsd": ("urllib3>=2.8.0", "certifi>=2026.10.18"),
+    }
+    for name, floors in expected.items():
+        for floor in floors:
+            assert floor in extras[name], f"[{name}] must keep {floor}"

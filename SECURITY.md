@@ -225,6 +225,11 @@ you need remote access, tunnel over SSH rather than changing the bind address.
 - **The floors themselves are audited.** A fresh install gets the newest
   versions, but a floor is what an older environment is still allowed to keep.
   CI resolves every extra at its declared minimum and audits that set as well.
+- **A floor can reach past the direct dependencies.** Re-installing into an
+  existing environment keeps any release already there that satisfies the
+  declared constraints, including releases of packages an extra pulls in only
+  indirectly, which the floor audit resolves at their newest. When an advisory
+  hits such a package, the extra gets a floor of its own for it.
 
 ### Code and data fetched for you
 
@@ -240,6 +245,7 @@ you need remote access, tunnel over SSH rather than changing the bind address.
 
 | Date | Result |
 |---|---|
+| 2026-11-30 | A developer environment re-installed over an older one still held vulnerable releases of four packages that the extras reach only indirectly. The floor audit resolves those at their newest, so it could not see them. Each now has a floor in the extras that reach it: `jupyter-server` ≥ 2.21.0 and `tornado` ≥ 6.6.1 (`notebooks`; `tornado` also `test`), and `urllib3` ≥ 2.8.0 and `certifi` ≥ 2026.10.18 (`notebooks`, `ebsd`). They join the `soupsieve` ≥ 4.0.0 floor of 2026-11-23 (`notebooks`, `test`). Both floor sets re-audited clean; the full suite is green on Python 3.11 and 3.12, at the floors as well. |
 | 2026-11-09 | Full review of the release tree before submission. Found and fixed: a saved ensemble set's manifest could name source directories outside the data root, and they were opened without the check this policy described. Listing datasets in the dashboard was enough, and on Windows a network path in a manifest would have made the machine contact the server it named. The terminal UI reopened the image directory named in a saved results file the same way, a replayed session's directory went unchecked, and the two-sample workflow's second directory was never checked. The dashboard's configuration export wrote a file of any type to any path it was given. A manifest that named itself, or had the wrong shape, failed the dashboard's whole dataset list. The WebSocket handshake was outside the Host-header check, and a token holding non-ASCII characters produced an error instead of a refusal. Verified clean: newest and floor dependency sets, no secrets, nothing unpickled, no shell execution on input, workflow actions pinned. Full suite green on Python 3.11. |
 | 2026-10-21 | The floors audit found eight advisories in `Pillow` 12.3.0. All are fixed only in 13.0.0, which requires Python 3.11, so **Python 3.10 support was dropped** (matrix 3.11 / 3.12). Four floors rose to their first releases with Python 3.11 wheels: `numpy` 1.23.2, `scikit-image` 0.20.0, `numba` 0.57.0, `ripser` 0.6.8. Two rose to what their neighbors allow: `networkx` 2.8, `ipykernel` 6.5.1. A floor that cannot be installed is no floor. Both floor sets re-audited clean; the full suite passes at the floors on Python 3.11. |
 | 2026-10-04 | Full review of the release tree. Found and fixed: saved results were read with `allow_pickle=True`, contradicting this policy's own deserialization commitment, which until then held for curve ensembles only; even listing a results folder unpickled files it did not recognize. Three floors admitted six advisories (`jupyterlab` → 4.6.4, `ipython` ≥ 8.10.0, `scipy` → 1.10.0), unseen because only the newest resolution was audited. A headless configuration could choose where its log and results were written. One file name in the dashboard was shown unescaped. MATLAB dependencies were fetched unpinned, and data downloads were not verified. The battery images' microscope metadata, which identified the instrument and its operator account, was removed. Full suite green, and green at the raised floors on Python 3.10. |
