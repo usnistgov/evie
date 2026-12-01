@@ -552,7 +552,7 @@ def _build_g2_plot_options(
             ax.invert_yaxis()
             ax.set_title(r"$d_{Gr \times P}(([X_0], P_0), \cdot)$")
         options.append(
-            (f"SST plots — all shapes ({N} shapes)", _render_overlay)
+            (f"SST plots: all shapes ({N} shapes)", _render_overlay)
         )
 
         if dGr is not None and dSPD is not None:

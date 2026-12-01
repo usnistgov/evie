@@ -151,7 +151,7 @@ def print_border_summary(console, touches, fracs, *, label=None):
     maxf = float(np.max(fracs)) if n else 0.0
     console.print(
         f"  [warning]Border shapes{scope}: {k} of {n}[/] touch the image frame "
-        f"(max frame fraction {maxf:.0%} — synthetic edge geometry)."
+        f"(max frame fraction {maxf:.0%}; synthetic edge geometry)."
     )
 
 
@@ -351,7 +351,7 @@ def make_progress_bar(console, *, transient: bool = False):
         TextColumn("{task.description}"),
         BarColumn(),
         MofNCompleteColumn(),
-        TextColumn("•"),
+        TextColumn("-"),
         TimeElapsedColumn(),
         TextColumn("ETA"),
         TimeRemainingColumn(),
@@ -413,7 +413,7 @@ def collect_frame_warnings(console):
             img_txt = "image" if n_events == 1 else "images"
             shp_txt = "shape" if total == 1 else "shapes"
             console.print(
-                f"  [warning]⚠ keep_border:[/] {total} kept {shp_txt} across "
+                f"  [warning]Warning, keep_border:[/] {total} kept {shp_txt} across "
                 f"{n_events} {img_txt} have more than {thr_txt} of their boundary "
                 f"on the image frame "
                 f"[muted](synthetic edge, not true silhouette geometry)[/]"

@@ -318,7 +318,7 @@ def prompt_load(console: Console, search_dir: Optional[str] = None) -> Optional[
     options = []
     for i, r in enumerate(results, 1):
         wf = "G2Image" if r["workflow"] == "g2_image" else "mmdG2Image"
-        options.append(f"[{i}] {wf} — {r.get('dataset', '?')}")
+        options.append(f"[{i}] {wf}: {r.get('dataset', '?')}")
     options.append("[o] Other (enter path)")
     options.append("[q] Cancel")
 
@@ -386,8 +386,8 @@ def _print_index_table(
         # Abbreviate long filenames (keep stem)
         name = Path(fpath).stem
         if len(name) > 40:
-            name = name[:18] + "…" + name[-18:]
-        prev = ("—" if img_shape_counts is None or i - 1 >= len(img_shape_counts)
+            name = name[:17] + "..." + name[-17:]
+        prev = ("-" if img_shape_counts is None or i - 1 >= len(img_shape_counts)
                 else str(int(img_shape_counts[i - 1])))
         tbl.add_row(str(i), name, label, method, prev)
     console.print(tbl)

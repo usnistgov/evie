@@ -142,7 +142,7 @@ def _view_profile(console: Console, config: EvieConfig) -> None:
 
 def _delete_profile(console: Console, config: EvieConfig) -> EvieConfig:
     if not config.source_path:
-        console.print(" [error]No config file loaded — nothing to delete.[/]")
+        console.print(" [error]No config file loaded; nothing to delete.[/]")
         return config
     name = _pick_profile(console, config, prompt="Profile to delete")
     if name is None:
@@ -218,7 +218,7 @@ def _bind_directory(console: Console, config: EvieConfig) -> EvieConfig:
     raw = _read_raw(path)
     raw.setdefault("directories", {})[pattern] = target
     _write_toml(Path(path), raw)
-    console.print(f" [success]Bound '{pattern}' → '{target}' in {path}[/]")
+    console.print(f" [success]Bound '{pattern}' -> '{target}' in {path}[/]")
     return load_config(path)
 
 

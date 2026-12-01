@@ -76,7 +76,7 @@ function e05_decision_landscape()
         valid = ~isnan(rowmean);
         if numel(unique(rowmean(valid))) > 1
             flip = find(valid & rowmean ~= rowmean(find(valid,1)), 1);
-            fprintf('  ⚠ but the ROWS disagree: the verdict changes at r = %d.\n', ...
+            fprintf('  WARNING: the ROWS disagree; the verdict changes at r = %d.\n', ...
                     r_vals(flip));
             fprintf('    Ambiguity reads 0.000 throughout anyway, because each\n');
             fprintf('    row really IS internally unanimous. That is the blind\n');

@@ -5,12 +5,16 @@ import os
 import sys
 
 from evie import __version__
+from evie.terminal import tolerate_unencodable_output
 
 
 def cli():
+    # Before anything prints: a help page's math or a user's path must not
+    # crash the command when its output goes to a file on Windows.
+    tolerate_unencodable_output()
     parser = argparse.ArgumentParser(
         prog="evie",
-        description="EVIE — Ensemble Visualization and Imaging Environment",
+        description="EVIE: Ensemble Visualization and Imaging Environment",
     )
     parser.add_argument(
         "--version", action="version",

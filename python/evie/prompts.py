@@ -533,8 +533,8 @@ def _label_methods(methods):
 def _prompt_musketeer_mode(console: Console) -> str:
     """Prompt user to select musketeer fusion mode."""
     console.print("\n [heading]Fusion mode[/]")
-    console.print("   \\[1] union — collect all boundaries (maximizes coverage)")
-    console.print("   \\[2] vote  — keep pixels where majority agree (higher confidence)")
+    console.print("   \\[1] union: collect all boundaries (maximizes coverage)")
+    console.print("   \\[2] vote:  keep pixels where majority agree (higher confidence)")
 
     choice = Prompt.ask("  Select", choices=["1", "2"], default="1",
                         show_choices=False, console=console)

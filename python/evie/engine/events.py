@@ -145,7 +145,7 @@ class Call(Event):
                 + ", ".join(f"{k}={fmt(v)}" for k, v in self.args.items()) + ")")
         if not self.result:
             return call
-        return call + " → " + " · ".join(f"{k}={fmt(v)}"
+        return call + " -> " + ", ".join(f"{k}={fmt(v)}"
                                           for k, v in self.result.items())
 
 

@@ -32,6 +32,7 @@ from evie.img_seg import grey_seg, SegParams, load_image, import_and_segment
 from evie.workflows import BATTERY_SUB_REG
 from evie.plots import plot_sst, plot_segimg
 from evie.utils import setup_paths
+from evie.terminal import tolerate_unencodable_output
 
 # Optional imports for visualization
 try:
@@ -49,6 +50,9 @@ except ImportError:
 
 
 def main():
+    # A file name outside the Windows code page must not crash the run when
+    # its output goes to a file (evie.terminal explains).
+    tolerate_unencodable_output()
     parser = argparse.ArgumentParser(
         description="Image-based shape analysis pipeline (G2Image)"
     )

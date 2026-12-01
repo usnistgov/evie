@@ -94,7 +94,7 @@ def main() -> None:
     if fte:
         print(f"\n  '{fte[0]}' reached the FTE leaf: the joint gate fired and")
         print("  neither marginal did, so H_C = 0 was DEDUCED, not tested.")
-        print("  ⚠ FTE is a disjunction. It means genuine coupling OR a marginal")
+        print("  NOTE: FTE is a disjunction. It means genuine coupling OR a marginal")
         print("  difference below the power of the marginal tests. Reporting it")
         print("  as 'the coupling differs' would overclaim.")
         print("\n  It is also seed-sensitive at the nominal rate: pure coupling")

@@ -92,6 +92,12 @@ pip install -e "python/[gui,test]"      # a typical working set
 
 ## Quick start
 
+> **Note.** The terminal interface (`python -m evie`) and the web dashboard
+> (`python -m evie.gui`) are supplemental tools. They were created as wrappers
+> around the evie library using agentic AI models. Verify their results
+> independently, for example by calling the library functions directly or with
+> the MATLAB implementation. Both print this notice when they start.
+
 ### Interactive terminal UI
 
 ```bash
@@ -392,6 +398,13 @@ suites, were developed with the assistance of AI coding tools
 (Claude/Claude Code by Anthropic). All AI-generated content has been
 reviewed, but may contain errors or inconsistencies. Users should
 verify correctness for their specific applications.
+
+This applies most of all to the two supplemental tools, the terminal
+interface (`python -m evie`) and the web dashboard (`python -m evie.gui`):
+they were created as wrappers around the evie library using agentic AI
+models, and both say so when they start. Verify their results independently,
+for example by calling the library functions directly or with the MATLAB
+implementation.
 
 ### Commercial equipment and software
 

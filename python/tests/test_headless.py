@@ -78,6 +78,7 @@ def test_mmd_run_saves_results_and_a_log(two_groups, tmp_path):
     assert {str(saved["lbl0"]), str(saved["lbl1"])} == {"new", "old"}
     text = log.read_text(encoding="utf-8")
     assert "run specification" in text          # every value, in the log
+    assert "agentic AI models" in text          # the dashboard engine's notice
     assert '"shuff": 20' in text
     # the pipeline's own printed reports are in the record, not just the console
     assert "import_and_segment:" in text

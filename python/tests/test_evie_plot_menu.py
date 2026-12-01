@@ -221,8 +221,8 @@ class TestBuildMmdPlotOptions:
         titles = [opt[0] for opt in opts]
         assert any("Distance scatter" in t for t in titles)
         assert any("Product distance histogram" in t for t in titles)
-        assert any("SST plots — A" in t and "8 shapes" in t for t in titles)
-        assert any("SST plots — B" in t and "12 shapes" in t for t in titles)
+        assert any("SST plots: A" in t and "8 shapes" in t for t in titles)
+        assert any("SST plots: B" in t and "12 shapes" in t for t in titles)
         assert any("Witness function shapes" in t for t in titles)
         assert any("Witness function histogram" in t for t in titles)
         assert any("Decision landscape" in t for t in titles)
@@ -295,7 +295,7 @@ class TestBuildLoadedMmdPlotOptions:
             sst2_dProd=np.random.rand(n),
         ))
         titles = [opt[0] for opt in opts]
-        assert any(f"SST plots — A ({n} shapes)" in t for t in titles)
+        assert any(f"SST plots: A ({n} shapes)" in t for t in titles)
 
     def test_decision_gated_on_grid_size(self):
         from evie.load_display import _build_loaded_mmd_plot_options
@@ -348,7 +348,7 @@ class TestBuildLoadedG2PlotOptions:
         assert any("Shape eigenvalues" in t for t in titles)
         assert any("Product distance histogram" in t for t in titles)
         assert any("Distance scatter" in t for t in titles)
-        assert any(f"SST plots — all shapes ({n} shapes)" in t
+        assert any(f"SST plots: all shapes ({n} shapes)" in t
                    for t in titles)
         assert any("Per-cluster" in t for t in titles)
         assert any("Reconstruction error convergence" in t for t in titles)
@@ -447,8 +447,8 @@ _MMD_CATEGORIES = (
     "Segmented image overlays",
     "Distance scatter (Gr vs SPD)",
     "Product distance histogram",
-    "SST plots — A",
-    "SST plots — B",
+    "SST plots: A",
+    "SST plots: B",
     "Witness function shapes",
     "Witness function histogram",
     "Decision landscape",
@@ -459,7 +459,7 @@ _G2_CATEGORIES = (
     "Shape eigenvalues",
     "Product distance histogram",
     "Distance scatter (Gr vs SPD)",
-    "SST plots — all shapes",
+    "SST plots: all shapes",
     "Per-cluster shape overlays",
     "Reconstruction error convergence",
 )

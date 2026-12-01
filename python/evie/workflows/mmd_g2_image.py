@@ -682,7 +682,7 @@ def _build_mmd_plot_options(
                 ax.invert_yaxis()
                 ax.set_title(f"{lbl[0]} shapes")
             options.append(
-                (f"SST plots — {lbl[0]} ({len(X1)} shapes)",
+                (f"SST plots: {lbl[0]} ({len(X1)} shapes)",
                  _render_overlay1)
             )
 
@@ -695,7 +695,7 @@ def _build_mmd_plot_options(
                 ax.invert_yaxis()
                 ax.set_title(f"{lbl[1]} shapes")
             options.append(
-                (f"SST plots — {lbl[1]} ({len(X2)} shapes)",
+                (f"SST plots: {lbl[1]} ({len(X2)} shapes)",
                  _render_overlay2)
             )
 

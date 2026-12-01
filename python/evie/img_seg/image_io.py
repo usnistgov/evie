@@ -298,7 +298,7 @@ def _classify_modality(file_label_pairs) -> str:
         detail = '; '.join(f"{k} ({', '.join(v)})" for k, v in found.items())
         raise MixedModalityError(
             f"this dataset mixes modalities: {detail}. They are different "
-            "kinds of input and cannot form one coherent ensemble — split "
+            "kinds of input and cannot form one coherent ensemble; split "
             "them into separate directories."
         )
     return next(iter(found), 'grayscale')

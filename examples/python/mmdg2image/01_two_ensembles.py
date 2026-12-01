@@ -62,7 +62,7 @@ def main() -> None:
     print("  witness value later be traced back to the shape that produced it.")
 
     if len(names) != 2:
-        print(f"\n  ⚠ {len(names)} groups found. A two-sample test compares two;")
+        print(f"\n  WARNING: {len(names)} groups found. A two-sample test compares two;")
         print("    name the pair explicitly rather than letting the first two win.")
 
     # ---- figure -----------------------------------------------------------

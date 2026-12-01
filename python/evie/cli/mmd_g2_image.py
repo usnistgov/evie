@@ -30,6 +30,7 @@ from evie.mmd.shapemmd import shapemmd, MMDParams
 from evie.utils import setup_paths
 from evie.planar_curves import chiral_reference, sst_approx
 from evie.plots import plot_sst, plot_segimg, plot_decision, plot_scale_sweep
+from evie.terminal import tolerate_unencodable_output
 
 # Optional imports for visualization
 try:
@@ -40,6 +41,9 @@ except ImportError:
 
 
 def main():
+    # A file name outside the Windows code page must not crash the run when
+    # its output goes to a file (evie.terminal explains).
+    tolerate_unencodable_output()
     parser = argparse.ArgumentParser(
         description="MMD hypothesis test on image-derived shape boundaries"
     )

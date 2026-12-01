@@ -155,7 +155,7 @@ def main():
     args = ap.parse_args()
 
     if args.show_source:
-        print(f"# historical compute section — git show {PRE_ENGINE_REV}:"
+        print(f"# historical compute section: git show {PRE_ENGINE_REV}:"
               f"python/evie/workflows/g2_image.py (lines ~99-252)\n")
         src = subprocess.run(
             ["git", "show", f"{PRE_ENGINE_REV}:python/evie/workflows/g2_image.py"],
@@ -212,7 +212,7 @@ def main():
     print(f"\n[shapes]  ref N={ref['N']}  engine N={eng['N']}  "
           f"| ref r={ref['r']}  engine r={eng['r']}")
     if ref["N"] != eng["N"]:
-        print("!! sample counts differ — segmentation mismatch; aborting compare")
+        print("!! sample counts differ (segmentation mismatch); aborting compare")
         return 2
 
     keys = ["dProd", "dGr", "dSPD", "U_r", "X0", "Sigma", "spd_coords", "err"]
@@ -232,10 +232,10 @@ def main():
 
     print("-" * 40)
     if all_ok:
-        print("\nPASS — the engine reproduces the pre-engine pipeline "
+        print("\nPASS: the engine reproduces the pre-engine pipeline "
               "bit-for-bit.")
         return 0
-    print("\nFAIL — differences found. If max|Δ| is ~1e-12 the cause is "
+    print("\nFAIL: differences found. If max|diff| is ~1e-12 the cause is "
           "harmless FP reassociation (e.g. parallel reduction order); if "
           "larger, investigate the runner orchestration.")
     return 1

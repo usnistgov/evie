@@ -129,7 +129,7 @@ def _print_seg_param_subtable(console: Console, data: dict) -> None:
         scale = sk.get("scale", "?")
         min_arc = sk.get("min_arc", "?")
         sub_reg = sk.get("sub_reg")
-        sub_reg_str = "—" if not sub_reg else str(sub_reg)
+        sub_reg_str = "-" if not sub_reg else str(sub_reg)
         keep_border = sk.get("keep_border", False)
         tbl.add_row(
             str(sub_lbl), str(method), str(scale), str(min_arc), sub_reg_str,
@@ -482,7 +482,7 @@ def _build_loaded_mmd_plot_options(
             ax.invert_yaxis()
             ax.set_title(f"{label} shapes")
         options.append(
-            (f"SST plots — {label} ({N_ens} shapes)", _render_overlay)
+            (f"SST plots: {label} ({N_ens} shapes)", _render_overlay)
         )
 
     # Witness shapes (4-panel) and witness histogram — recomputed on
@@ -649,7 +649,7 @@ def _build_loaded_mmd_plot_options(
             N2 = sst2_T.shape[1] if sst2_T is not None else "?"
             return (
                 f"Witness {view} (r={r_c}, n_re={n_re_saved}, "
-                f"tests={test_str}, N1={N1}, N2={N2}) — computing + "
+                f"tests={test_str}, N1={N1}, N2={N2}): computing and "
                 f"rendering..."
             )
 
@@ -886,7 +886,7 @@ def _build_loaded_g2_plot_options(
             ax.invert_yaxis()
             ax.set_title(r"$d_{Gr \times P}(([X_0], P_0), \cdot)$")
         options.append(
-            (f"SST plots — all shapes ({N} shapes)", _render_overlay)
+            (f"SST plots: all shapes ({N} shapes)", _render_overlay)
         )
 
         if dGr is not None and dSPD is not None:
@@ -1007,7 +1007,7 @@ def display_mmd_sweep(console: Console, data: dict) -> None:
             break
 
         tbl = Table(
-            title=f"\n{t_label} — Rejections per Scale",
+            title=f"\n{t_label}: Rejections per Scale",
             show_header=True,
             header_style="table.header",
         )
@@ -1032,7 +1032,7 @@ def display_mmd_sweep(console: Console, data: dict) -> None:
                 shapes_str = "?"
 
             if n_tot == 0:
-                tbl.add_row(f"{scale:.1f}", shapes_str, "SKIPPED", "—")
+                tbl.add_row(f"{scale:.1f}", shapes_str, "SKIPPED", "-")
             else:
                 rate = n_rej / n_tot
                 if rate > 0.5:

@@ -89,10 +89,16 @@ def test_every_example_runs():
 
     env = dict(os.environ)
     env.pop("EVIE_EXAMPLES_INTERACTIVE", None)   # force the headless backend
+    # Output to a pipe on Windows: the system code page, not UTF-8.  An
+    # example printing a character outside cp1252 crashes there, so make
+    # every runner see the same pipe (RC5, 2026-11-30).
+    env.pop("PYTHONUTF8", None)
+    env["PYTHONIOENCODING"] = "cp1252"
 
     proc = subprocess.run(
         [sys.executable, str(RUN_ALL), "--fast"],
-        capture_output=True, text=True, cwd=str(REPO), env=env, timeout=900,
+        capture_output=True, encoding="cp1252", errors="replace",
+        cwd=str(REPO), env=env, timeout=900,
     )
 
     tail = "\n".join(proc.stdout.splitlines()[-30:])

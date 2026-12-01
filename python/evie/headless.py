@@ -337,6 +337,9 @@ def run_headless(config_path: str, img_dir: Optional[str] = None, *,
         logger = _make_logger(log_path)
 
         logger.info(f"evie {__version__} headless run")
+        # The run goes through the dashboard's engine, so the same notice.
+        from evie.terminal import AI_NOTICE
+        logger.info(f"note    : {AI_NOTICE}")
         logger.info(f"config  : {Path(config_path).resolve()}")
         logger.info(f"data    : {spec.img_dir}")
         logger.info(f"results : {out}")

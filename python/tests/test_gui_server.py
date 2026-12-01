@@ -900,6 +900,31 @@ class TestOneDashboardAtATime:
         assert f"ssh -N -L {port}:127.0.0.1:{port}" in out
         assert f"http://127.0.0.1:{port}/?t=" in out
 
+    def test_the_banner_survives_a_code_page_pipe_and_shows_the_notice(
+            self, launch, monkeypatch):
+        """Output to a file on Windows is cp1252.  The banner names the
+        install folder, which is the user's to name (a folder such as
+        C:\\Users\\Lukasz with its Polish L), so the launcher writes what it
+        cannot encode as an escape code instead of exiting before it serves.  The banner also
+        carries the AI notice (the owner, 2026-11-30)."""
+        import io
+        import sys
+        import evie
+        from evie.terminal import AI_NOTICE
+        raw = io.BytesIO()
+        out = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+        monkeypatch.setattr(sys, "stdout", out)
+        # The banner prints the version beside the folder: a stand-in for a
+        # folder name outside the code page.
+        monkeypatch.setattr(evie, "__version__", "1.0.0+\u0141ukasz")
+        rc, calls = launch("--port", str(_free_port()))
+        (sock,) = calls["sockets"]
+        sock.close()
+        out.flush()
+        text = raw.getvalue().decode("cp1252")
+        assert rc == 0 and "1.0.0+\\u0141ukasz" in text
+        assert AI_NOTICE in " ".join(text.split())
+
     def test_a_busy_port_refuses_and_opens_nothing(self, launch, capsys):
         import socket
         with socket.socket() as holder:         # listens, never answers

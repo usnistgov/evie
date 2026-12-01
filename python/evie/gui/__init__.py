@@ -78,7 +78,7 @@ def _port_busy_message(port: int) -> str:
             f"  so this one was NOT started.\n\n"
             f"  The running one keeps the code it started with.  If it predates\n"
             f"  your last pull or reinstall, it is showing the OLD version.\n"
-            f"  Quit it with its ⏻ button (or Ctrl-C in its terminal), then\n"
+            f"  Quit it with its quit button (or Ctrl-C in its terminal), then\n"
             f"  launch again.  If its tab is gone, find and stop the process:\n"
             f"{find}\n")
     return (
@@ -157,6 +157,11 @@ def main(argv=None) -> int:
     import threading
     import webbrowser
 
+    from evie.terminal import ai_notice, tolerate_unencodable_output
+    # Before anything prints: the banner names the install folder, and a
+    # user's folder name must not crash the launch when output goes to a
+    # file on Windows.
+    tolerate_unencodable_output()
     parser = argparse.ArgumentParser(prog="python -m evie.gui",
                                      description="EVIE dashboard server")
     parser.add_argument("--port", type=int, default=8765)
@@ -210,7 +215,8 @@ def main(argv=None) -> int:
           f"  serving evie {evie.__version__} from {Path(evie.__file__).parent}\n"
           f"  (localhost only; the token in the URL is this session's key:\n"
           f"  keep this terminal's output to yourself)\n"
-          f"  Quit from the dashboard's ⏻ button, or press Ctrl-C here.\n")
+          f"  Quit from the dashboard's quit button, or press Ctrl-C here.\n\n"
+          f"{ai_notice()}\n")
 
     # The token must never sit on a command line other accounts can list
     # (see _launch_mode).

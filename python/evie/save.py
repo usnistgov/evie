@@ -329,7 +329,7 @@ def prompt_save(
     try:
         out = save_results(data, path)
         size_mb = os.path.getsize(out) / (1024 * 1024)
-        console.print(f"  Saved → {out} ({size_mb:.1f} MB)")
+        console.print(f"  Saved to {out} ({size_mb:.1f} MB)")
         return True
     except Exception as e:
         console.print(f"  [error]Save failed: {e}[/]")

@@ -51,7 +51,7 @@ def wasserstein(diag1: np.ndarray, diag2: np.ndarray, order: float = 1.0) -> flo
     """
     if order != 1.0:
         raise NotImplementedError(
-            f"order={order} is not supported; persim only computes W₁ (order=1). "
+            f"order={order} is not supported; persim only computes W_1 (order=1). "
             "For higher-order Wasserstein use gudhi.wasserstein.wasserstein_distance directly."
         )
     pm = _require_persim()

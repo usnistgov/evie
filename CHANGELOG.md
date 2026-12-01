@@ -49,7 +49,9 @@ experiments and non-redistributable data are not included.
 - **EVIE**, an interactive terminal UI, and a local web dashboard (`[gui]`)
   bound to loopback with a per-session token. The dashboard writes complete
   run configurations, saves hand-built ensemble sets, and narrates each run
-  as the routines it calls.
+  as the routines it calls. Both are supplemental tools, created as wrappers
+  around the library using agentic AI models; each prints a notice saying so
+  when it starts. Verify their results independently.
 - **Headless runs**: `python -m evie --headless --config run.evierc --dir DATA`
   runs a complete configuration unattended, writing results and a log.
 - **In-app help**: one set of pages, read by the dashboard terminal (`help`),
@@ -116,6 +118,12 @@ experiments and non-redistributable data are not included.
   default**, because the two seed independently. Deterministic
   quantities are. Python's `permutations='matlab'` option replays MATLAB's
   permutation draws for a seed, for work that must reproduce a MATLAB run.
+- What evie prints to a terminal is plain ASCII, except help-page math and
+  the names of your own files and folders. On Windows, output sent to a file
+  or a pipe uses the system code page unless UTF-8 mode is on, so there a
+  character outside it prints as its escape code (`≥` for the
+  greater-or-equal sign), as Python's error output does; set `PYTHONUTF8=1`
+  to keep the character itself. A console shows it either way.
 - The GIS reader has no MATLAB counterpart, deliberately: shapefiles there
   require a proprietary toolbox with no Octave equivalent. Convert to CSV or
   the packed format, which both languages read.

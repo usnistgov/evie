@@ -114,7 +114,7 @@ def read_manifest(path: Union[str, Path]) -> Dict[str, Any]:
     if schema > MANIFEST_SCHEMA:
         raise EnsembleManifestError(
             f"{p} uses manifest schema {doc.get('schema')}, but this EVIE "
-            f"understands up to {MANIFEST_SCHEMA} — upgrade EVIE to open it")
+            f"understands up to {MANIFEST_SCHEMA}; upgrade EVIE to open it")
 
     ens = doc.get("ensembles")
     if not isinstance(ens, list) or len(ens) < 2:
@@ -241,7 +241,7 @@ def resolve(path: Union[str, Path], *,
                 if k < len(recorded) and recorded[k] != names[i]:
                     raise EnsembleManifestError(
                         f"ensemble {label!r}: {src_dir.name} changed since "
-                        f"this set was saved — position {i} was "
+                        f"this set was saved: position {i} was "
                         f"{recorded[k]!r}, now {names[i]!r}. Re-open the set "
                         f"and confirm membership; running it as-is would "
                         f"compare different images than intended.")

@@ -848,7 +848,7 @@ def run_mmdg2image(spec: RunSpec, ctx: RunnerContext,
                 for sub in spec.seg_kw_per_label)
         else:
             n_imgs = len(discover_and_validate_images(spec.img_dir))
-        seg_label = ("Scale sweep — segmenting the images once "
+        seg_label = ("Scale sweep: segmenting the images once "
                      "(the scale only changes how outlines are traced)")
         seg_done = {"n": 0}
 
@@ -868,7 +868,7 @@ def run_mmdg2image(spec: RunSpec, ctx: RunnerContext,
         for i_s, scale in enumerate(scale_vals):
             ctx.check_cancelled()
             ctx.emit(Progress(stage=Stage.SWEEP, done=i_s, total=n_scales,
-                              label=f"Scale sweep — scale {scale:g} "
+                              label=f"Scale sweep: scale {scale:g} "
                                     f"({i_s + 1}/{n_scales})"))
             X1_s, X2_s = sweep_ensembles(
                 spec.img_dir, dict(spec.seg_kw), scale, lbl,

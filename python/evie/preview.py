@@ -314,7 +314,7 @@ def preview_seg_loop(
                 else:
                     _show_preview(prev_info, seg_kw)
 
-            console.print("  [muted]Preview window opened — review, then answer below.[/]")
+            console.print("  [muted]Preview window opened: review, then answer below.[/]")
 
             accept = Confirm.ask(
                 "\n  Accept segmentation parameters?", default=True, console=console

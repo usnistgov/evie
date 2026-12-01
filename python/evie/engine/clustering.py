@@ -124,7 +124,7 @@ _METHODS: Dict[str, ClusterMethod] = {
             "inner to outer."),
         use_when=(
             "You want to stratify an ensemble by how far it departs from the "
-            "mean — the typical core, the intermediate band, the outliers — "
+            "mean (the typical core, the intermediate band, the outliers) "
             "rather than find modes in a scatter."),
         caveat=(
             "Uses only the radius, so two shapes that differ in <i>kind</i> but "
@@ -134,7 +134,7 @@ _METHODS: Dict[str, ClusterMethod] = {
             "no flattening distortion at all."),
     ),
     "average": ClusterMethod(
-        key="average", label="agglomerative · average", fn=_linkage("average"),
+        key="average", label="agglomerative, average", fn=_linkage("average"),
         theory=(
             "Hierarchical agglomerative clustering. Starts with every shape in "
             "its own cluster and repeatedly merges the two whose <i>average</i> "
@@ -145,14 +145,14 @@ _METHODS: Dict[str, ClusterMethod] = {
             "size and is stable against a few outliers."),
         caveat=(
             "Uses pairwise separation, which the flattening distorts away from "
-            "the mean — so read the result as local structure relative to the "
+            "the mean, so read the result as local structure relative to the "
             "mean, not as a global statement about the manifold."),
     ),
     "ward": ClusterMethod(
-        key="ward", label="agglomerative · ward", fn=_linkage("ward"),
+        key="ward", label="agglomerative, ward", fn=_linkage("ward"),
         theory=(
             "Agglomerative clustering that merges whichever pair increases "
-            "total within-cluster variance the least — the hierarchical "
+            "total within-cluster variance the least: the hierarchical "
             "analogue of what k-means optimizes."),
         use_when=(
             "You expect compact, roughly equal-sized groups and want crisper "
@@ -165,7 +165,7 @@ _METHODS: Dict[str, ClusterMethod] = {
             "distances as a feature."),
     ),
     "complete": ClusterMethod(
-        key="complete", label="agglomerative · complete", fn=_linkage("complete"),
+        key="complete", label="agglomerative, complete", fn=_linkage("complete"),
         theory=(
             "Agglomerative clustering that merges the pair whose <i>furthest</i> "
             "two members are closest, so every cluster has a bounded diameter."),
@@ -177,10 +177,10 @@ _METHODS: Dict[str, ClusterMethod] = {
             "back indefinitely."),
     ),
     "single": ClusterMethod(
-        key="single", label="agglomerative · single", fn=_linkage("single"),
+        key="single", label="agglomerative, single", fn=_linkage("single"),
         theory=(
             "Agglomerative clustering that merges the pair whose <i>closest</i> "
-            "two members are nearest — a nearest-neighbour chain."),
+            "two members are nearest: a nearest-neighbour chain."),
         use_when=(
             "Clusters are elongated or filamentary rather than blobs, e.g. a "
             "family of shapes deforming continuously along a path."),
@@ -199,7 +199,7 @@ _METHODS: Dict[str, ClusterMethod] = {
             "matrix becomes expensive."),
         caveat=(
             "Assumes isotropic, similarly-sized clusters. Centroids are "
-            "arithmetic means in the chosen coordinates — legitimate in a "
+            "arithmetic means in the chosen coordinates, legitimate in a "
             "tangent space, but note a centroid is a point in normal "
             "coordinates, not a Karcher mean of the shapes it covers. Seeded "
             "for reproducibility, though it can still settle in a local "

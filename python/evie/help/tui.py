@@ -32,7 +32,7 @@ def print_page(console: Console, page: "corpus.Page", full: bool = False) -> Non
     v = corpus.view(page, full=full)
     console.print()
     console.print(f"  [heading]{v['title']}[/]")
-    where = [f"{v['section']} · {v['category']}"]
+    where = [f"{v['section']} / {v['category']}"]
     if v["matlab"]:
         where.append(f"MATLAB: {v['matlab']}")
     if v["python"]:
@@ -48,7 +48,7 @@ def print_page(console: Console, page: "corpus.Page", full: bool = False) -> Non
             console.print(_indent(_text(block["spans"])))
         elif kind == "list":
             for item in block["items"]:
-                console.print(_indent(Text("• ") + _text(item), 3))
+                console.print(_indent(Text("- ") + _text(item), 3))
         elif kind == "code":
             console.print(_indent(Text(block["text"], style="muted"), 4))
         elif kind == "table":
@@ -72,7 +72,7 @@ def print_page(console: Console, page: "corpus.Page", full: bool = False) -> Non
             table.add_column("Default")
             table.add_column("Valid values")
             for row in block["rows"]:
-                table.add_row(row["name"], row["default"], row["valid"] or "—")
+                table.add_row(row["name"], row["default"], row["valid"] or "-")
             console.print(_indent(table))
     if v["see_also"]:
         console.print()
@@ -134,8 +134,8 @@ def help_menu(console: Console) -> None:
     kinds = {"1": "term", "2": "param", "3": "routine"}
     while True:
         console.print()
-        console.print("  [heading]Help[/]  [muted]— the same pages as "
-                      "`help` in the dashboard[/]")
+        console.print("  [heading]Help[/]  [muted](the same pages as "
+                      "`help` in the dashboard)[/]")
         choice = prompt_menu(console, [
             "[1] Glossary",
             "[2] Parameters",

@@ -86,7 +86,7 @@ def main() -> None:
         if len(row_votes) > 1:
             flip = [r_vals[i] for i in range(len(r_vals))
                     if rows[i] != rows[0]]
-            print(f"  ⚠ but the ROWS disagree: the verdict changes at r = "
+            print(f"  WARNING: the ROWS disagree; the verdict changes at r = "
                   f"{flip[0]}.")
         print()
 
@@ -94,7 +94,7 @@ def main() -> None:
     print("  is unanimous and 1 when a row splits 50/50, and it says how much")
     print("  the verdict depended on the landmark count.")
     print()
-    print("  ⚠ It is blind to disagreement BETWEEN rows, by construction. Above,")
+    print("  NOTE: it is blind to disagreement BETWEEN rows, by construction. Above,")
     print("  the Grassmannian channel accepts at r = 2 and rejects for every")
     print("  larger r, while reporting ambiguity 0 throughout -- because each")
     print("  row really is internally unanimous. Read the whole landscape; a")

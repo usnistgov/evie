@@ -177,7 +177,7 @@ def select_backend(
         raise ValueError(
             f"Unknown SRQD backend {preferred!r}.  Accepted values are "
             f"{{'auto', 'multiprocess', 'sequential'}}.  The 'numba' and "
-            f"'cuda' strings were removed in v2.0.x — see the parallel.py "
+            f"'cuda' strings were removed in v2.0.x; see the parallel.py "
             f"module docstring."
         )
 

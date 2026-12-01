@@ -181,9 +181,9 @@ def format_replay_table(rec: SessionRecord):
     dir_name = Path(rec.img_dir).name
 
     if rec.workflow == "g2_image":
-        title = f"G2Image — {dir_name}/"
+        title = f"G2Image: {dir_name}/"
     else:
-        title = f"mmdG2Image — {dir_name}/"
+        title = f"mmdG2Image: {dir_name}/"
 
     tbl = Table(title=title, show_header=True, header_style="table.header",
                 expand=False, padding=(0, 1))

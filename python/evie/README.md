@@ -4,6 +4,12 @@ EVIE is an interactive terminal interface for the TDA-SST shape analysis
 pipeline. It wraps the Python port of the MATLAB G2Image and mmdG2Image
 workflows in a guided, menu-driven CLI built on [Rich](https://github.com/Textualize/rich).
 
+> **Note.** The terminal interface (`python -m evie`) and the web dashboard
+> (`python -m evie.gui`) are supplemental tools. They were created as wrappers
+> around the evie library using agentic AI models. Verify their results
+> independently, for example by calling the library functions directly or with
+> the MATLAB implementation. Both print this notice when they start.
+
 This software is publicly available according to the NIST statements of
 copyright, fair use and licensing; see
 https://www.nist.gov/director/copyright-fair-use-and-licensing-statements-srd-data-and-software
@@ -416,6 +422,7 @@ python/evie/
     __main__.py       # python -m evie entry point (--quick, --dir, --allow-external-paths)
     app.py            # main menu loop; applies .evierc [performance] overrides on startup
     banner.py         # ASCII art banner
+    terminal.py       # the AI notice; commands escape what their output cannot encode
     preview.py        # segmentation preview / retry loop
     prompts.py        # reusable Rich prompt helpers
     save.py           # build result dicts, prompt to save .npz
@@ -795,7 +802,8 @@ prompts.py
  └─── evie.img_seg.load_image          [lazy, in _get_image_extents]
 
 session.py     ── jsonschema, schemas/session_schema.json (pure JSON I/O)
-banner.py      ── no pipeline dependencies (pure Rich output)
+banner.py      ── no pipeline dependencies (pure Rich output); evie.terminal
+terminal.py    ── standard library only (textwrap)
 save.py        ── numpy only (np.savez_compressed)
 load.py        ── numpy, rich, evie.plots.plot_decision [lazy] (loads .npz, displays summary tables, per-scale landscape selector)
 help/          ── rich + tomllib; reads SegParams / RunSpec / evie.validation lazily, for values

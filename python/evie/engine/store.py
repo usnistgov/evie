@@ -209,7 +209,7 @@ class ResultStore:
             raise KeyError(f"unknown image_id {image_id}")
         if getattr(infos[image_id], "img", None) is None:
             raise KeyError(f"image {image_id} has no pixel data "
-                           "(loaded session — images are not stored in .npz)")
+                           "(loaded session; images are not stored in .npz)")
         arr = np.asarray(infos[image_id].img)
 
         # An EBSD "image" is a grain-ID map: the values are arbitrary labels
@@ -684,7 +684,7 @@ class ResultStore:
     def _sweep_arrays(self) -> Dict[str, np.ndarray]:
         sv = self._d.get("scale_vals")
         if sv is None or self._d.get("MMD_all") is None:
-            raise RuntimeError("no scale sweep in this run — set scales "
+            raise RuntimeError("no scale sweep in this run; set scales "
                                "in the run form")
         out = {"scale_vals": np.asarray(sv, dtype=float),
                "MMD_all": np.asarray(self._d.get("MMD_all"), dtype=float),

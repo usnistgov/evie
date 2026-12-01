@@ -190,7 +190,7 @@ def plot_witness_shapes(
 
     if Xapprx1 is None or Xapprx2 is None:
         raise ValueError(
-            "SST Xapprx is None — call sst_approx() before plot_witness_shapes()"
+            "SST Xapprx is None; call sst_approx() before plot_witness_shapes()"
         )
 
     if lbl is None:

@@ -169,7 +169,7 @@ def load_session(path: str) -> Tuple[ResultStore, SimpleNamespace, Dict[str, Any
     else:
         sst = _build_sst(data)
         if sst is None:
-            raise ValueError("file has no SST arrays — not an EVIE session?")
+            raise ValueError("file has no SST arrays; not an EVIE session?")
         rmse = None
         if data.get("err") is not None and data.get("err_dim") is not None:
             rmse = SimpleNamespace(err=_arr(data, "err"),

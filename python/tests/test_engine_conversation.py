@@ -1,6 +1,6 @@
 """The terminal's conversation: one Call event per pipeline routine.
 
-The dashboard reads these as ``srqd(n_re=500, stype=periodic) → curves=565``,
+The dashboard reads these as ``srqd(n_re=500, stype=periodic) -> curves=565``,
 with each routine name a link to its help page.  These tests pin what a
 reader relies on: the calls come in pipeline order, they name routines that
 have help pages, they carry plain JSON values, every two-sample grid cell is
@@ -59,7 +59,7 @@ def test_g2image_conversation_in_pipeline_order(two_groups):
         "SPD_intrinsicmean", "SPD_PGA", "sst_approx", "sst_rmse"]
     first = _calls(events)[0]
     assert first.args["seg_type"] == "mask" and first.result["shapes"] == 6
-    assert _calls(events)[1].text() == "srqd(n_re=50, stype=periodic) → curves=6"
+    assert _calls(events)[1].text() == "srqd(n_re=50, stype=periodic) -> curves=6"
 
 
 def test_mmd_reports_every_grid_cell(two_groups):

@@ -41,3 +41,12 @@ class TestBanner:
     def test_greeting(self):
         output = self._capture(version="1.0", cwd="/tmp")
         assert "Evie" in output
+
+    def test_ai_notice(self):
+        """The owner, 2026-11-30: the notice is shown in the terminal when
+        the terminal interface is launched."""
+        from evie.terminal import AI_NOTICE
+        buf = StringIO()
+        console = make_console(file=buf, width=80, color_system=None)
+        render_banner(console, version="1.0", cwd="/tmp")
+        assert AI_NOTICE in " ".join(buf.getvalue().split())

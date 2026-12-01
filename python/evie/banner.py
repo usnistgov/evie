@@ -4,6 +4,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 
+from evie.terminal import ai_notice
+
 LOGO = r"""
       ___                                    ___     
      /  /\          ___        ___          /  /\    
@@ -31,4 +33,5 @@ def render_banner(console: Console, version: str, cwd: str,
         lines.append(f"\n {last_session}\n", style="italic muted")
 
     console.print(Panel(lines, border_style="accent", expand=False))
+    console.print(Text(ai_notice(indent=" ") + "\n", style="warning"))
     console.print(" Hello! I'm [accent.bold]Evie[/]. I help you analyze and compare shapes in images.\n")
