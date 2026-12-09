@@ -150,8 +150,26 @@ def _private_redirect(url: str):
     return folder
 
 
+def _report_refusals_here():
+    """Send the dashboard's reports of refused requests to this terminal.
+
+    They go to standard error, beside uvicorn's own warnings, as bare lines.
+    Returns the handler, for the caller to remove when the server stops.
+    """
+    import logging
+    import sys
+    from .server import REFUSALS_LOGGER
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger = logging.getLogger(REFUSALS_LOGGER)
+    logger.addHandler(handler)
+    logger.setLevel(logging.WARNING)
+    return handler
+
+
 def main(argv=None) -> int:
     import argparse
+    import logging
     import secrets
     import shutil
     import threading
@@ -198,7 +216,7 @@ def main(argv=None) -> int:
         print(_port_busy_message(args.port))
         return 1
 
-    from .server import code_digest
+    from .server import REFUSALS_LOGGER, code_digest
     token = secrets.token_urlsafe(16)
     app = create_app(token=token, allow_external=args.allow_external,
                      config_path=args.config, started_digest=code_digest())
@@ -245,9 +263,13 @@ def main(argv=None) -> int:
                             log_level="warning")
     server = uvicorn.Server(config)
     app.state.server = server
+    reports = _report_refusals_here()
     try:
         server.run(sockets=[sock])
     finally:
+        # What the last report held back is still worth knowing.
+        app.state.refusals.flush()
+        logging.getLogger(REFUSALS_LOGGER).removeHandler(reports)
         if redirect is not None:
             shutil.rmtree(redirect, ignore_errors=True)
     return 0

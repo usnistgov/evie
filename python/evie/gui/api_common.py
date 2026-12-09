@@ -8,7 +8,8 @@ from pathlib import Path
 
 from fastapi import HTTPException, Request
 
-from .server import request_token, token_ok
+from .server import (NO_TOKEN, WRONG_TOKEN, report_refusal, request_token,
+                     token_ok)
 
 # Imported, not re-declared.  This module carried its own hand-written copy of
 # the image-extension set until 2026-08-13, which made three copies in the tree
@@ -18,7 +19,12 @@ from evie.img_seg.image_io import _ALL_EXTS, _EBSD_EXTS, _IMG_EXTS  # noqa: F401
 
 
 def _auth(request: Request) -> None:
-    if not token_ok(request.app, request_token(request)):
+    supplied = request_token(request)
+    if not token_ok(request.app, supplied):
+        # The path from the scope, as the host guard takes it.
+        report_refusal(request.app, request.method, request.scope["path"],
+                       WRONG_TOKEN if supplied else NO_TOKEN,
+                       origin=request.headers.get("origin"))
         raise HTTPException(status_code=401, detail="missing or bad token")
 
 

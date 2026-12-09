@@ -1,5 +1,14 @@
 [build-system]
-requires = ["setuptools>=82.0.1"]
+# >=84.1.0 for two advisories the old >=82.0.1 floor admitted:
+#   PYSEC-2026-3447      sdist builds matched MANIFEST.in excludes without
+#                        Unicode normalization, so on macOS (APFS/HFS+) an
+#                        excluded file could ship in the sdist.  Fixed 83.0.0.
+#   GHSA-xmj3-9gf7-h52w  on Windows, a crafted wheel's namespace_packages.txt
+#                        could create an __init__.py outside the egg dir.
+#                        Fixed 84.1.0.
+# The test-floors audit never saw this: it compiles [project] dependencies,
+# and a build backend is not one.  Its audit step now reads this table too.
+requires = ["setuptools>=84.1.0"]
 build-backend = "setuptools.build_meta"
 
 [project]

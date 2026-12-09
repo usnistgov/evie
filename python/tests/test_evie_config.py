@@ -4,6 +4,8 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from evie.config import (
@@ -360,3 +362,30 @@ class TestRunConfigExport:
                                       existing_path=str(p))
         assert "[profile.t]" in text and 'DS = "t"' in text
         assert not p.exists()
+
+    @pytest.mark.parametrize("name", [
+        "line\nbreak", "carriage\rreturn", "tab\there",
+        'quote"and' + chr(92) + "backslash",
+        "nul\x00del\x7f", "bell\x07escape\x1b",
+        'ds"\n[run]\nworkflow = "evil',          # tries to start a table
+        "caf" + chr(0xE9) + " " + chr(0x2600),    # non-ASCII stays as is
+    ])
+    def test_any_folder_name_round_trips(self, tmp_path, name):
+        """A dataset folder name reads back exactly, whatever it holds.
+
+        On Linux a folder name may contain a line break or another control
+        character.  The name is written as a value (``[run] dataset``) and as
+        a key (``[directories]``); TOML forbids raw control characters in
+        both, so the writer must escape them, or the file will not load.
+        """
+        import tomllib
+        _, text = render_run_config(
+            "p", "/d/" + name, "g2image", {"seg_type": "morph"},
+            pipeline={"r": 4, "n_re": 40, "cut": False},
+            existing_path=str(tmp_path / "x.evierc"),
+            run={"workflow": "g2image", "dataset": name})
+        data = tomllib.loads(text)
+        assert data["run"] == {"workflow": "g2image", "dataset": name}
+        # The key is the folder's name as this platform reads the path: on
+        # Windows a backslash is a separator, so it differs from ``name`` there.
+        assert data["directories"] == {Path("/d/" + name).name: "p"}

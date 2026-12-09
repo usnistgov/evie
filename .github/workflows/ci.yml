@@ -139,8 +139,22 @@ jobs:
       # The security job audits the newest resolution, which a fresh install
       # gets today.  This audits what the declared floors still PERMIT.  uvx
       # keeps pip-audit's own dependencies out of the floor environment.
+      # [build-system] requires is not a [project] dependency, so uv pip compile
+      # leaves it out of floors.txt.  Pin each `>=` floor there to its lowest
+      # admitted version and audit it beside the runtime floors.
       - name: Audit the floors for known advisories
-        run: uvx pip-audit -r floors.txt --no-deps --disable-pip --progress-spinner off
+        run: |
+          python - >> floors.txt <<'EOF'
+          import re, tomllib
+          with open("python/pyproject.toml", "rb") as f:
+              requires = tomllib.load(f)["build-system"]["requires"]
+          for req in requires:
+              m = re.fullmatch(r"\s*([A-Za-z0-9_.\-]+)\s*>=\s*([^,;\s]+)\s*", req)
+              if not m:
+                  raise SystemExit(f"build requirement without a plain >= floor: {req!r}")
+              print(f"{m.group(1)}=={m.group(2)}")
+          EOF
+          uvx pip-audit -r floors.txt --no-deps --disable-pip --progress-spinner off
 
   security:
     runs-on: ubuntu-latest

@@ -91,18 +91,27 @@ experiments and non-redistributable data are not included.
   they would be opened, the terminal UI asks before reopening an image
   directory that a results file names, and on Windows a network path is
   refused before anything asks whether it exists.
+- The dashboard checks its session token before anything else in a request,
+  parameter validation included, on every route; a test sends every route a
+  request without it.
 - The dashboard serves a Content-Security-Policy that lets only its own script
   run, checks the Host header, refuses requests from any other origin (another
   port on the same machine included), keeps its session token off command
   lines and out of the address bar, and will not start on a port that is
   already in use.
+- The dashboard reports each request it refuses in the terminal that started
+  it: never with the token, with what the request supplied written as escape
+  sequences, and at most one report every 10 seconds.
 - The dashboard loads and saves sessions and configurations only as `.npz` and
   `.evierc`, only in its own folders, without creating folders, and replaces a
   file only when asked.
 - MATLAB's `setup()` fetches its two dependencies at pinned commits, and the
   data fetch scripts verify each download's SHA-256.
 - Continuous integration audits the declared minimum version of every
-  dependency, not only the newest.
+  dependency, not only the newest, and of the build requirement
+  (`setuptools>=84.1.0`).
+- [SECURITY.md](SECURITY.md) records a review against the OWASP Top 10 (2025),
+  category by category.
 
 ### Known limitations
 

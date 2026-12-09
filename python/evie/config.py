@@ -330,6 +330,33 @@ def _write_toml(path: Path, data: dict) -> None:
     path.write_text(_render_toml(data), encoding="utf-8")
 
 
+_BS = chr(92)   # a backslash, spelled so that no escape sequence is needed here
+_TOML_SHORT_ESCAPES = {"\b": _BS + "b", "\t": _BS + "t", "\n": _BS + "n",
+                       "\f": _BS + "f", "\r": _BS + "r", '"': _BS + '"',
+                       _BS: _BS + _BS}
+
+
+def _toml_basic_string(s: str) -> str:
+    """``s`` as a quoted TOML basic string that reads back as exactly ``s``.
+
+    TOML forbids control characters inside a basic string, so each one is
+    written as an escape: the short form where TOML has one, otherwise the
+    four-digit Unicode escape.  Strings written here can come from folder
+    names, and on Linux a folder name may hold a line break; escaping only the
+    backslash and the quote wrote such a name raw, and the file then refused
+    to load.
+    """
+    out = []
+    for ch in s:
+        if ch in _TOML_SHORT_ESCAPES:
+            out.append(_TOML_SHORT_ESCAPES[ch])
+        elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+            out.append(f"{_BS}u{ord(ch):04X}")
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
+
+
 def _render_toml(data: dict) -> str:
     """Serialize a dict as TOML text.
 
@@ -358,8 +385,7 @@ def _render_toml(data: dict) -> str:
         k = str(k)
         if _BARE_KEY.match(k):
             return k
-        esc = k.replace("\\", "\\\\").replace('"', '\\"')
-        return f'"{esc}"'
+        return _toml_basic_string(k)
 
     def _format_value(v):
         if isinstance(v, bool):
@@ -374,8 +400,7 @@ def _render_toml(data: dict) -> str:
             # raw produced a file that would not parse back (or silently
             # mangled the path).  Paths are additionally stored as POSIX-style
             # by the callers, but escaping here keeps any string safe.
-            esc = v.replace("\\", "\\\\").replace('"', '\\"')
-            return f'"{esc}"'
+            return _toml_basic_string(v)
         elif isinstance(v, (list, tuple)):
             items = ", ".join(_format_value(item) for item in v)
             return f"[{items}]"

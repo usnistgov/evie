@@ -11,7 +11,8 @@ import asyncio
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from .server import host_ok, origin_ok, token_ok
+from .server import (NO_TOKEN, NOT_LOCALHOST, OTHER_SITE, WRONG_TOKEN,
+                     host_ok, origin_ok, report_refusal, token_ok)
 
 router = APIRouter()
 
@@ -21,11 +22,23 @@ async def ws_events(websocket: WebSocket):
     app = websocket.app
     # The HTTP middleware never sees a WebSocket handshake, so the Host check
     # it applies to every other route is repeated here, with the page's Origin.
+    # Each refusal is reported, as the middleware and the token check report
+    # theirs.
     host = websocket.headers.get("host")
-    if not (host_ok(host) and origin_ok(websocket.headers.get("origin"), host)):
+    origin = websocket.headers.get("origin")
+    if not host_ok(host):
+        report_refusal(app, "WEBSOCKET", "/ws", NOT_LOCALHOST,
+                       host=host or "(none)")
         await websocket.close(code=4403)
         return
-    if not token_ok(app, websocket.query_params.get("t")):
+    if not origin_ok(origin, host):
+        report_refusal(app, "WEBSOCKET", "/ws", OTHER_SITE, origin=origin)
+        await websocket.close(code=4403)
+        return
+    supplied = websocket.query_params.get("t")
+    if not token_ok(app, supplied):
+        report_refusal(app, "WEBSOCKET", "/ws",
+                       WRONG_TOKEN if supplied else NO_TOKEN, origin=origin)
         await websocket.close(code=4401)
         return
     await websocket.accept()

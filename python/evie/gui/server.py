@@ -5,14 +5,18 @@ Security posture:
   header guard against DNS-rebinding);
 - mutating/reading endpoints (/api/*, /ws) require the per-session token the
   launcher prints; the static shell itself is inert without it;
+- every refused request is reported in the terminal that started the
+  dashboard (``RefusalLog``), never with the token;
 - image directories are validated through ``RunSpec.create`` (the same
   ``evie.validation`` path checks the CLI uses).
 """
 
 import asyncio
 import hashlib
+import logging
 import secrets
 import threading
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -268,6 +272,110 @@ def request_token(request: Request) -> Optional[str]:
             or request.query_params.get("t"))
 
 
+#: the logger the dashboard reports refused requests to; the launcher sends it
+#: to the terminal the dashboard was started from
+REFUSALS_LOGGER = "evie.gui.refusals"
+#: seconds between two reports of refused requests; those in between are counted
+REPORT_INTERVAL = 10.0
+
+# Why a request was refused, as the report says it.
+NO_TOKEN = "no token"
+WRONG_TOKEN = "wrong token"
+NOT_LOCALHOST = "not addressed to localhost"
+OTHER_SITE = "from a page of another site"
+
+_FIRST_REPORT_NOTE = (
+    "  The dashboard reports refused requests here, at most one report every\n"
+    "  {interval:g} seconds, with a count of the others.  Usually the cause is a tab left\n"
+    "  open from an earlier session, or the dashboard's address opened without\n"
+    "  its token.  Otherwise a web page in your browser, or another program on\n"
+    "  this machine, tried to use the dashboard and was refused.")
+
+
+def _shown(text: str, limit: int = 100) -> str:
+    """*text*, taken from a request, as plain ASCII a terminal shows but never obeys.
+
+    Control characters (the escape character that starts every terminal color
+    and cursor code, a line break) and everything outside ASCII become Python
+    escape sequences such as ``\\x1b`` and ``\\n``, and a backslash is
+    doubled.  So the text cannot recolor the terminal, move its cursor, or
+    start a line that looks like another report, and plain ASCII cannot fail
+    to encode on a Windows code page.  Long text is cut: a request's address
+    is as long as its sender likes.
+    """
+    s = str(text)
+    shown = s[:limit].encode("unicode_escape").decode("ascii")
+    if len(s) > limit or len(shown) > limit:
+        shown = shown[:limit] + "..."
+    return shown
+
+
+class RefusalLog:
+    """Reports the requests the dashboard refuses, in the terminal that started it.
+
+    The OWASP Top 10 asks for access-control failures to be logged (A01, A09).
+    Each report says what was asked for and why it was refused: no token, a
+    wrong token, a page from another site, or a request not addressed to
+    localhost.  It never holds the token: not the one sent, since a near miss
+    would give most of the real one away, and not the query string, which
+    carries it.  Everything a request supplies goes through :func:`_shown`.
+
+    A refused request costs its sender nothing, so a hostile page could send
+    thousands.  Reports are therefore limited to one per *interval*, and each
+    counts the refusals held back since the one before.  The launcher reports
+    what is still held back when the server stops (:meth:`flush`).
+
+    The host guard and ``/ws`` call this from the event loop, and the token
+    check from FastAPI's thread pool, hence the lock.
+    """
+
+    def __init__(self, interval: float = REPORT_INTERVAL, clock=time.monotonic):
+        self.interval = interval
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._quiet_until: Optional[float] = None   # no report before this time
+        self._held = 0          # refusals counted but not reported since the last report
+        self._explained = False
+
+    def refused(self, method: str, path: str, reason: str, *,
+                origin: Optional[str] = None, host: Optional[str] = None) -> None:
+        with self._lock:
+            now = self._clock()
+            if self._quiet_until is not None and now < self._quiet_until:
+                self._held += 1
+                return
+            held, self._held = self._held, 0
+            self._quiet_until = now + self.interval
+            explain, self._explained = not self._explained, True
+        line = f"evie dashboard: refused {_shown(method, 12)} {_shown(path)}: {reason}"
+        if host is not None:
+            line += f" (Host: {_shown(host)})"
+        if origin is not None:
+            line += f" (Origin: {_shown(origin)})"
+        if held:
+            line += f"; {held} more refused since the last report"
+        if explain:
+            line += "\n" + _FIRST_REPORT_NOTE.format(interval=self.interval)
+        logging.getLogger(REFUSALS_LOGGER).warning(line)
+
+    def flush(self) -> None:
+        """Report the refusals held back since the last report, if any."""
+        with self._lock:
+            held, self._held = self._held, 0
+        if held:
+            logging.getLogger(REFUSALS_LOGGER).warning(
+                f"evie dashboard: {held} more refused since the last report")
+
+
+def report_refusal(app: FastAPI, method: str, path: str, reason: str, *,
+                   origin: Optional[str] = None,
+                   host: Optional[str] = None) -> None:
+    """Report a refused request through *app*'s :class:`RefusalLog`."""
+    log = getattr(app.state, "refusals", None)
+    if log is not None:
+        log.refused(method, path, reason, origin=origin, host=host)
+
+
 def create_app(token: Optional[str] = None,
                allow_external: bool = False,
                config_path: Optional[str] = None,
@@ -282,17 +390,25 @@ def create_app(token: Optional[str] = None,
     # package (~60 ms), and the test suite builds hundreds of apps.
     app.state.started_digest = started_digest
     app.state.manager = RunManager()
+    app.state.refusals = RefusalLog()
 
+    # The reports take the path from the scope, not from ``request.url``,
+    # which rebuilds the address from the Host header: the sender's choice.
     @app.middleware("http")
     async def _host_guard(request: Request, call_next):
         host = request.headers.get("host")
         if not host_ok(host):
+            report_refusal(app, request.method, request.scope["path"],
+                           NOT_LOCALHOST, host=host or "(none)")
             return JSONResponse({"error": "forbidden host"}, status_code=403)
         # A request that changes state must come from the dashboard's own page
         # (or from a client that is not a browser).  The token already stops a
         # foreign page; this refuses it before any route runs.
+        origin = request.headers.get("origin")
         if (request.method not in ("GET", "HEAD", "OPTIONS")
-                and not origin_ok(request.headers.get("origin"), host)):
+                and not origin_ok(origin, host)):
+            report_refusal(app, request.method, request.scope["path"],
+                           OTHER_SITE, origin=origin)
             return JSONResponse({"error": "forbidden origin"}, status_code=403)
         return await call_next(request)
 

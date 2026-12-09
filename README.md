@@ -40,6 +40,12 @@ This collection is a supplement to, and is documented in:
 Requires Python 3.11 or newer; the `test` and `notebooks` extras need 3.11.5 or
 newer. `evie` is **not on PyPI**; install from a clone.
 
+Tested on Linux (Ubuntu, in CI) and Windows, with Python 3.11 and 3.12. macOS
+is expected to work but is not tested. The MATLAB code is tested in MATLAB
+R2024b and GNU Octave 10.3. Memory and run time grow with the number of shapes
+and landmarks. For example, the two-sample test holds a kernel matrix over both
+ensembles together: about 0.8 GB at 10,000 shapes and 20 GB at 50,000.
+
 ```bash
 git clone https://github.com/usnistgov/evie.git
 cd evie
@@ -352,6 +358,14 @@ and the reasons for them.
 
 To report a security issue, see [SECURITY.md](SECURITY.md). Please do not open
 a public issue for a vulnerability.
+
+## Support
+
+`evie` is research software, maintained by its author at NIST. Questions and
+bug reports are welcome through GitHub issues or by email
+(<zachary.grey@nist.gov>), and are answered on a best-effort basis. Fixes go
+into the next release; only the latest release receives them. For security
+problems, see [SECURITY.md](SECURITY.md).
 
 ## Citing
 

@@ -190,6 +190,10 @@ writer and a heads-up display for a pipeline you are running yourself.
   so markup injected through a crafted file name cannot execute. The page may
   talk only to its own server, and no other site may frame it, hold a
   reference to its window, or embed its responses.
+- **Refused requests are reported** in the terminal that started the
+  dashboard (see A09 under "Review against the OWASP Top 10" below). A tab left
+  open from an earlier session is the usual cause. Otherwise a web page in your
+  browser, or another program, tried to use the dashboard and was refused.
 - **Plain `uvicorn`, not `uvicorn[standard]`** — deliberately declining four
   packages the dashboard never uses plus a C HTTP parser, leaving HTTP parsing
   to the pure-Python `h11`. Throughput is irrelevant for a single-user loopback
@@ -245,6 +249,7 @@ you need remote access, tunnel over SSH rather than changing the bind address.
 
 | Date | Result |
 |---|---|
+| 2026-12-07 | The weekly dependency audit found that the build requirement's floor, `setuptools` ≥ 82.0.1, admitted two advisories (one medium, one low); it is now ≥ 84.1.0. Neither was reachable from a normal install, which builds with the newest setuptools. The floor audit had never seen it, because a build requirement is not an ordinary dependency, so CI now audits that floor too. The same day, a review against the OWASP Top 10 (2025) (see above) moved the dashboard's token check ahead of parameter validation on every route, and added a test that sends every route a request without the token. The next day, following that review, the dashboard began reporting each request it refuses in the terminal that started it. |
 | 2026-11-30 | A developer environment re-installed over an older one still held vulnerable releases of four packages that the extras reach only indirectly. The floor audit resolves those at their newest, so it could not see them. Each now has a floor in the extras that reach it: `jupyter-server` ≥ 2.21.0 and `tornado` ≥ 6.6.1 (`notebooks`; `tornado` also `test`), and `urllib3` ≥ 2.8.0 and `certifi` ≥ 2026.10.18 (`notebooks`, `ebsd`). They join the `soupsieve` ≥ 4.0.0 floor of 2026-11-23 (`notebooks`, `test`). Both floor sets re-audited clean; the full suite is green on Python 3.11 and 3.12, at the floors as well. |
 | 2026-11-09 | Full review of the release tree before submission. Found and fixed: a saved ensemble set's manifest could name source directories outside the data root, and they were opened without the check this policy described. Listing datasets in the dashboard was enough, and on Windows a network path in a manifest would have made the machine contact the server it named. The terminal UI reopened the image directory named in a saved results file the same way, a replayed session's directory went unchecked, and the two-sample workflow's second directory was never checked. The dashboard's configuration export wrote a file of any type to any path it was given. A manifest that named itself, or had the wrong shape, failed the dashboard's whole dataset list. The WebSocket handshake was outside the Host-header check, and a token holding non-ASCII characters produced an error instead of a refusal. Verified clean: newest and floor dependency sets, no secrets, nothing unpickled, no shell execution on input, workflow actions pinned. Full suite green on Python 3.11. |
 | 2026-10-21 | The floors audit found eight advisories in `Pillow` 12.3.0. All are fixed only in 13.0.0, which requires Python 3.11, so **Python 3.10 support was dropped** (matrix 3.11 / 3.12). Four floors rose to their first releases with Python 3.11 wheels: `numpy` 1.23.2, `scikit-image` 0.20.0, `numba` 0.57.0, `ripser` 0.6.8. Two rose to what their neighbors allow: `networkx` 2.8, `ipykernel` 6.5.1. A floor that cannot be installed is no floor. Both floor sets re-audited clean; the full suite passes at the floors on Python 3.11. |
@@ -263,7 +268,7 @@ surface, is where this project's dependency risk lives.
 
 | Control | What it covers | Enforced |
 |---|---|---|
-| `pip-audit` in CI | Known advisories across the core and **every** extra, at the newest versions **and** at the declared floors | server-side |
+| `pip-audit` in CI | Known advisories across the core and **every** extra, at the newest versions **and** at the declared floors, the build requirement's included | server-side |
 | Content-Security-Policy | Injected script in the dashboard page | your browser |
 | `bandit` in CI | Static analysis of `python/evie/` | server-side |
 | Test suite | Every pull request, Python 3.11 and 3.12 | server-side |
@@ -325,6 +330,51 @@ If your endpoint agent flags it, verify rather than assume — check the listeni
 socket is bound to `127.0.0.1`, and that the process tree is the one you
 started. **An EDR detection is not evidence of a vulnerability, and neither is
 its absence evidence of safety.**
+
+### Review against the OWASP Top 10 (2025)
+
+NIST's IT security guidance refers to the
+[OWASP Top 10](https://owasp.org/Top10/), the Open Worldwide Application
+Security Project's list of the ten most critical security risks to web
+applications. On 2026-12-07 `evie` was reviewed against the 2025 edition, one
+category at a time, using each category's "How to prevent" list. The review
+covers everything in this repository. The dashboard gets the most attention,
+because it is the only part that is a web application. Each statement below was
+checked against the code, not carried over from earlier text in this document.
+
+Much of the Top 10 assumes a networked service with many users: accounts,
+passwords, TLS, central logging. The dashboard is a single-user tool on the
+loopback interface, so several categories apply only narrowly. The table says
+where, and why.
+
+| Category | How it applies to `evie` |
+|---|---|
+| **A01 Broken Access Control** | **Applies to the dashboard.** Every request under `/api`, and the WebSocket, needs the session token. The check runs before anything else in a request, including validation of its parameters, so the dashboard denies by default. A test sends every route a request with no token and with a wrong one. The Host and Origin checks refuse DNS rebinding and pages from any other site, another port on this machine included. Every refusal is reported in the terminal that started the dashboard (see A09). No cross-origin (CORS) headers are sent, so no other site can read a response. The page's folder holds only the page's own files and is never listed. File access is limited to the data root and `evie`'s own folders (see "Path handling"). *Server-side request forgery:* the package makes no network requests of its own. The launcher's only connection is to the dashboard's own loopback port. GIS files are checked so that GDAL cannot be steered to a web address. *Not applicable:* record ownership and roles, since there is one user. |
+| **A02 Security Misconfiguration** | **Applies.** The safe settings are the defaults, and nothing loosens them. The bind address is fixed to loopback, with no option to change it (pinned by tests). Each launch makes a fresh random token, so there are no default credentials. The interactive API pages FastAPI normally serves (`/docs`, `/redoc`, `/openapi.json`) are turned off. Every response carries the security headers listed above. An unexpected error returns a generic message, never a stack trace. The install is minimal: plain `uvicorn`, and everything beyond the core is an optional extra. |
+| **A03 Software Supply Chain Failures** | **Applies.** See "Dependencies", "Code and data fetched for you" and "Automated controls". In short: one declaration of dependencies; minimum versions audited for known advisories, the build requirement included; every extra installed and audited; Dependabot weekly for Python packages and GitHub Actions; workflow actions pinned to commit hashes; downloads verified by SHA-256; MATLAB dependencies fetched at pinned commits. Releases are built in CI and published to PyPI through Trusted Publishing, so no upload token is stored anywhere. The dashboard's page uses no third-party code: no CDN and no JavaScript packages. GitHub's dependency graph lists every declared dependency, the build requirement included, and the workflow actions at their pinned commits, and exports the list as a software bill of materials (SBOM) in SPDX format (Insights → Dependency graph → Export SBOM). It names the Python packages without versions, because `evie` declares minimum versions and the installer chooses the exact ones. *Not yet done:* an SBOM of the exact versions each release was tested with is not published with releases. |
+| **A04 Cryptographic Failures** | **Applies narrowly.** `evie` stores no passwords, keys or personal data. Its one secret is the dashboard's session token: 128 bits from Python's `secrets` module, compared in constant time, never written to disk or to a log, and valid only while that dashboard runs. The dashboard's traffic is plain HTTP over the loopback interface (`127.0.0.1`), which the operating system keeps inside the computer: it never reaches a network, and no other computer can connect to it. Other programs and accounts on the same computer can connect, which is why every request needs the token, and only someone allowed to capture network traffic on that computer could read it. Another computer can reach the dashboard only through a tunnel the user sets up, such as SSH port forwarding, which encrypts what crosses the network. The SHA-256 hashes `evie` computes (asset versions, run digests) are identifiers, not security controls. |
+| **A05 Injection** | **Applies.** There is no database and no query language. `evie` never runs a shell or another program on its input, never evaluates input as code, and never unpickles a file (see "Deserialization"). Configuration files are read with Python's standard `tomllib`, which cannot run code. The dashboard escapes the strings it writes into them. *Cross-site scripting:* text that comes from files is escaped before the page shows it. The Content-Security-Policy stops injected script from running, even if an escape were missed. |
+| **A06 Insecure Design** | **Applies.** The threat model is stated at the top of this document and decides which risks get controls. Tests cover misuse as well as use: hostile and oversized files, paths that escape the data root, network paths, foreign origins, missing tokens. Run parameters have upper bounds, so a request cannot ask for an unbounded computation. The decision not to embed an AI agent is a design decision for the same reason (see below). |
+| **A07 Authentication Failures** | **Applies narrowly.** There are no accounts or passwords, so multi-factor authentication, password rules and account enumeration do not arise. The session token is the only credential. It is random and new at each launch, and it ends with the process. It is not a cookie, so a page from another site cannot use it in a cross-site request. It is removed from the address bar when the page loads, kept for that tab only, and kept off command lines. At 128 bits, guessing it is impractical. There is no lockout after wrong tokens, by design: any web page open in your browser can send wrong tokens, so a lockout would let it lock you out of your own dashboard. Refused requests are reported instead (A09). The token is printed in the terminal that started the dashboard: keep that output to yourself. |
+| **A08 Software or Data Integrity Failures** | **Applies.** Nothing `evie` reads is unpickled, and its file formats are plain arrays and text. Downloads are verified by SHA-256 and pinned commits. CI runs the full test and audit suite on every push and every pull request, on every branch. Releases are built and published by CI, not from a developer's machine. Each file uploaded to PyPI also carries a signed attestation (PEP 740) that ties it to this repository's release workflow, so anyone can check where a file came from. The first public release will be the first to carry one. |
+| **A09 Security Logging and Alerting Failures** | **Applies narrowly.** A single-user local tool has no security operations team to alert, so there is no central logging or monitoring. The dashboard reports each request it refuses in the terminal that started it: what was asked for, why it was refused (no token, a wrong token, a page from another site, or an address other than `localhost`), and the page or address the request named. A report never contains the token, or the query part of an address, which can carry it. What a request supplied is written as plain ASCII escape sequences (`\x1b`, `\n`), so a crafted address cannot inject terminal control codes or a line that looks like another report. At most one report is printed every 10 seconds, with a count of the others, so a flood of requests cannot flood the terminal. The access log is off, so the token is never written to a log. A headless run writes a log file of the run itself. |
+| **A10 Mishandling of Exceptional Conditions** | **Applies.** `evie` fails closed. A curve that cannot be processed stops the analysis and names the curve, rather than leaving a placeholder that would bias every later result. A file that is too large or is not what its extension says is refused before it is decoded. A malformed manifest or configuration file is refused, never half-read. A WebSocket message of the wrong shape is ignored. An unexpected server error returns a generic response. A headless run's exit code tells a configuration error from a failed run. |
+
+**What the review changed.**
+
+- **The token check now runs before parameter validation, on every route.**
+  Each route always checked the token. But FastAPI validates a route's declared
+  parameters before the route itself runs, so a request without the token
+  could be told which parameters a route expected (a 422 response) instead of
+  being refused outright (401). Nothing else was exposed: no data, and nothing
+  the source code does not already show. The check is now attached to every
+  route under `/api`, and the test described under A01 pins it.
+- **The dashboard reports the requests it refuses** (A01, A09), in the
+  terminal that started it. Before, it refused them without recording them
+  anywhere, so nothing showed a web page or a program probing it.
+- **The minimum-version audit in this repository's CI now covers the build
+  requirement** (`setuptools`). Build requirements are not ordinary
+  dependencies, so the audit's resolver had left them out.
 
 ---
 

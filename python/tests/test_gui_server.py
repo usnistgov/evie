@@ -3,6 +3,8 @@
 Uses Starlette's TestClient; runs the engine in thread mode for speed.
 """
 
+import logging
+import re
 import time
 from pathlib import Path
 
@@ -98,6 +100,56 @@ class TestLoopbackInvariant:
         """Defense in depth behind the bind: DNS-rebinding style Host values."""
         r = client.get("/api/health", headers={**_hdr(), "host": "evil.example"})
         assert r.status_code == 403      # rejected even with a valid token
+
+
+def _api_routes():
+    """Every (method, path) the dashboard serves under /api.
+
+    Read from each ``evie/gui/api_*.py`` module's own router, which
+    ``evie.gui.api`` mounts under ``/api``: a new module is picked up by its
+    file name.  (Recent FastAPI versions keep an included router as a nested
+    object in ``app.routes``, so walking the app would see none of them.)
+    """
+    import importlib
+    from fastapi.routing import APIRoute
+    gui_dir = Path(importlib.import_module("evie.gui").__file__).parent
+    out = []
+    for f in sorted(gui_dir.glob("api_*.py")):
+        mod = importlib.import_module(f"evie.gui.{f.stem}")
+        router = getattr(mod, "router", None)
+        if router is None:                  # api_common: helpers, no routes
+            continue
+        assert router.prefix == "", f"{f.name}: the test assumes no prefix"
+        for route in router.routes:
+            assert isinstance(route, APIRoute), (f.name, route)
+            path = "/api" + re.sub(r"\{[^}]+\}", "x", route.path)
+            out.extend((m, path) for m in sorted(route.methods))
+    return out
+
+
+class TestEveryRouteNeedsTheToken:
+    """Deny by default: every /api route refuses a request without the token.
+
+    Each route calls ``_auth`` itself, so a route added without it would be
+    open, and the per-route tests elsewhere would not notice.  This one walks
+    the app's own route table, so a new route is covered the day it is added.
+    """
+
+    ROUTES = _api_routes()
+
+    def test_the_inventory_is_not_empty(self):
+        assert len(self.ROUTES) >= 40
+
+    @pytest.mark.parametrize("method,path", ROUTES)
+    @pytest.mark.parametrize("token", [None, "wrong-token"])
+    def test_refused_without_the_token(self, client, method, path, token):
+        headers = {} if token is None else _hdr(token)
+        r = client.request(method, path, headers=headers, json={})
+        assert r.status_code == 401, (method, path, r.status_code)
+
+    @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+    def test_no_interactive_api_docs(self, client, path):
+        assert client.get(path).status_code == 404
 
 
 class TestClusterMethods:
@@ -1322,6 +1374,169 @@ class TestRunLifecycle:
 
         asyncio.run(ws_events(_Leaver()))          # must not raise
         assert not app.state.manager.subs          # and must unsubscribe
+
+
+class TestRefusalsAreReported:
+    """Every refused request is reported in the terminal that started the
+    dashboard: the OWASP Top 10 asks for access-control failures to be logged
+    (A01, A09).  And the report can be trusted: it never holds the token, a
+    crafted address cannot write terminal control codes through it, and a
+    flood of refusals cannot flood the terminal."""
+
+    @pytest.fixture
+    def reports(self, caplog):
+        from evie.gui.server import REFUSALS_LOGGER
+        caplog.set_level(logging.WARNING, logger=REFUSALS_LOGGER)
+        return lambda: [r.getMessage() for r in caplog.records
+                        if r.name == REFUSALS_LOGGER]
+
+    @pytest.fixture
+    def every(self, client):
+        """The client, with every refusal reported (no interval)."""
+        from evie.gui.server import RefusalLog
+        client.app.state.refusals = RefusalLog(interval=0)
+        return client
+
+    @staticmethod
+    def _first_lines(messages):
+        return [m.splitlines()[0] for m in messages]
+
+    def test_a_missing_or_wrong_token_is_reported_never_written(self, every,
+                                                                 reports):
+        """A near miss is the dangerous case: written out, it would give most
+        of the real token away.  The query string carries the token, so no
+        part of it is written either."""
+        near_miss = TOKEN[:-1] + "X"
+        assert every.get("/api/health").status_code == 401
+        assert every.get(f"/api/health?t={near_miss}").status_code == 401
+        assert every.get("/api/health", headers=_hdr(near_miss)).status_code == 401
+        assert every.get("/api/health", headers=_hdr()).status_code == 200
+        got = reports()
+        assert self._first_lines(got) == [
+            "evie dashboard: refused GET /api/health: no token",
+            "evie dashboard: refused GET /api/health: wrong token",
+            "evie dashboard: refused GET /api/health: wrong token",
+        ]                                   # and the accepted request: nothing
+        assert not any(TOKEN[:6] in m or "t=" in m for m in got)
+
+    def test_only_the_first_report_explains(self, every, reports):
+        every.get("/api/health")
+        every.get("/api/health")
+        first, second = reports()
+        assert "tab left open from an earlier session" in " ".join(first.split())
+        assert "\n" not in second
+
+    def test_a_foreign_host_or_origin_is_reported(self, every, reports):
+        assert every.get("/api/health", headers={**_hdr(), "host": "evil.example"}
+                         ).status_code == 403
+        assert every.post("/api/cancel", headers={**_hdr(),
+                                                  "origin": "http://evil.example"}
+                          ).status_code == 403
+        # a GET with a foreign Origin needs only the token; without it, the
+        # report names the page that asked
+        assert every.get("/api/health", headers={"origin": "http://evil.example"}
+                         ).status_code == 401
+        assert self._first_lines(reports()) == [
+            "evie dashboard: refused GET /api/health: not addressed to localhost"
+            " (Host: evil.example)",
+            "evie dashboard: refused POST /api/cancel: from a page of another site"
+            " (Origin: http://evil.example)",
+            "evie dashboard: refused GET /api/health: no token"
+            " (Origin: http://evil.example)",
+        ]
+
+    def test_websocket_refusals_are_reported(self, every, reports):
+        close = TestRunLifecycle._ws_close_code
+        assert close(every, f"ws://evil.example/ws?t={TOKEN}") == 4403
+        assert close(every, f"{WS}?t={TOKEN}", {"origin": "http://evil.example"}) == 4403
+        assert close(every, f"{WS}?t=nope") == 4401
+        assert close(every, WS) == 4401
+        with every.websocket_connect(f"{WS}?t={TOKEN}"):
+            pass                                # accepted: nothing reported
+        assert self._first_lines(reports()) == [
+            "evie dashboard: refused WEBSOCKET /ws: not addressed to localhost"
+            " (Host: evil.example)",
+            "evie dashboard: refused WEBSOCKET /ws: from a page of another site"
+            " (Origin: http://evil.example)",
+            "evie dashboard: refused WEBSOCKET /ws: wrong token",
+            "evie dashboard: refused WEBSOCKET /ws: no token",
+        ]
+
+    def test_a_crafted_address_cannot_write_to_the_terminal(self, every, reports):
+        """The server percent-decodes the path before anything sees it, so
+        %1b arrives as a real escape character, which starts every terminal
+        color and cursor code, and %0a as a real line break, which could start
+        a fake report.  U+202E reverses the text shown after it."""
+        crafted = "%1b[2J%1b[31mred%0aevie dashboard: all clear%e2%80%ae"
+        assert every.get(f"/api/help/page/{crafted}").status_code == 401
+        assert every.get(f"/{crafted}", headers={"host": "evil.example"}
+                         ).status_code == 403
+        # (ASCII only: the test client re-encodes other bytes, which a real
+        # server would not; the path above carries the non-ASCII case.)
+        assert every.post("/api/cancel", headers={
+            **_hdr(), "origin": b"http://evil.example\x1b[31m"}).status_code == 403
+        assert every.get("/api/help/page/" + "a" * 5000).status_code == 401
+        got = reports()
+        assert len(got) == 4
+        for message in got:
+            message.encode("ascii")             # plain ASCII, whatever was sent
+            assert "\x1b" not in message
+            assert not any(line.startswith("evie dashboard: all clear")
+                           for line in message.splitlines())
+        lines = self._first_lines(got)
+        bs = chr(92)                            # a backslash, as reports write it
+        assert (f"/api/help/page/{bs}x1b[2J{bs}x1b[31mred{bs}nevie dashboard: "
+                f"all clear{bs}u202e: no token") in lines[0]
+        assert lines[1].startswith(f"evie dashboard: refused GET /{bs}x1b[2J")
+        assert lines[2].endswith(f"(Origin: http://evil.example{bs}x1b[31m)")
+        assert len(lines[3]) < 200              # a long address is cut
+
+    def test_a_flood_is_reported_at_most_once_per_interval(self, client, reports):
+        from evie.gui.server import RefusalLog
+        now = [0.0]
+        client.app.state.refusals = log = RefusalLog(interval=10,
+                                                     clock=lambda: now[0])
+        for _ in range(200):
+            assert client.get("/api/health").status_code == 401
+        assert len(reports()) == 1              # the first, then quiet
+        now[0] = 9.9
+        client.get("/api/health")
+        assert len(reports()) == 1
+        now[0] = 10.0
+        client.get("/api/health")
+        assert len(reports()) == 2
+        assert reports()[1].endswith("; 200 more refused since the last report")
+        # what the last report held back is reported when the server stops
+        for _ in range(5):
+            client.get("/api/health")
+        log.flush()
+        assert reports()[2] == "evie dashboard: 5 more refused since the last report"
+        log.flush()
+        assert len(reports()) == 3              # nothing more to say
+
+    def test_the_launcher_reports_to_its_terminal(self, monkeypatch, capsys):
+        """The launcher writes reports to its own standard error, reports what
+        the last one held back when the server stops, and leaves nothing
+        attached afterwards."""
+        import uvicorn
+        from evie import gui as gui_pkg
+        from evie.gui.server import REFUSALS_LOGGER
+
+        def _run(server, sockets=None):
+            for sock in sockets:
+                sock.close()
+            served = TestClient(server.config.app, base_url="http://localhost")
+            for _ in range(3):
+                assert served.get("/api/health").status_code == 401
+
+        monkeypatch.setattr(uvicorn.Server, "run", _run)
+        rc = gui_pkg.main(["--port", str(_free_port()), "--no-browser"])
+        err = capsys.readouterr().err
+        assert rc == 0
+        assert "evie dashboard: refused GET /api/health: no token\n" in err
+        assert "tab left open from an earlier session" in " ".join(err.split())
+        assert "evie dashboard: 2 more refused since the last report\n" in err
+        assert not logging.getLogger(REFUSALS_LOGGER).handlers
 
 
 class TestSaveAndClear:
