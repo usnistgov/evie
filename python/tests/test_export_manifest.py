@@ -253,17 +253,14 @@ class TestRealManifest:
                                                             tmp_path):
         """Every hook the exported config declares must have what it needs.
 
-        The published tree shipped `.pre-commit-config.yaml` with a
-        `detect-secrets` hook pointing at `--baseline .secrets.baseline`, while
-        the manifest denied that file -- so `pre-commit run --all-files` failed
-        for anyone who cloned the review repo. A config that names a file the
-        tree does not contain is broken on arrival.
+        A config that names a file the tree does not contain is broken on
+        arrival: `pre-commit run --all-files` fails for anyone who clones it.
 
-        The baseline now comes from the overlay, generated against the export
-        (zero findings, so no file-path keys and no Windows/Linux separator
-        problem). It is kept rather than dropped because push protection --
-        the server-side control that would make it redundant -- needs a public
-        repo or a paid plan, and this one is private pending review.
+        The published tree carries no secret-scanning hook. GitHub secret
+        scanning with push protection does that job server-side, where a
+        contributor cannot skip it, so the overlay ships its own config without
+        `detect-secrets` and no `.secrets.baseline`. The source repository is
+        private, has no push protection, and keeps the hook in its own config.
         """
         out = tmp_path / "tree"
         xp.materialise(list(xp.select(manifest)[0]), manifest, out)
@@ -278,11 +275,12 @@ class TestRealManifest:
                 f"does not contain -- the hook cannot run"
             )
 
-        baseline = json.loads((out / ".secrets.baseline").read_text(
-            encoding="utf-8"))
-        assert baseline["results"] == {}, (
-            "the shipped baseline has findings; regenerate it against the "
-            "export and confirm each one is a false positive first"
+        assert "detect-secrets" not in text, (
+            "the exported config still declares detect-secrets; the overlay's "
+            "config replaces the source's, which keeps it"
+        )
+        assert not (out / ".secrets.baseline").exists(), (
+            "the export ships a .secrets.baseline with no hook to read it"
         )
 
     def test_the_dashboard_does_not_load_the_removed_mockup(self, xp):
@@ -468,17 +466,12 @@ class TestRealManifest:
         ]
         assert not offenders, f"internal paths in the exported tree: {offenders}"
 
-        # `.secrets.baseline` is a name that appears in both trees meaning two
-        # different things, so the check has to be on content, not on the name.
-        # The source's is denied (Windows path keys, references deleted files);
-        # the overlay ships one generated against the export. They must never
-        # be the same file.
-        shipped = out / ".secrets.baseline"
-        source = REPO / ".secrets.baseline"
-        if shipped.is_file() and source.is_file():
-            assert shipped.read_bytes() != source.read_bytes(), (
-                "the source repo's .secrets.baseline reached the export"
-            )
+        # The source's `.secrets.baseline` (Windows path keys, references to
+        # deleted files) must never reach the export, and the export ships no
+        # baseline of its own: push protection replaced the hook there.
+        assert not (out / ".secrets.baseline").exists(), (
+            "a .secrets.baseline reached the export"
+        )
 
     def test_battery_images_never_ship_without_their_attribution(
             self, xp, manifest, tmp_path):
