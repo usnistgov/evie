@@ -41,7 +41,8 @@ redistributed here, and the pipeline runs without both.
 
 ## Generated documentation
 
-The rendered tutorials in [`docs/rendered/`](docs/rendered/index.html) are
+The rendered tutorials in [`docs/rendered/`](docs/rendered/index.html), also
+published at <https://usnistgov.github.io/evie/>, are
 produced by Jupyter's `nbconvert` and embed, unmodified, the stylesheets it
 generates. Those stylesheets come from JupyterLab and its PhosphorJS
 foundation, and they keep their copyright notices in place:
