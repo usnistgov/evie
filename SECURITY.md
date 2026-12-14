@@ -273,20 +273,13 @@ surface, is where this project's dependency risk lives.
 | `bandit` in CI | Static analysis of `python/evie/` | server-side |
 | Test suite | Every pull request, Python 3.11 and 3.12 | server-side |
 | Dependabot | Dependency updates and security alerts | server-side |
-| `detect-secrets` pre-commit hook | Credentials in a commit, before it is made | **local only** |
+| Secret scanning with push protection | Credentials in a push, before it reaches the repository | server-side |
 
-The last row is different in kind, and the difference matters. A pre-commit
-hook is a developer convenience: a contributor can bypass it with
-`--no-verify`, and it never runs on a fork at all. The real control for this is
-**GitHub secret scanning with push protection**, which blocks a push containing
-a recognized credential server-side, where nobody can skip it.
-
-**Push protection is not enabled on this repository yet**, because it requires
-either a public repository or a paid plan, and this one is private pending
-review. The hook is therefore doing real work in the meantime rather than being
-redundant, and it should be kept until push protection replaces it. Its
-baseline is generated from this tree and contains no findings; if the hook ever
-fires, treat it as real until you have shown otherwise.
+Push protection blocks a push that contains a recognized credential on
+GitHub's side, where nobody can skip it. It replaced a local `detect-secrets`
+pre-commit hook, which a contributor could bypass with `--no-verify` and which
+never ran on a fork. If push protection blocks your push, treat the finding as
+real until you have shown otherwise.
 
 ### `evie` does not embed an AI agent
 
