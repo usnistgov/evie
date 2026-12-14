@@ -95,8 +95,8 @@ dependencies = [
 #   pip install -e "python/[<extra>]"
 # Always quote: unquoted .[gui] is a glob in zsh (macOS default) and fails
 # before pip runs.  From inside python/ the equivalent is `-e ".[<extra>]"`.
-# NOT `pip install evie[...]` — evie is not on PyPI and will not be until NIST
-# internal review clears distribution.  Full table: root README.md.
+# From PyPI the same extras are `pip install "evie[<extra>]"` (released
+# 2026-12-14).  Full table: root README.md.
 #
 # NOTE: there is no [accel] extra any more.  numba moved into the core
 # `dependencies` above on 2026-08-28 — see the comment there for why.  The
