@@ -29,7 +29,7 @@ This collection is a supplement to, and is documented in:
 > of Separable Shape Ensembles. *Journal of Mathematical Imaging and Vision*,
 > 68(5). <https://doi.org/10.1007/s10851-026-01337-2>
 
-> **Status: 1.0.0, pre-review.** This is the first public release of a
+> **Status: 1.0.0, released 2026-12-14.** This is the first public release of a
 > codebase developed privately since 2024. The interface may still change; a
 > change that breaks it will raise the major version.
 
@@ -38,7 +38,15 @@ This collection is a supplement to, and is documented in:
 ## Install
 
 Requires Python 3.11 or newer; the `test` and `notebooks` extras need 3.11.5 or
-newer. `evie` is **not on PyPI**; install from a clone.
+newer. The Python package is on PyPI:
+
+```bash
+pip install evie                 # the library and the evie command
+pip install "evie[gui]"          # adds the web dashboard
+```
+
+Install from a clone, as below, for the MATLAB code, the examples, the
+tutorials and the demo data.
 
 Tested on Linux (Ubuntu, in CI) and Windows, with Python 3.11 and 3.12. macOS
 is expected to work but is not tested. The MATLAB code is tested in MATLAB

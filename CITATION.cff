@@ -5,6 +5,7 @@ title: >-
 message: If you use this software, please cite it as below.
 type: software
 version: 1.0.0
+date-released: 2026-12-14
 # The NIST data publication that distributes this software.  The record and
 # the software carry the same version number.
 identifiers:
