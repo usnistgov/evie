@@ -404,6 +404,24 @@ class TestRealManifest:
                 if cell.get("cell_type") == "code":
                     assert not cell.get("outputs"), f"{nb.name} kept outputs"
 
+    def test_rendered_index_links_the_license_notice(self, xp, manifest,
+                                                     tmp_path):
+        """GitHub Pages publishes the rendered folder without the repository.
+
+        Every page embeds JupyterLab's BSD-3-Clause stylesheets, whose notice
+        lives in THIRD_PARTY_LICENSES.md at the repository root. The site's
+        copy has no such file, so the index must link to it, at the repository
+        [repo].url names.
+        """
+        out = tmp_path / "tree"
+        xp.materialise(list(xp.select(manifest)[0]), manifest, out)
+        index = (out / manifest["transforms"]["render_notebooks"]
+                 / "index.html").read_text(encoding="utf-8")
+        url = manifest["repo"]["url"].rstrip("/")
+        assert f'href="{url}/blob/main/THIRD_PARTY_LICENSES.md"' in index
+        assert f'href="{url}"' in index
+        assert (out / "THIRD_PARTY_LICENSES.md").is_file()
+
     def test_rendered_pages_load_only_pinned_remote_code(self, xp, manifest,
                                                         tmp_path):
         """Any remote script in the docs must be pinned to an exact version.

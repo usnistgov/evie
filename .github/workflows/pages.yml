@@ -1,0 +1,60 @@
+name: Pages
+
+# Publishes docs/rendered/ to https://usnistgov.github.io/evie/ exactly as the
+# repository holds it: no Jekyll, no theme, nothing added. The pages are
+# rendered from the notebooks' stored outputs when the release is made and are
+# never re-executed here; the figures are curated. Each page embeds
+# JupyterLab's BSD-3-Clause stylesheets, and the index links to their notice
+# in THIRD_PARTY_LICENSES.md.
+#
+# Actions are pinned to full commit SHAs with the release as a trailing
+# comment, which Dependabot reads (see ci.yml for why). Verified 2026-12-14:
+#     gh api repos/actions/upload-pages-artifact/git/ref/tags/v5.0.0
+#     gh api repos/actions/deploy-pages/git/ref/tags/v5.0.1
+# both lightweight tags on signed commits on each repository's main branch.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/rendered/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits rather than cancelling one
+# that is half published.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Package docs/rendered
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: docs/rendered
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    # The only job that may write: Pages, and the OIDC token deploy-pages
+    # exchanges for it.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
