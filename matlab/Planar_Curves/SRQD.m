@@ -305,7 +305,7 @@ parfor i=1:N
     curve = unique_lndmk(CRV{i});
     rev_i = false; margin_i = NaN;
     if CLSD % closed curves
-        % close (convention for arc-length reparametrization).  Guard
+        % close (convention for arc-length reparameterization).  Guard
         % against double-closure: arc-default unique_lndmk preserves any
         % existing closing duplicate, whereas the previous pairwise default
         % stripped it.  Skip the append when the curve is already closed.
@@ -313,7 +313,7 @@ parfor i=1:N
             curve = [curve; curve(1,:)];
         end
 
-        % reparametrize uniformly and dilate
+        % reparameterize uniformly and dilate
         if isempty(quad_nodes)
             [Xscl, L(i)] = planar_reparam(curve, n_re + 1, stype);
         else
@@ -348,7 +348,7 @@ parfor i=1:N
         R(:,:,i) = Ri;
 
     else % open
-        % reparametrize uniformly and dilate
+        % reparameterize uniformly and dilate
         if isempty(quad_nodes)
             [Xscl, L(i)] = planar_reparam(curve, n_re, stype);
         else
@@ -381,7 +381,7 @@ parfor i=1:N
     end
     rev(i) = rev_i; margin(i) = margin_i;
 
-    % assign (uncentered) aligned, rescaled, & reparametrized landmarks
+    % assign (uncentered) aligned, rescaled, & reparameterized landmarks
     X(:,:,i) = L(i)*Xmtch*R(:,:,i)' + repmat(b(i,:),n_re,1);
 
     % SRQD: standardize scaled and aligned shape (weighted)

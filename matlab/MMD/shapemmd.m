@@ -13,7 +13,7 @@ function [MMD, rslt, tThresh, SST1, SST2, X0, U_r, P0, L_r, wit1, wit2, pVal] = 
 %     r_vals   - Vector of candidate reduced dimensions
 %                (1 <= r <= d*(n_re - d); = 2*n_re - 4 for planar d=2).
 %     nre_vals - Vector of candidate landmark counts for
-%                reparametrization.
+%                reparameterization.
 %     X1       - Cell array of K-by-d curve matrices (ensemble 1).
 %     X2       - Cell array of K-by-d curve matrices (ensemble 2).
 %     params   - Struct forwarded to pMMD.  Key fields:
@@ -27,7 +27,7 @@ function [MMD, rslt, tThresh, SST1, SST2, X0, U_r, P0, L_r, wit1, wit2, pVal] = 
 %                  .i_PGA     - Optional logical vector selecting which
 %                               of the pooled samples participate in
 %                               PGA learning.
-%     stype    - Spline type for csape reparametrization
+%     stype    - Spline type for csape reparameterization
 %                (e.g., 'periodic').
 %
 %   Outputs:

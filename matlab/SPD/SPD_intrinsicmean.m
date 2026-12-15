@@ -24,7 +24,7 @@ function [P0] = SPD_intrinsicmean(X,varargin)
 % addpaths
 %addpath ./Grassmannian/;
 
-% data assumed to be reparametrized to consistent number of landmarks
+% data assumed to be reparameterized to consistent number of landmarks
 n = size(X,1); N = size(X,3);
 
 %% compute Karcher mean of affine-standardized shapes

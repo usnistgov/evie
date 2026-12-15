@@ -41,7 +41,7 @@ function [Ur, Sigma, T, PGA] = SPD_PGA(X0,X,r,varargin)
 %---------------------------------------------------------------------------
 %   Authored: Zach Grey, NIST/ITL/ACMD, zachary.grey@nist.gov
 
-% data assumed to be reparametrized to consistent number of landmarks
+% data assumed to be reparameterized to consistent number of landmarks
 n = size(X,1); N = size(X,3);
 
 if ~isempty(varargin) % use specified samples
