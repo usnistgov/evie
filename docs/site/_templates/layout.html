@@ -1,0 +1,38 @@
+{#- The NIST header and footer, "required for use on public-facing sites"
+    (usnistgov/nist-header-footer), and the federal Digital Analytics Program
+    script, as NIST's own Sphinx sites carry them (usnistgov/dioptra, pyMCR).
+
+    The header and footer are BUILT INTO each page, from verbatim copies in
+    nist/. NIST's script would fetch them from pages.nist.gov after the page
+    loads, but pages.nist.gov lets only nist.gov sites and localhost read them
+    (checked 2026-12-14: no Access-Control-Allow-Origin for usnistgov.github.io
+    or a local file), so on this site the browser would block it. NIST's
+    README allows a copy for a site that is not on pages.nist.gov.
+
+      nist/header.html  https://pages.nist.gov/nist-header-footer/boilerplate-header.html
+                        sha256 9d41b6face88f3a682a2fe277e5a8925923dc2f634d1eabfe450fb43293d2d94
+      nist/footer.html  https://pages.nist.gov/nist-header-footer/boilerplate-footer.html
+                        sha256 b2f5e510f4586c60d3077647e3743010bd21da8306eb076cc7564237762ac4a6
+      (fetched 2026-12-14; compare before each docs update)
+
+    The stylesheet stays linked from pages.nist.gov: a stylesheet loads from
+    another site without that permission. The DAP script is federal-run and
+    unversioned; its agency/subagency values are dioptra's until NIST's web
+    team confirms evie's. -#}
+{% extends "pydata_sphinx_theme/layout.html" %}
+
+{%- block extrahead %}
+  {{ super() }}
+  <link rel="stylesheet" href="https://pages.nist.gov/nist-header-footer/css/nist-combined.css">
+  <script async type="text/javascript" id="_fed_an_ua_tag" src="https://dap.digitalgov.gov/Universal-Federated-Analytics-Min.js?agency=NIST&subagency=github&pua=UA-66610693-1&yt=true&exts=ppsx,pps,f90,sch,rtf,wrl,txz,m1v,xlsm,msi,xsd,f,tif,eps,mpg,xml,pl,xlt,c"></script>
+{%- endblock %}
+
+{%- block header %}
+{% include "nist/header.html" %}
+{{ super() }}
+{%- endblock %}
+
+{%- block footer %}
+{{ super() }}
+{% include "nist/footer.html" %}
+{%- endblock %}

@@ -327,17 +327,12 @@ class TestRealManifest:
         pre-transform total would fail against a budget it was never meant to
         be measured against.
 
-        This also exercises materialise() end to end -- copy, render, strip,
-        version rewrite, URL rewrite, provenance -- which nothing else covered.
-
-        It needs **nbconvert**, which is why that is a `[test]` dependency and
-        not left to `[notebooks]`. Before the render transform existed this path
-        was extras-free; when it landed, three tests here began failing in any
-        environment without nbconvert, and a developer venv that happened to
-        have it hid that until the base CI environment was reproduced
-        deliberately. Post-transform size is now dominated by the rendered
-        notebooks, so a budget measured without them would be measuring the
-        wrong tree.
+        This also exercises materialise() end to end -- copy, the site's
+        notebook copies, strip, version rewrite, URL rewrite, provenance --
+        which nothing else covered. It needs no extra: the transforms use plain
+        `json`. (Until 2026-12-14 the notebooks were rendered to HTML with
+        nbconvert, which `[test]` carried for this reason alone.) The site's
+        copies keep their outputs, so the budget must be measured after them.
         """
         out = tmp_path / "tree"
         report = xp.materialise(list(xp.select(manifest)[0]), manifest, out)
@@ -367,99 +362,109 @@ class TestRealManifest:
     def test_the_export_publishes_to_the_nist_repository(self, manifest):
         assert manifest["repo"]["url"] == "https://github.com/usnistgov/evie"
 
-    def test_rendered_notebooks_keep_their_figures(self, xp, manifest, tmp_path):
-        """Render must run BEFORE strip, and the ordering fails silently.
+    def test_tutorial_pages_keep_their_figures(self, xp, manifest, tmp_path):
+        """The site's copies are taken BEFORE stripping; the order fails silently.
 
-        Both transforms read the same copied notebook and `strip_notebook`
-        mutates it in place, so the reverse order produces seven pages that are
-        structurally perfect and contain no figures at all -- the exact outcome
-        the whole step exists to prevent, and one no size check would catch,
-        because a page without figures is merely small.
+        `strip_notebook` empties the copied originals in place, so copying after
+        it gives seven tutorial pages that build cleanly and show no figures at
+        all -- the outcome the copies exist to prevent, and one no size check
+        would catch, because a page without figures is merely small.
 
-        Asserting on inline image payloads is what makes the ordering testable.
+        Counting stored image outputs is what makes the ordering testable.
         """
         out = tmp_path / "tree"
         xp.materialise(list(xp.select(manifest)[0]), manifest, out)
 
-        rendered = out / manifest["transforms"]["render_notebooks"]
-        pages = sorted(p for p in rendered.glob("*.html") if p.name != "index.html")
-        assert pages, "no notebooks were rendered"
+        pages_dir = out / manifest["transforms"]["notebook_pages"]
+        pages = sorted(pages_dir.glob("*.ipynb"))
+        assert pages, "no notebooks were copied for the documentation site"
 
-        # The notebooks that ship must all be represented.
-        shipped = sorted(p.stem for p in out.rglob("*.ipynb"))
-        assert sorted(p.stem for p in pages) == shipped
+        # Every notebook that ships has its page, and only those.
+        shipped = sorted(p.name for p in out.rglob("*.ipynb")
+                         if pages_dir not in p.parents)
+        assert sorted(p.name for p in pages) == shipped
 
-        total_figures = 0
+        figures = 0
         for page in pages:
-            html = page.read_text(encoding="utf-8", errors="replace")
-            total_figures += html.count("data:image/png;base64")
-        assert total_figures > 20, (
-            f"only {total_figures} inline figures across {len(pages)} pages -- "
-            "render almost certainly ran AFTER strip_notebook_outputs")
+            for cell in json.loads(page.read_text(encoding="utf-8"))["cells"]:
+                figures += sum("image/png" in o.get("data", {})
+                               for o in cell.get("outputs", []))
+        assert figures > 20, (
+            f"only {figures} stored figures across {len(pages)} pages -- the "
+            "copies were almost certainly taken AFTER strip_notebook_outputs")
 
-        # ...while the shipped .ipynb files are still stripped.
+        # ...while the notebooks a reader runs are stripped.
         for nb in out.rglob("*.ipynb"):
+            if pages_dir in nb.parents:
+                continue
             data = json.loads(nb.read_text(encoding="utf-8"))
             for cell in data.get("cells", []):
                 if cell.get("cell_type") == "code":
                     assert not cell.get("outputs"), f"{nb.name} kept outputs"
 
-    def test_rendered_index_links_the_license_notice(self, xp, manifest,
-                                                     tmp_path):
-        """GitHub Pages publishes the rendered folder without the repository.
+    def test_tutorial_pages_link_into_the_public_repository(self, xp, manifest,
+                                                           tmp_path):
+        """A relative link in a notebook resolves only in a clone.
 
-        Every page embeds JupyterLab's BSD-3-Clause stylesheets, whose notice
-        lives in THIRD_PARTY_LICENSES.md at the repository root. The site's
-        copy has no such file, so the index must link to it, at the repository
-        [repo].url names.
+        On the site it must name the file in the public repository, and that
+        file must ship there, or the site publishes a dead link.
         """
         out = tmp_path / "tree"
         xp.materialise(list(xp.select(manifest)[0]), manifest, out)
-        index = (out / manifest["transforms"]["render_notebooks"]
-                 / "index.html").read_text(encoding="utf-8")
-        url = manifest["repo"]["url"].rstrip("/")
-        assert f'href="{url}/blob/main/THIRD_PARTY_LICENSES.md"' in index
-        assert f'href="{url}"' in index
-        assert (out / "THIRD_PARTY_LICENSES.md").is_file()
+        pages_dir = out / manifest["transforms"]["notebook_pages"]
+        blob = manifest["repo"]["url"].rstrip("/") + "/blob/main/"
+        rewritten = 0
+        for page in sorted(pages_dir.glob("*.ipynb")):
+            for cell in json.loads(page.read_text(encoding="utf-8"))["cells"]:
+                if cell["cell_type"] != "markdown":
+                    continue
+                text = "".join(cell["source"])
+                assert not xp._RELATIVE_LINK_RE.search(text), (
+                    f"{page.name} keeps a relative link")
+                for m in re.finditer(re.escape(blob) + r"([^)#\s]+)", text):
+                    rewritten += 1
+                    assert (out / m.group(1)).exists(), (page.name, m.group(1))
+        # Notebook 07 links the README of its data; if that link goes, so can
+        # this line.
+        assert rewritten, "no relative link was rewritten"
 
-    def test_rendered_pages_load_only_pinned_remote_code(self, xp, manifest,
-                                                        tmp_path):
-        """Any remote script in the docs must be pinned to an exact version.
+    def test_a_notebook_without_outputs_is_refused(self, xp, tmp_path):
+        """Its page would show no figures, so the export stops instead."""
+        nb = tmp_path / "python" / "notebooks" / "01_x.ipynb"
+        nb.parent.mkdir(parents=True)
+        nb.write_text(json.dumps({"cells": [
+            {"cell_type": "code", "source": "1", "outputs": [],
+             "execution_count": None, "metadata": {}}],
+            "metadata": {}, "nbformat": 4, "nbformat_minor": 5}), encoding="utf-8")
+        with pytest.raises(SystemExit, match="no stored outputs"):
+            xp.notebook_pages(tmp_path, "docs/site/tutorials",
+                              "https://github.com/usnistgov/evie")
 
-        nbconvert's default MathJax URL looks pinned -- it contains ``2.7.7`` --
-        but the file it names is a 4 KB loader that queries
-        ``api.cdnjs.com/libraries/mathjax?fields=version`` at read time and
-        injects whatever the newest release is. The documentation would then run
-        a third-party script chosen after publication, which is the same
-        mutable-pointer problem the CI action SHA pins exist to remove.
+    def test_site_loads_only_pinned_or_named_remote_code(self):
+        """The site may load remote code only from a pinned or named source.
 
-        MathJax is not the objection and is not removed; the auto-updating
-        loader is. require.js (for ipywidgets, which these notebooks do not use)
-        is dropped outright.
+        MathJax must name an exact release: a URL naming only the major
+        version (Sphinx's default, ``mathjax@4``) runs whatever release is
+        newest, chosen after publication -- the mutable-pointer problem the CI
+        action SHA pins exist to remove. The page template may load NIST's
+        stylesheet and the federal analytics script, nothing else; NIST's header
+        and footer are built in and carry no script.
         """
-        out = tmp_path / "tree"
-        xp.materialise(list(xp.select(manifest)[0]), manifest, out)
-        rendered = out / manifest["transforms"]["render_notebooks"]
+        site = REPO / "docs" / "site"
+        conf = (site / "conf.py").read_text(encoding="utf-8")
+        m = re.search(r'^mathjax_path\s*=\s*"([^"]+)"', conf, re.M)
+        assert m and re.search(r"/mathjax@\d+\.\d+\.\d+/", m.group(1)), (
+            "MathJax must be pinned to an exact release")
 
-        offenders, mathjax_pages = [], 0
-        for page in sorted(rendered.glob("*.html")):
-            html = page.read_text(encoding="utf-8", errors="replace")
-            for m in re.finditer(r"<script[^>]+src=[\"'](https?://[^\"']+)", html,
-                                 re.I):
-                url = m.group(1)
-                if url.startswith(xp._ALLOWED_REMOTE_PREFIXES):
-                    mathjax_pages += 1
-                else:
-                    offenders.append(f"{page.name} -> {url}")
-
-        assert not offenders, ("unpinned remote scripts in rendered docs: "
-                               + "; ".join(offenders))
-        # The version-resolving loader must be gone, not merely tolerated.
-        for page in rendered.glob("*.html"):
-            text = page.read_text(encoding="utf-8", errors="replace")
-            assert "latest.js" not in text, f"{page.name} kept the MathJax loader"
-            assert "api.cdnjs.com" not in text, f"{page.name} resolves a version at runtime"
-        assert mathjax_pages, "MathJax was dropped entirely; math will not render"
+        allowed = ("https://pages.nist.gov/nist-header-footer/css/nist-combined.css",
+                   "https://dap.digitalgov.gov/Universal-Federated-Analytics-Min.js?")
+        layout = (site / "_templates" / "layout.html").read_text(encoding="utf-8")
+        remote = re.findall(r"<(?:script|link)[^>]+(?:src|href)=\"(https?://[^\"]+)\"",
+                            layout)
+        assert remote and all(u.startswith(allowed) for u in remote), remote
+        for f in (site / "_templates" / "nist").glob("*.html"):
+            assert "<script" not in f.read_text(encoding="utf-8").lower(), f.name
+        assert not re.search(r"^html_js_files\s*=.*https?:", conf, re.M)
 
     def test_export_carries_no_agent_or_internal_paths_on_disk(
             self, xp, manifest, tmp_path):

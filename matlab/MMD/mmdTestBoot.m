@@ -81,7 +81,7 @@ function [testStat,thresh,params,pval,witX,witY] = mmdTestBoot(X,Y,alpha,params)
 %---------------------------------------------------------------------------
 %   Authored: Zach Grey, NIST/ITL/ACMD, zachary.grey@nist.gov
 
-% Seed the permutation draws.  Parametrized via params.seed; 42 is the
+% Seed the permutation draws.  Parameterized via params.seed; 42 is the
 % historical default, so callers that do not set it keep the old behavior.
 % Distinct channels of a multi-test procedure MUST pass distinct seeds --
 % otherwise every channel reuses one permutation stream (see pMMD.m).

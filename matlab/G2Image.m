@@ -36,9 +36,9 @@ end
 
 %% Dimensionality & hyper-parameters
 r = 150;             % dimension of reduced basis <= 2(n_re - 2)
-n_re = 1000;         % number of consistent reparametrized landmarks
+n_re = 1000;         % number of consistent reparameterized landmarks
 CUT = false;        % remove shapes beyond Grassmannian convexity radius pi/4 (=inj.rad/2; see Gr_PGA header)
-stype = 'periodic'; % spline type for reparametrization
+stype = 'periodic'; % spline type for reparameterization
 
 % reference shape: a fixed template with no rotational and no mirror
 % symmetry, as the Python recipe (evie/cli/g2_image.py) uses.  SRQD's own

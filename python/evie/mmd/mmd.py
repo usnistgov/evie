@@ -1196,21 +1196,21 @@ def gmmd(
     -------
     dict with keys
 
-        ``H``          aggregate decision, 1 = FTR (no discrepancy), 0 = reject
-        ``leaf``       'no_discrepancy' | 'explained' | 'FTE'
-        ``explanation``  human-readable attribution
-        ``gate``       MMDResult for the joint channel
-        ``H_t``, ``H_l``  1/0 marginal decisions (None if the gate did not fire)
-        ``marginals``  the ``pmmd`` result dict (None if the gate did not fire)
-        ``H_C``        0 when deduced on the FTE leaf, else None
-        ``H_C_deduced``  True when ``H_C`` was assigned rather than measured
-        ``audit``      per-ensemble HSIC results, or None
-        ``audit_consistent``  None unless the audit ran; False flags a
-                       finite-sample error -- the FTE leaf predicts at least
-                       one ensemble rejects independence
-        ``passes``     calibration passes actually spent (audit excluded)
-        ``audit_passes``  passes spent on the audit
-        ``sigma_t``, ``sigma_s``  the bandwidths used
+        - ``H``: aggregate decision, 1 = FTR (no discrepancy), 0 = reject
+        - ``leaf``: 'no_discrepancy' | 'explained' | 'FTE'
+        - ``explanation``: human-readable attribution
+        - ``gate``: MMDResult for the joint channel
+        - ``H_t``, ``H_l``: 1/0 marginal decisions (None if the gate did not fire)
+        - ``marginals``: the ``pmmd`` result dict (None if the gate did not fire)
+        - ``H_C``: 0 when deduced on the FTE leaf, else None
+        - ``H_C_deduced``: True when ``H_C`` was assigned rather than measured
+        - ``audit``: per-ensemble HSIC results, or None
+        - ``audit_consistent``: None unless the audit ran; False flags a
+          finite-sample error -- the FTE leaf predicts at least one ensemble
+          rejects independence
+        - ``passes``: calibration passes actually spent (audit excluded)
+        - ``audit_passes``: passes spent on the audit
+        - ``sigma_t``, ``sigma_s``: the bandwidths used
 
     Notes
     -----

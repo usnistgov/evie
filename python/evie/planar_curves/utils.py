@@ -26,7 +26,7 @@ def polygon_centroid(curve: np.ndarray) -> np.ndarray:
     Returns
     -------
     centroid : ndarray, shape (2,)
-        Falls back to the vertex mean for a degenerate polygon (|A| < 1e-12,
+        Falls back to the vertex mean for a degenerate polygon (``|A| < 1e-12``,
         i.e. collinear or zero-area), where the shoelace centroid is undefined.
 
     Notes

@@ -111,7 +111,7 @@ dependencies = [
 # evie itself is NIST-Software.  The extras install other projects' software
 # under their own licenses; evie neither contains nor ships any of it, pip
 # fetches it.  Copyleft appears only where noted beside [ebsd], [tda] and [gis].
-# [gui], [notebooks], [test] and the core are permissive (MIT / BSD / Apache /
+# [gui], [notebooks], [docs], [test] and the core are permissive (MIT / BSD / Apache /
 # PSF; certifi and tqdm are MPL-2.0, which applies file by file).  A bundle
 # that INCLUDES these packages (a container image, a frozen app) must follow
 # their licenses.  The NIST release review has the final word.
@@ -333,6 +333,63 @@ notebooks = [
     "cmcrameri>=1.9",    # crameri colormaps (injectivity_radius_mmd)
 ]
 
+# Documentation site: builds docs/site (the API reference, worked examples,
+# tutorials and conventions) into HTML.
+#   pip install -e "python/[docs]"
+#   python -m sphinx -W -b html docs/site <output folder>
+# Build it from a clone of the public repository: the site includes its
+# README, SECURITY.md and other public files.  The tutorials are shown from
+# their stored outputs and never executed, so no kernel runs.
+#
+# LICENSE (checked 2026-12-14, each installed package's metadata): Sphinx
+# BSD-2-Clause; pydata-sphinx-theme and myst-nb BSD-3-Clause; myst-parser MIT.
+# The rest of the tree is permissive (BSD, MIT, Apache-2.0, PSF, 0BSD; certifi
+# MPL-2.0).  docutils is public domain and BSD: its metadata also names the
+# GPL, for an Emacs file its wheel does not install.  The built site carries
+# the theme's CSS and JavaScript, with Bootstrap (MIT) and Font Awesome Free
+# (fonts OFL-1.1, icons CC BY 4.0, code MIT): see THIRD_PARTY_LICENSES.md.
+docs = [
+    # 9.0: the first release line with Python 3.11 support that the site was
+    # built and checked with (9.1 and 9.2 need 3.12 and 3.13).
+    "sphinx>=9.0",
+    # The theme the site's layout extends (pydata_sphinx_theme/layout.html)
+    # and the notebook reader (it brings myst-parser, the Markdown reader).
+    # Floored at the releases the site was built and checked with.
+    "pydata-sphinx-theme>=0.25.0",
+    "myst-nb>=1.4.0",
+    # Reached only indirectly, and floored for advisories fixed only in these
+    # releases, so an environment that already holds an older one does not
+    # keep it (as under [notebooks]):
+    #   jinja2 >=3.1.6        Sphinx's templates: attribute injection through
+    #                         xmlattr (CVE-2024-22195, -34064) and sandbox
+    #                         escapes (CVE-2024-56201, -56326, CVE-2025-27516)
+    #   pygments >=2.20.0     the code highlighting: CVE-2026-4539, a lexer's
+    #                         inefficient regular expression
+    #   requests >=2.33.0, urllib3 >=2.8.0, certifi >=2026.10.18, idna >=3.15
+    #                         Sphinx's HTTP stack (the link check): requests'
+    #                         credential leaks (CVE-2023-32681, CVE-2024-47081)
+    #                         and CVE-2024-35195, -2026-25645; idna's
+    #                         CVE-2024-3651 and its completion CVE-2026-45409;
+    #                         urllib3 and certifi as under [notebooks]
+    #   ipython >=8.10.0, jupyter-core >=5.8.1, tornado >=6.6.1
+    #                         myst-nb's Jupyter stack: ipython and tornado as
+    #                         under [notebooks]; jupyter-core CVE-2025-30167
+    #                         (Windows: configuration read from a shared folder)
+    #   soupsieve >=4.0.0     the theme's HTML parsing (beautifulsoup4):
+    #                         CVE-2026-126190, -126191, -126193; its fixed
+    #                         releases need Python >=3.11.5
+    "jinja2>=3.1.6",
+    "pygments>=2.20.0",
+    "requests>=2.33.0",
+    "urllib3>=2.8.0",
+    "certifi>=2026.10.18",
+    "idna>=3.15",
+    "ipython>=8.10.0",
+    "jupyter-core>=5.8.1",
+    "tornado>=6.6.1",
+    "soupsieve>=4.0.0",
+]
+
 # Test-only dependencies.  Declared here rather than pinned in the CI YAML so a
 # developer running pytest locally gets the same environment CI builds.
 #   pip install -e "python/[gui,test]"
@@ -342,25 +399,11 @@ test = [
     # said >=9.1.1, so the two had drifted and the LOWER one governed any
     # resolve that read pyproject.
     "pytest>=9.1.1",
-    # test_export_manifest.py drives the REAL export end to end -- including the
-    # render_notebooks transform, which needs nbconvert.  Added 2026-09-01 when
-    # that transform landed and three export tests began failing in any
-    # environment without it.
+    # nbconvert, and the soupsieve and tornado floors that came with it, left
+    # this extra on 2026-12-14: test_export_manifest.py drives the real export,
+    # whose notebooks were rendered with nbconvert until the documentation site
+    # replaced the rendered pages.  The export's transforms now need no extra.
     #
-    # Why here and not left to [notebooks]: the tests that matter most are the
-    # size budget and the materialized-tree scan, and both are only honest if
-    # they run the transform set that actually ships.  Skipping them without
-    # nbconvert would mean the budget is never checked in CI at all, since no
-    # pytest job installs [notebooks].  A budget that is never measured is not a
-    # budget.  nbconvert brings nbformat with it.
-    "nbconvert>=7.17.1",
-    # >=4.0.0 for CVE-2026-126190, -126191 and -126193 (soupsieve CPU and
-    # recursion denial-of-service fixes).  Fixed releases require Python >=3.11.5,
-    # so this extra intentionally refuses vulnerable Python 3.11.0-3.11.4 installs.
-    "soupsieve>=4.0.0",
-    # nbconvert reaches tornado through nbclient and jupyter-client.  >=6.6.1
-    # for the advisories listed under [notebooks].
-    "tornado>=6.6.1",
     # starlette's TestClient (used by tests/test_gui_server.py via
     # fastapi.testclient) needs an HTTP client.  Current starlette requires
     # httpx2; older httpx still works but only with a deprecation warning, so a

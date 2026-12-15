@@ -27,7 +27,7 @@ function [Ur, Sigma, T] = Sn_PGA(p0,P,r)
 %---------------------------------------------------------------------------
 %   Authored: Zach Grey, NIST/ITL/ACMD, zachary.grey@nist.gov
 
-% data assumed to be reparametrized to consistent number of landmarks
+% data assumed to be reparameterized to consistent number of landmarks
 N = size(P,2);
 
 %% PGA

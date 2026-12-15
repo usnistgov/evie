@@ -89,7 +89,7 @@ for k = 1:N
                 'Color', cmap(cind(i),:),'LineWidth',opts.LineWidth);
         end
     end
-    % Plot original reparametrized shape
+    % Plot original reparameterized shape
     plot([SST.Xre(:,1,i); SST.Xre(1,1,i)], [SST.Xre(:,2,i); SST.Xre(1,2,i)],'k');
 
     % monitor progress

@@ -32,7 +32,7 @@ function [X0, Vhist] = Gr_intrinsicmean(X,varargin)
 % addpaths
 %addpath ./Grassmannian/;
 
-% data assumed to be reparametrized to consistent number of landmarks
+% data assumed to be reparameterized to consistent number of landmarks
 n = size(X,1); p = size(X,2); N = size(X,3);   % p = embedding dim (2 or 3)
 
 %% compute Karcher mean of affine-standardized shapes
