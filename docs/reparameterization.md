@@ -1,4 +1,4 @@
-# Reparameterization: the closure convention and the accuracy it buys
+# Reparametrization conventions
 
 The SST pipeline begins by resampling each curve at `n_re` landmarks equispaced
 in **arc length**. Everything downstream — the Grassmannian point, the SPD

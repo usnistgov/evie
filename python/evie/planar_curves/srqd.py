@@ -420,8 +420,8 @@ def srqd(
 
     Notes
     -----
-    - When quad_weights are supplied, centering uses w'*X (weighted centroid),
-      the centering projector becomes (I - ones*w'), and affine_trans receives
+    - When quad_weights are supplied, centering uses ``w'*X`` (weighted centroid),
+      the centering projector becomes ``(I - ones*w')``, and affine_trans receives
       the weight vector for weighted SVD.
     - quad_nodes are passed through to arc_length_reparam for interpolant
       evaluation at those arc-length-space positions.

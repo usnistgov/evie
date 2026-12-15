@@ -1,0 +1,133 @@
+# The API reference: one page per evie package, each beside the MATLAB folder
+# it mirrors (owner, 2026-12-14: "a more detailed API reference much like
+# scikit-image"; DOC-6 keeps the two languages together).
+#
+# Every page lists ALL of its package's public functions and classes (its
+# __all__) in a summary table, then documents each one, with its MATLAB twin
+# beneath. MATLAB functions with no Python twin follow, marked as such. The
+# build fails (-W) when a shipped package or MATLAB folder is on no page, or a
+# page's stub is missing, so nothing can drift into a catch-all page.
+#
+# [[page]]
+#   id       the page, reference/<id>.md (a stub holding <!-- evie:generate api:<id> -->)
+#   title
+#   package  the evie package documented ("" for a MATLAB-only page)
+#   matlab   MATLAB folders whose functions this page shows, relative to matlab/
+#   only     optional Markdown shown at the top, e.g. a parity exception
+
+[[page]]
+id = "planar_curves"
+title = "Planar curves and SSTs"
+package = "planar_curves"
+matlab = ["Planar_Curves"]
+
+[[page]]
+id = "grassmannian"
+title = "The Grassmannian"
+package = "grassmannian"
+matlab = ["Grassmannian"]
+
+[[page]]
+id = "spd"
+title = "SPD matrices"
+package = "spd"
+matlab = ["SPD"]
+
+[[page]]
+id = "mmd"
+title = "Two-sample tests (MMD)"
+package = "mmd"
+matlab = ["MMD"]
+
+[[page]]
+id = "img_seg"
+title = "Segmentation and image input"
+package = "img_seg"
+matlab = ["Img_Seg"]
+
+[[page]]
+id = "curve_io"
+title = "Curve input"
+package = "curve_io"
+matlab = []
+
+[[page]]
+id = "plots"
+title = "Plots"
+package = "plots"
+matlab = ["Plots"]
+
+[[page]]
+id = "ebsd"
+title = "EBSD orientation maps"
+package = "ebsd"
+matlab = []
+only = """
+Python only, a declared exception to the parity between the languages: see
+{doc}`/explanation/parity`. Install with `pip install "evie[ebsd]"`.
+"""
+
+[[page]]
+id = "tda"
+title = "Topological data analysis"
+package = "tda"
+matlab = []
+only = """
+Python only, a declared exception to the parity between the languages: see
+{doc}`/explanation/parity`. Install with `pip install "evie[tda]"`.
+"""
+
+[[page]]
+id = "hypersphere"
+title = "The hypersphere (MATLAB)"
+package = ""
+matlab = ["Hypersphere"]
+only = "MATLAB only: these routines have no Python twin."
+
+[[page]]
+id = "matlab_scripts"
+title = "MATLAB scripts and setup"
+package = ""
+matlab = [".", "EBC"]
+only = """
+The MATLAB entry points. `setup()` configures every path (and, under Octave,
+loads the compatibility shims); the two scripts run the pipelines end to end.
+"""
+
+# MATLAB code that is not API: the Octave shims, and the check_*.m parity
+# tests (a "Verifying" page, later).
+[skip]
+matlab_folders = ["octave_compat"]
+matlab_prefixes = ["check_"]
+
+# Twins whose names differ, or a name match that is NOT a twin. A Python name
+# listed here takes exactly these MATLAB functions (possibly none); any other
+# function pairs by name, ignoring case and underscores.
+[twins]
+"evie.planar_curves.cycl_procrustes_fft" = ["cycl_procrustes"]
+"evie.planar_curves.arc_length_reparam" = ["planar_reparam"]
+"evie.planar_curves.gauss_legendre" = ["GaussNodesandWeights"]
+"evie.spd.spd_unvec" = ["spd_vecinv"]
+"evie.grassmannian.Gr_log" = ["Gr_logmod"]
+
+# Markdown notes, shown in a function's section. Keys: a Python name, or
+# "matlab:<name>" for a MATLAB-only function.
+[notes]
+"evie.grassmannian.Gr_log" = """
+Python's `Gr_log` aligns by default (`align=True`) and then matches MATLAB's
+`Gr_logmod`. MATLAB's `Gr_log` is a different form; see below.
+"""
+"matlab:Gr_log" = """
+The arctangent form of Wang et al., without alignment. Python has no twin of
+it: Python's `Gr_log(align=False)` uses the arcsine form.
+"""
+"evie.planar_curves.cycl_procrustes_fft" = """
+MATLAB's `cycl_procrustes` unifies the FFT and direct searches behind a
+`'fast'` flag (FFT by default); Python keeps the FFT search under this name.
+"""
+"evie.planar_curves.unique_points" = """
+MATLAB's `unique_lndmk` covers this with its `'pairwise'` method.
+"""
+"evie.planar_curves.unique_arc" = """
+MATLAB's `unique_lndmk` covers this with its `'arc'` method.
+"""

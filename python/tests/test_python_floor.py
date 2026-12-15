@@ -55,10 +55,10 @@ def test_the_floor_itself_is_accepted():
     assert "SETUP RAN" in r.stdout
 
 
-def test_soupsieve_floor_is_set_for_notebook_and_test_extras():
+def test_soupsieve_floor_is_set_for_notebook_and_docs_extras():
     pyproject = tomllib.loads((PY / "pyproject.toml").read_text(encoding="utf-8"))
     extras = pyproject["project"]["optional-dependencies"]
-    for name in ("notebooks", "test"):
+    for name in ("notebooks", "docs"):
         assert "soupsieve>=4.0.0" in extras[name], (
             f"[{name}] must close soupsieve CVE-2026-126190, "
             "CVE-2026-126191 and CVE-2026-126193"
@@ -74,7 +74,9 @@ def test_transitive_advisory_floors_are_set():
     expected = {
         "notebooks": ("jupyter-server>=2.21.0", "tornado>=6.6.1",
                       "urllib3>=2.8.0", "certifi>=2026.10.18"),
-        "test": ("tornado>=6.6.1",),
+        "docs": ("jinja2>=3.1.6", "pygments>=2.20.0", "requests>=2.33.0",
+                 "urllib3>=2.8.0", "certifi>=2026.10.18", "idna>=3.15",
+                 "ipython>=8.10.0", "jupyter-core>=5.8.1", "tornado>=6.6.1"),
         "ebsd": ("urllib3>=2.8.0", "certifi>=2026.10.18"),
     }
     for name, floors in expected.items():

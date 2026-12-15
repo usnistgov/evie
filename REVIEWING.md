@@ -8,51 +8,39 @@ need.
 
 ## 1. Read the tutorials — nothing to install
 
-The seven tutorial notebooks are rendered, with every figure, into
-self-contained HTML pages in `docs/rendered/`. GitHub shows an `.html` file as
-source code rather than as a page, so **open them from a local copy**:
-
-```bash
-git clone https://github.com/usnistgov/evie.git
-cd evie
-```
-
-(Or use **Code → Download ZIP** on the repository page and unpack it.)
-
-Then open `docs/rendered/index.html` in a browser:
-
-| System | Command |
-|---|---|
-| Windows | `start docs\rendered\index.html` |
-| macOS | `open docs/rendered/index.html` |
-| Linux | `xdg-open docs/rendered/index.html` |
-
-Double-clicking the file works too. The index links to each notebook by a
-relative path, so the pages work straight from disk, and every figure is
-embedded in the page itself.
+The seven tutorial notebooks are on the documentation site, with every figure:
+**<https://usnistgov.github.io/evie/tutorials/>**.
 
 Read them in order — segmentation, SRQD, Grassmannian PGA, reconstruction, the
 full pipeline, MMD testing, the TDA bifiltration. Each builds on the one before.
+The same site has a worked example for each processing step, in Python and in
+MATLAB, and the API reference, every Python function beside its MATLAB twin.
 
 Two things to know while reading:
 
-- **The only thing the pages fetch is MathJax**, pinned to an exact version, to
-  typeset a handful of expressions in notebook 06. Offline, everything else
-  still renders; those expressions show as raw TeX.
 - **The pages show stored results; they were not re-run to produce the docs.** The
   figures are curated, and several were computed from datasets that are not
   redistributed here. The `.ipynb` files in `python/notebooks/` have their
   outputs stripped to keep the clone small; run them yourself with
   `pip install -e "python/[notebooks]"` if you want to reproduce a figure.
+- **What the site loads from elsewhere:** NIST's stylesheet and the federal
+  Digital Analytics Program script, as NIST's public sites do, and MathJax,
+  pinned to an exact version, to typeset a handful of expressions in
+  notebook 06.
+
+To read offline, build the site from a clone: `pip install -e
+"python/[docs]"`, then `python -m sphinx -b html docs/site _site`, and open
+`_site/index.html`.
 
 ## 2. Run it
 
-evie needs **Python 3.11.5 or newer**. Install into a **fresh** virtual
-environment. A venv you have used before can hold packages this project never
-asked for, which hides a missing dependency.
+evie needs **Python 3.11 or newer**; the `notebooks` and `docs` extras need
+3.11.5 or newer. Install into a **fresh** virtual environment. A venv you have
+used before can hold packages this project never asked for, which hides a
+missing dependency.
 
 ```bash
-python3 --version                  # must print 3.11.5 or newer
+python3 --version                  # must print 3.11 or newer
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 python -m pip install --upgrade pip

@@ -16,6 +16,9 @@ dist/
 *.egg-info/
 .eggs/
 
+# The documentation site, built from docs/site (README, "Documentation map")
+_site/
+
 # Virtual environments
 .venv/
 venv/

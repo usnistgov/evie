@@ -1,24 +1,28 @@
 name: Pages
 
-# Publishes docs/rendered/ to https://usnistgov.github.io/evie/ exactly as the
-# repository holds it: no Jekyll, no theme, nothing added. The pages are
-# rendered from the notebooks' stored outputs when the release is made and are
-# never re-executed here; the figures are curated. Each page embeds
-# JupyterLab's BSD-3-Clause stylesheets, and the index links to their notice
-# in THIRD_PARTY_LICENSES.md.
+# Builds the documentation site from docs/site with Sphinx and publishes it to
+# https://usnistgov.github.io/evie/. The site reads the repository as it
+# stands: the API reference from the docstrings and the MATLAB help text, the
+# worked examples, the conventions in docs/, and the tutorials from the
+# notebooks' copies in docs/site/tutorials/, shown with their stored outputs.
+# Nothing is executed: the figures are curated.
 #
-# Actions are pinned to full commit SHAs with the release as a trailing
-# comment, which Dependabot reads (see ci.yml for why). Verified 2026-12-14:
+# Warnings are errors (-W). Anything the reference would leave out (a
+# function, a MATLAB folder, a worked example), or a broken cross-reference,
+# fails the build, and the site already published stays as it is.
+#
+# The build needs no secret and writes nothing; only the deploy job may write,
+# to Pages. Actions are pinned to full commit SHAs with the release as a
+# trailing comment, which Dependabot reads (see ci.yml for why). Verified
+# 2026-12-14:
 #     gh api repos/actions/upload-pages-artifact/git/ref/tags/v5.0.0
 #     gh api repos/actions/deploy-pages/git/ref/tags/v5.0.1
-# both lightweight tags on signed commits on each repository's main branch.
+# both lightweight tags on signed commits on each repository's main branch;
+# checkout and setup-python are ci.yml's pins.
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'docs/rendered/**'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -32,16 +36,29 @@ concurrency:
 
 jobs:
   build:
-    name: Package docs/rendered
+    name: Build the documentation site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
+      # Sphinx 9.1 and later need Python 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "python/[docs]"
+
+      - name: Build
+        run: python -m sphinx -W --keep-going -b html docs/site _site
+
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
-          path: docs/rendered
+          path: _site
 
   deploy:
     name: Deploy to GitHub Pages

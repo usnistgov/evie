@@ -4,6 +4,29 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- A documentation site, <https://usnistgov.github.io/evie/>, built by Sphinx
+  from `docs/site/`: the tutorials with their figures, a worked example for
+  each processing step in both languages, the API reference (one page per
+  package, each Python function beside its MATLAB twin), the glossary, every
+  parameter with its default, and the conventions. Every page carries NIST's
+  header and footer.
+- A `[docs]` extra: what building the site needs.
+
+### Changed
+
+- The site shows the tutorials from copies of the notebooks that keep their
+  stored outputs, in `docs/site/tutorials/`. They replace the rendered pages
+  of `docs/rendered/`, and with them the JupyterLab stylesheets those pages
+  embedded.
+- The docstrings of `gmmd`, `srqd`, `sst_approx` and `polygon_centroid` are
+  laid out so the reference renders them; their wording is unchanged.
+- The `[test]` extra no longer installs nbconvert, which only the rendered
+  pages needed, so it installs on any Python 3.11 again.
+
 ## [1.0.0] — 2026-12-14
 
 First public release, and Version 1.0.0 of the NIST data publication

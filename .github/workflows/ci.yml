@@ -116,7 +116,7 @@ jobs:
           - leg: core
             extras: "--extra gui --extra test"
           - leg: all
-            extras: "--extra gui --extra ebsd --extra tda --extra gis --extra notebooks --extra test"
+            extras: "--extra gui --extra ebsd --extra tda --extra gis --extra notebooks --extra docs --extra test"
     name: test-floors (${{ matrix.leg }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1 -- see the pinning note in the `test` job
@@ -171,7 +171,7 @@ jobs:
         # of extras the audit had never installed.
         run: |
           python -m pip install --upgrade pip
-          pip install -e "python/[gui,ebsd,tda,gis,notebooks,test]"
+          pip install -e "python/[gui,ebsd,tda,gis,notebooks,docs,test]"
           pip install pip-audit bandit
 
       - name: pip-audit

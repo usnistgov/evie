@@ -1,0 +1,71 @@
+/* evie's documentation site: overrides of pydata-sphinx-theme.
+   evie's own palette goes here later (owner, DOC-2), from the dashboard's
+   python/evie/gui/static/tokens.css, in light and dark. */
+
+/* "On this page": entries with sub-entries get a chevron (evie-toc.js).
+   Open on click, or while the section is in view (the theme's .active). */
+#pst-page-toc-nav li.evie-has-sub {
+  position: relative;
+}
+#pst-page-toc-nav li.evie-open > ul {
+  display: block !important;
+}
+.evie-toc-toggle {
+  position: absolute;
+  left: -1.35rem;
+  top: 0.3rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pst-color-text-muted);
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.evie-toc-toggle i {
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
+}
+#pst-page-toc-nav li.evie-open > .evie-toc-toggle i,
+#pst-page-toc-nav li.active > .evie-toc-toggle i {
+  transform: none;
+}
+.evie-toc-toggle:hover,
+.evie-toc-toggle:focus-visible {
+  color: var(--pst-color-link-hover);
+}
+
+/* A reference page's summary table: names keep to one line, and the
+   description takes the rest of the width. */
+.evie-summary table {
+  width: 100%;
+}
+.evie-summary td:nth-child(1),
+.evie-summary td:nth-child(2) {
+  width: 1%;
+  white-space: nowrap;
+}
+.evie-summary td:nth-child(2) a {
+  font-family: var(--pst-font-family-monospace);
+  font-size: 0.875em;
+}
+
+/* A MATLAB entry's signature, styled like autodoc's Python signatures. */
+.evie-matsig {
+  font-family: var(--pst-font-family-monospace);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 1rem 0 0.25rem;
+}
+
+/* A twin's entry follows its Python entry: mark which language each is. */
+.evie-lang {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pst-color-text-muted);
+  margin: 1.25rem 0 0.25rem;
+}

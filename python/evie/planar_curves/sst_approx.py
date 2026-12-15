@@ -114,6 +114,7 @@ def sst_approx(
 
     SST : SSTResult or dict
         Structure containing at least the following fields:
+
         - Xre   : (n_re, p, N) tensor of reparameterized landmarks
         - Xstnd : (n_re, p, N) tensor of standardized shapes
         - P     : (p, p, N) tensor of generalized scaling matrices
@@ -132,23 +133,25 @@ def sst_approx(
     -------
     SST : same type as input
         The input structure enriched with Xapprx field:
+
         - Xapprx : (n_re, p, N) tensor of approximated original shapes,
-                   reconstructed from the reduced representation.
+          reconstructed from the reduced representation.
 
     Notes
     -----
-    For each curve i = 1,...,N the following steps are performed:
-    1. Low-dimensional to shape-space mapping:
-         vec_i = U_r @ T[:, i]
-         shape_i = vec_i.reshape((n_re, p), order='F')
-    2. Exponential map on the Riemannian shape manifold:
-         Xeq = Gr_exp(1, X0, shape_i)
-    3. Match to the stored standardized shape:
-         Xeq, _ = procrustes_match(Xeq, Xstnd[:, :, i])
-    4. Apply separated SRQD scaling/rotation/reflections:
-         Xop, _ = procrustes_match(Xeq @ P[:, :, i], Xre[:, :, i] - b[i, :])
-    5. Translate:
-         Xapprx[:, :, i] = Xop + b[i, :]
+    For each curve i = 1,...,N the following steps are performed::
+
+        1. Low-dimensional to shape-space mapping:
+             vec_i = U_r @ T[:, i]
+             shape_i = vec_i.reshape((n_re, p), order='F')
+        2. Exponential map on the Riemannian shape manifold:
+             Xeq = Gr_exp(1, X0, shape_i)
+        3. Match to the stored standardized shape:
+             Xeq, _ = procrustes_match(Xeq, Xstnd[:, :, i])
+        4. Apply separated SRQD scaling/rotation/reflections:
+             Xop, _ = procrustes_match(Xeq @ P[:, :, i], Xre[:, :, i] - b[i, :])
+        5. Translate:
+             Xapprx[:, :, i] = Xop + b[i, :]
 
     The routine assumes that T contains normal coordinates obtained by
     projecting the standardized shapes onto U_r.

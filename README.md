@@ -29,6 +29,10 @@ This collection is a supplement to, and is documented in:
 > of Separable Shape Ensembles. *Journal of Mathematical Imaging and Vision*,
 > 68(5). <https://doi.org/10.1007/s10851-026-01337-2>
 
+**Documentation: <https://usnistgov.github.io/evie/>**: the tutorials with
+their figures, a worked example for each processing step in both languages,
+and the API reference, every Python function beside its MATLAB twin.
+
 > **Status: 1.0.0, released 2026-12-14.** This is the first public release of a
 > codebase developed privately since 2024. The interface may still change; a
 > change that breaks it will raise the major version.
@@ -37,7 +41,7 @@ This collection is a supplement to, and is documented in:
 
 ## Install
 
-Requires Python 3.11 or newer; the `test` and `notebooks` extras need 3.11.5 or
+Requires Python 3.11 or newer; the `notebooks` and `docs` extras need 3.11.5 or
 newer. The Python package is on PyPI:
 
 ```bash
@@ -81,6 +85,7 @@ glob in zsh and fails before pip runs.
 | `[tda]` | gudhi, ripser, persim, kmapper, networkx | persistence, merge trees, Mapper |
 | `[gis]` | geopandas, shapely | shapefile / GeoJSON curve input |
 | `[notebooks]` | jupyterlab, nbconvert, … | running the tutorials |
+| `[docs]` | sphinx, pydata-sphinx-theme, myst-nb | building the documentation site |
 | `[test]` | pytest, httpx2 | the test suite |
 
 **Licenses of the extras.** The extras install other projects' software under
@@ -189,38 +194,26 @@ difference the test is meant to measure.
 Grassmannian PGA, reconstruction, the full pipeline, MMD testing, and the TDA
 bifiltration.
 
-**Read them without running anything:
-[`docs/rendered/index.html`](docs/rendered/index.html)** — every notebook with
-its figures, generated at release time from the source notebooks. Open the file
-from a local clone in a browser; every figure is embedded in the page itself.
-GitHub's file view shows `.html` as source code, not as a page —
-[`REVIEWING.md`](REVIEWING.md) has the one-line open command for each platform.
+**Read them without running anything on the documentation site:
+<https://usnistgov.github.io/evie/tutorials/>** — every notebook with its
+figures. The site shows copies of the notebooks that keep their stored outputs,
+in `docs/site/tutorials/`, written when a release is made. They are **not**
+re-executed, for the site or for a release: the figures are curated, and
+several were computed from datasets that are not redistributed here, so a
+re-run would silently replace a published figure with a different one.
 
-The only thing these pages fetch is **MathJax, pinned to an exact version**.
-That pin is deliberate: the default rendering points at a loader which asks a
-CDN API at read time which MathJax release is newest and then runs it, so the
-page would execute a third-party script chosen after publication. Pinning
-removes that, for the same reason the CI workflows pin actions to a commit SHA.
-Nothing else is loaded — `require.js`, which is for interactive widgets these
-notebooks do not use, is dropped.
-
-Offline, the pages and all their figures still work; only the typeset
-mathematics (a handful of expressions in notebook 06) needs the network.
-
-The `.ipynb` files themselves have their outputs stripped, which keeps the clone
-small and the diffs readable. Run them yourself with `pip install -e
-"python/[notebooks]"`. The rendered pages are **not** re-executed when they are
-generated: the figures are curated, and several were computed from datasets that
-are not redistributed here, so a re-run would silently replace a published
-figure with a different one.
+The `.ipynb` files in `python/notebooks/` have their outputs stripped, which
+keeps them small and their diffs readable. Run them yourself with
+`pip install -e "python/[notebooks]"`.
 
 ## Documentation map
 
 | Where | What |
 |---|---|
+| **<https://usnistgov.github.io/evie/>** | **the documentation site** — the tutorials with their figures, the worked examples, the API reference for Python and MATLAB, the glossary and every parameter, the conventions |
 | this README | install, quick start, the pipeline in outline |
 | [`REVIEWING.md`](REVIEWING.md) | **evaluating evie** — read the tutorials without installing, then run, then check; where the deliberate design decisions are argued |
-| [`docs/rendered/`](docs/rendered/index.html) | the seven notebooks, rendered with figures |
+| [`docs/site/`](docs/site/) | the documentation site's sources: `pip install -e "python/[docs]"`, then `python -m sphinx -W -b html docs/site _site` builds it into `_site/` |
 | [`python/evie/README.md`](python/evie/README.md) | **the detailed user guide** — the terminal UI, the dashboard, EBSD input, workflows, saved results, configuration |
 | [`examples/README.md`](examples/README.md) | **worked examples**, one per processing step of both workflows, in both languages |
 | [`examples/VERIFYING.md`](examples/VERIFYING.md) | **how to check this works** — the test suite, the twelve parity tests, and what they do *not* cover |
