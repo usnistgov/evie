@@ -16,8 +16,10 @@ dist/
 *.egg-info/
 .eggs/
 
-# The documentation site, built from docs/site (README, "Documentation map")
+# The documentation site, built from docs/site (README, "Documentation map"),
+# and the notebook outputs myst-nb writes beside the build folder
 _site/
+jupyter_execute/
 
 # Virtual environments
 .venv/
