@@ -24,7 +24,7 @@ prefer otherwise.
 
 ### Supported versions
 
-`evie` is at 1.0.0. Only the latest release receives fixes.
+`evie` is at 1.0.1. Only the latest release receives fixes.
 
 ---
 
@@ -249,6 +249,7 @@ you need remote access, tunnel over SSH rather than changing the bind address.
 
 | Date | Result |
 |---|---|
+| 2026-12-18 | Release 1.0.1. GitHub code scanning, on since the repository went public, raised 28 alerts: 27 were paths that pass through the validation routines described above, which the scanner does not model, and were dismissed with the routine named in each; the 28th, an event name from the dashboard's own connection placed in a browser-console format string, is fixed. The dashboard's directory check now tests whether a path is inside the data root before testing whether it exists, so a refusal does not reveal whether a folder outside the root exists. Newest and floor dependency sets re-audited clean, every extra. |
 | 2026-12-07 | The weekly dependency audit found that the build requirement's floor, `setuptools` ≥ 82.0.1, admitted two advisories (one medium, one low); it is now ≥ 84.1.0. Neither was reachable from a normal install, which builds with the newest setuptools. The floor audit had never seen it, because a build requirement is not an ordinary dependency, so CI now audits that floor too. The same day, a review against the OWASP Top 10 (2025) (see above) moved the dashboard's token check ahead of parameter validation on every route, and added a test that sends every route a request without the token. The next day, following that review, the dashboard began reporting each request it refuses in the terminal that started it. |
 | 2026-11-30 | A developer environment re-installed over an older one still held vulnerable releases of four packages that the extras reach only indirectly. The floor audit resolves those at their newest, so it could not see them. Each now has a floor in the extras that reach it: `jupyter-server` ≥ 2.21.0 and `tornado` ≥ 6.6.1 (`notebooks`; `tornado` also `test`), and `urllib3` ≥ 2.8.0 and `certifi` ≥ 2026.10.18 (`notebooks`, `ebsd`). They join the `soupsieve` ≥ 4.0.0 floor of 2026-11-23 (`notebooks`, `test`). Both floor sets re-audited clean; the full suite is green on Python 3.11 and 3.12, at the floors as well. |
 | 2026-11-09 | Full review of the release tree before submission. Found and fixed: a saved ensemble set's manifest could name source directories outside the data root, and they were opened without the check this policy described. Listing datasets in the dashboard was enough, and on Windows a network path in a manifest would have made the machine contact the server it named. The terminal UI reopened the image directory named in a saved results file the same way, a replayed session's directory went unchecked, and the two-sample workflow's second directory was never checked. The dashboard's configuration export wrote a file of any type to any path it was given. A manifest that named itself, or had the wrong shape, failed the dashboard's whole dataset list. The WebSocket handshake was outside the Host-header check, and a token holding non-ASCII characters produced an error instead of a refusal. Verified clean: newest and floor dependency sets, no secrets, nothing unpickled, no shell execution on input, workflow actions pinned. Full suite green on Python 3.11. |

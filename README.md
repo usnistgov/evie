@@ -33,8 +33,8 @@ This collection is a supplement to, and is documented in:
 their figures, a worked example for each processing step in both languages,
 and the API reference, every Python function beside its MATLAB twin.
 
-> **Status: 1.0.0, released 2026-12-14.** This is the first public release of a
-> codebase developed privately since 2024. The interface may still change; a
+> **Status: 1.0.1, released 2026-12-18.** evie was first released publicly on
+> 2026-12-14 (1.0.0), from a codebase developed privately since 2024. The interface may still change; a
 > change that breaks it will raise the major version.
 
 ---
@@ -433,9 +433,11 @@ identified are necessarily the best available for the purpose.
 
 | Version | |
 |---|---|
-| 1.0.0 (this version) | Initial release |
+| 1.0.1 (this version) | Fixes: `import evie` outside a virtual environment (conda included), and two hardening fixes in the dashboard |
+| 1.0.0 | Initial release |
 
-The software and the NIST data publication carry the same version number.
+The NIST data publication is Version 1.0.0 and is cited by that number; patch
+releases of the software (1.0.x) are distributed under the same publication.
 [`CHANGELOG.md`](CHANGELOG.md) records what each version contains, and results
 and configuration files are stamped with the version that wrote them.
 

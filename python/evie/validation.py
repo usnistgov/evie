@@ -37,8 +37,10 @@ def validate_path(path_str: str, *, allow_external: bool = False) -> str:
     """Validate a user-supplied path.
 
     * The path is expanded (``~``) and resolved to an absolute path.
-    * It must exist and be a directory.
     * Unless *allow_external* is True, it must be inside the EVIE data root.
+      This is checked first, so a path outside the root gets the same answer
+      whether or not it exists.
+    * It must exist and be a directory.
 
     Parameters
     ----------
@@ -62,9 +64,9 @@ def validate_path(path_str: str, *, allow_external: bool = False) -> str:
         _refuse_network_location(path_str)      # before anything opens it
     # Expand user home and resolve symlinks
     path = Path(os.path.expanduser(path_str)).resolve()
-    if not path.is_dir():
-        raise ValueError(f"Path does not exist or is not a directory: {path}")
-    # Ensure the path is under the data root to prevent traversal attacks
+    # Ensure the path is under the data root to prevent traversal attacks.
+    # Before the existence test, so the answer for an outside path does not
+    # reveal whether it exists.
     if not allow_external:
         try:
             path.relative_to(_data_root())
@@ -72,6 +74,8 @@ def validate_path(path_str: str, *, allow_external: bool = False) -> str:
             raise ValueError(
                 f"Path {path} is outside the allowed data directory {_data_root()}"
             )
+    if not path.is_dir():
+        raise ValueError(f"Path does not exist or is not a directory: {path}")
     return str(path)
 
 

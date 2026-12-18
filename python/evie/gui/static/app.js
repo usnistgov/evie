@@ -3054,7 +3054,7 @@ if (LIVE) (function(){
      bug: report it, once per kind of event, and carry on with the next. */
   const DISPATCH_FAILED=new Set();
   function dispatchFailed(ev, e){
-    console.error(`evie: could not apply a ${ev.type} event`, e);
+    console.error('evie: could not apply an event of type %s', String(ev.type), e);
     if (DISPATCH_FAILED.has(ev.type)) return;
     DISPATCH_FAILED.add(ev.type);
     llog('err', `dashboard error while applying ${ev.type}: ${(e&&e.message)||e}`

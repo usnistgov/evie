@@ -8,44 +8,68 @@ All pipeline modules live under this package:
     evie.planar_curves, evie.plots, evie.ebsd, evie.tda
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 import sys
 from pathlib import Path
 
 
+def _is_editable(dist) -> bool:
+    """Was *dist* installed in editable mode (``pip install -e``)?
+
+    pip and uv record how a package was installed in its ``direct_url.json``
+    (PEP 610); an editable install says ``"dir_info": {"editable": true}``.
+    A package installed from PyPI has no such file.
+    """
+    import json
+    try:
+        text = dist.read_text("direct_url.json")
+        info = json.loads(text) if text else None
+    except (OSError, ValueError):
+        return False
+    if not isinstance(info, dict):
+        return False
+    dir_info = info.get("dir_info")
+    return isinstance(dir_info, dict) and dir_info.get("editable") is True
+
+
+def _in_isolated_environment() -> bool:
+    """Is this interpreter a virtual environment or a conda environment?"""
+    if getattr(sys, "base_prefix", sys.prefix) != sys.prefix:
+        return True
+    return (Path(sys.prefix) / "conda-meta").is_dir()
+
+
 def _check_editable_install():
     """Detect if EVIE is installed in editable mode.
 
-    Sets module-level flag ``IS_EDITABLE``.  When editable mode is detected
-    outside a virtual environment, raises ``RuntimeError`` (editable installs
-    resolve imports from a mutable source tree, which is a code-injection
-    risk in system-wide site-packages).  Skipped in CI and test contexts.
+    Sets module-level flag ``IS_EDITABLE``.  An editable install outside a
+    virtual or conda environment gets a warning, never an error: editable
+    installs import from a source folder that anyone able to write to it can
+    change, which matters most in a Python shared by the whole system.  Not
+    warned in CI and test contexts.
     """
     import importlib.metadata
     import os
+    import warnings
+    global IS_EDITABLE
     try:
         dist = importlib.metadata.distribution("evie")
     except importlib.metadata.PackageNotFoundError:
         dist = None
-    if dist and dist.locate_file("..") != Path(__file__).parent:
-        global IS_EDITABLE
-        IS_EDITABLE = True
-        # Only enforce when outside a venv and not in CI/test
-        in_venv = getattr(sys, "base_prefix", sys.prefix) != sys.prefix
-        in_ci = os.environ.get("CI")
-        in_test = (os.environ.get("PYTEST_CURRENT_TEST")
-                   or "pytest" in sys.modules)
-        if not in_venv and not in_ci and not in_test:
-            raise RuntimeError(
-                "EVIE is installed in editable mode outside a virtual "
-                "environment. Editable installs resolve imports from a "
-                "mutable source directory, which risks unintended code "
-                "modifications. Either activate a virtual environment or "
-                "reinstall with `pip install .`."
-            )
-    else:
-        IS_EDITABLE = False
+    IS_EDITABLE = bool(dist) and _is_editable(dist)
+    if not IS_EDITABLE:
+        return
+    in_ci = os.environ.get("CI")
+    in_test = (os.environ.get("PYTEST_CURRENT_TEST")
+               or "pytest" in sys.modules)
+    if not _in_isolated_environment() and not in_ci and not in_test:
+        warnings.warn(
+            "evie is installed in editable mode (pip install -e) outside a "
+            "virtual or conda environment. It imports from its source "
+            "folder, so anyone who can write to that folder can change what "
+            "runs. Consider installing it in a virtual environment.",
+            UserWarning, stacklevel=2)
 
 
 _check_editable_install()
