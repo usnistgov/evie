@@ -6,6 +6,23 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] — 2026-12-18
+
+### Fixed
+
+- `import evie` no longer fails outside a virtual environment. 1.0.0 took
+  every install for an editable one (`pip install -e`), so in a conda
+  environment, a system Python or a `--user` install the import stopped with
+  "EVIE is installed in editable mode outside a virtual environment". Editable
+  installs are now recognized from the record pip and uv write
+  (`direct_url.json`), and one outside a virtual or conda environment gets a
+  warning instead of an error.
+- The dashboard's directory check refuses a path outside the data root before
+  testing whether it exists, so a refusal no longer tells a caller whether a
+  folder outside the root exists.
+- The dashboard no longer places an event name in a browser-console format
+  string (code scanning alert 1).
+
 ### Added
 
 - A documentation site, <https://usnistgov.github.io/evie/>, built by Sphinx

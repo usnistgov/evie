@@ -63,6 +63,20 @@ class TestValidatePath:
             with pytest.raises(ValueError, match="outside the allowed"):
                 validate_path(str(outside))
 
+    def test_outside_path_refused_the_same_whether_or_not_it_exists(
+            self, tmp_path):
+        """The data-root check comes first: an outside path that does not
+        exist gets the same refusal as one that does, so the answer does not
+        tell a caller whether a folder outside the root exists."""
+        data = tmp_path / "data"
+        data.mkdir()
+        real = tmp_path / "real"
+        real.mkdir()
+        with patch("evie.validation._data_root", return_value=data):
+            for p in (real, tmp_path / "missing"):
+                with pytest.raises(ValueError, match="outside the allowed"):
+                    validate_path(str(p))
+
     def test_file_not_directory_raises(self, tmp_path):
         f = tmp_path / "afile.txt"
         f.write_text("hi")

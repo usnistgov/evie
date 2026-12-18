@@ -4,10 +4,11 @@ title: >-
   tensors and topological data analysis for imaging
 message: If you use this software, please cite it as below.
 type: software
-version: 1.0.0
-date-released: 2026-12-14
-# The NIST data publication that distributes this software.  The record and
-# the software carry the same version number.
+version: 1.0.1
+date-released: 2026-12-18
+# The NIST data publication that distributes this software.  The record is
+# Version 1.0.0; patch releases of the software (1.0.x) are distributed under
+# it.
 identifiers:
   - type: doi
     value: 10.18434/mds2-4376
